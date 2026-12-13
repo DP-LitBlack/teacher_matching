@@ -83,7 +83,9 @@ export const POST = handle(async (req) => {
             JSON.stringify(profile),
             photo === undefined ? 1 : 0,
             bytes,
-            now,
+            // Profile and hours edits share this revision. A repeated clock
+            // tick must still invalidate stale drafts and review decisions.
+            Math.max(now, version + 1),
             user.userId,
             version,
           )

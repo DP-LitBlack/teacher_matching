@@ -97,6 +97,7 @@ const decisions = {
   preservedPreferences: 0,
 };
 const coverage: Record<string, number> = {};
+const eligiblePerPlan: string[][] = [];
 const findings = {
   schedules: 0,
   replacementChecks: 0,
@@ -386,6 +387,7 @@ for (let i = 0; i < count; i++) {
       matches.full++;
       if (p.limited) findings.shortenedBlocks++;
       coverage[best.teacher.name] = (coverage[best.teacher.name] ?? 0) + 1;
+      eligiblePerPlan.push(list.filter((m) => m.canCourse).map((m) => m.teacher.name));
     } else if (best) matches.individualOnly++;
     else matches.none++;
     assert.equal(total(Object.values(report.excluded)) + list.length, examples.length);
@@ -625,6 +627,33 @@ const examplePoints = illustration.factors.map((f) => ({
   points: f.earned,
   weight: f.weight,
 }));
+// A high share of first places can reflect a lack of eligible alternatives.
+// Count only teachers who can deliver the whole proposed block, including sprints.
+const leaders = Object.keys(coverage)
+  .sort((a, b) => coverage[b] - coverage[a])
+  .slice(0, 2);
+const supply = {
+  leaders,
+  oneTeacher: 0,
+  leadersOnly: 0,
+  othersOnly: 0,
+  mixed: 0,
+  leaderWinsInMixed: 0,
+};
+for (const eligible of eligiblePerPlan) {
+  const inPair = eligible.filter((name) => leaders.includes(name)).length;
+  if (eligible.length === 1) supply.oneTeacher++;
+  if (!inPair) supply.othersOnly++;
+  else if (inPair === eligible.length) supply.leadersOnly++;
+  else {
+    supply.mixed++;
+    if (leaders.includes(eligible[0])) supply.leaderWinsInMixed++;
+  }
+}
+const leaderWins = total(leaders.map((name) => coverage[name]));
+assert.equal(supply.leadersOnly + supply.othersOnly + supply.mixed, matches.full);
+assert.equal(supply.leadersOnly + supply.leaderWinsInMixed, leaderWins);
+assert.equal(total(eligiblePerPlan.map((names) => names.length)), findings.schedules);
 const report = {
   version: matchVersion,
   seed,
@@ -636,6 +665,7 @@ const report = {
   tests,
   matches,
   coverage,
+  supply,
   focused,
   feedbackChoices,
   submissionCoverage,
@@ -721,14 +751,11 @@ for (const zh of [false, true]) {
     other: fmt(focused.alternativeToCourse),
     rescued: fmt(focused.whenNoCourse),
     missing: fmt(count - matches.full),
-    concentration: percent(
-      total(
-        Object.values(coverage)
-          .sort((a, b) => b - a)
-          .slice(0, 2),
-      ),
-      matches.full,
-    ),
+    concentration: percent(leaderWins, matches.full),
+    oneTeacher: fmt(supply.oneTeacher),
+    leadersOnly: fmt(supply.leadersOnly),
+    mixed: fmt(supply.mixed),
+    leaderWinsInMixed: fmt(supply.leaderWinsInMixed),
     routes: fmt(findings.sectionRoutes),
     times: fmt(findings.localStarts),
     points: fmt(findings.fitBreakdowns),

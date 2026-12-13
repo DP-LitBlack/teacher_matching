@@ -1,8 +1,10 @@
 # How Bandwise chooses a teacher
 
-Version 2.5 is a transparent decision system for a marketplace without historical outcomes. The student’s score requirements determine what needs practice. The course recommendation determines how much teaching to compare. Prices, skill coverage and calendars determine what can be offered. The ranking then distinguishes among those offers.
+Version 2.5.1 is a transparent decision system for a marketplace without historical outcomes. The student’s score requirements determine what needs practice. The course recommendation determines how much teaching to compare. Prices, skill coverage and calendars determine what can be offered. The ranking then distinguishes among those offers.
 
 The versioned rules run locally for immediate feedback. The server recalculates eligibility and price for a real request. The demo uses the same TypeScript functions as the main application.
+
+The presenter guides pass `replay=proposal` to recreate Maya’s calendar at noon in Singapore on 13 December 2026. Only the sample student, teacher and match lab use this time. The student’s own plan and live bookings use the current clock.
 
 ## 1. Find the smallest feasible change in scores
 
@@ -22,7 +24,7 @@ A skill starts with a focus weight of 2 for the first priority and 1.25 for the 
 
 [lib/questions.ts](../lib/questions.ts) contains two original items for each of 12 testable techniques. Pronunciation is available as a self-reported priority and requires assessment with a person. Listening questions use transcripts. A short strategy check cannot grade spoken or written production.
 
-The optional check takes four responses and updates the shortlist after each. The engine chooses among unused, exam-appropriate items. A second example can confirm an error before the check moves on. Other choices favor high-priority skills, topics that have received less attention and items for which the leading teachers differ in expertise. A Beta(1,1) error prior gives expected variance reduction `a × b / ((a+b)² × (a+b+1)²)` where a is one plus misses and b is one plus correct answers. The distinction among leading teachers adds at most 45% to this selection priority. See [lib/advice.ts](../lib/advice.ts) for that calculation.
+The optional check takes four responses and updates the shortlist after each. Each question keeps its original answer key while it is open. The next question uses the latest shortlist. The engine chooses among unused, exam-appropriate items. A second example can confirm an error before the check moves on. Other choices favor high-priority skills, topics that have received less attention and items for which the leading teachers differ in expertise. A Beta(1,1) error prior gives expected variance reduction `a × b / ((a+b)² × (a+b+1)²)` where a is one plus misses and b is one plus correct answers. The distinction among leading teachers adds at most 45% to this selection priority. See [lib/advice.ts](../lib/advice.ts) for that calculation.
 
 A student-selected challenge starts with weight 1. The additional error weight is `max(0, 3 × (misses − correct) / (2 + misses + correct))`. Skips carry no evidence. One miss and one correct answer cancel. An unconfirmed miss receives only one-third of the usual influence in the technique criterion. Checking the same technique twice cannot alter the reported band. The student must opt in before the result changes the plan.
 
@@ -44,7 +46,7 @@ For each approved teacher check test type, explicitly required spoken language, 
 
 If the 12-hour booking lead leaves no usable opening on its first local date, the planner can start its two seven-day windows on the following date. This happens only if the original first week was short and the shifted weeks both meet the requested pace. The 15-day horizon, occupied times, student preferences and test deadline still apply.
 
-[The course calendar](../lib/course-calendar.ts) treats each seven local dates from a possible start as one study week. It projects later times from published hours in the teacher’s time zone and converts each opening separately. Days off, known busy intervals, local time windows, the requested weekdays and the end of the last 50-minute lesson are checked through the full course or sprint. Every week needs the requested number of distinct learner dates. A teacher without a usable start can still offer an individual lesson. The two-week time score measures convenience and repetition. Whole-course feasibility is a separate requirement.
+[The course calendar](../lib/course-calendar.ts) treats each seven local dates from a possible start as one study week. It projects later times from published hours in the teacher’s time zone and converts each opening separately. Days off, known busy intervals, local time windows, the requested weekdays and the end of the last 50-minute lesson are checked through the full course or sprint. Every week needs the requested number of distinct learner dates. Each opening is tested from its own start date, even when the last lesson would finish exactly at the deadline. A teacher without a usable start can still offer an individual lesson. The two-week time score measures convenience and repetition. Whole-course feasibility is a separate requirement.
 
 The preview keeps the chosen start, then favors repeated local hours, convenient times and evenly spaced days. The weekly practice plan uses the same sequence. The booking API recomputes it before saving a copy for the two participants in the same transaction as the first request. Changes during review require a new review. Only lesson one is held. The later dates are suggested, and a calendar change never silently rewrites them.
 
@@ -102,7 +104,7 @@ For each comparison, the engine holds the teacher directory, occupied slots and 
 
 ## 6. Learn cautiously from past bookings
 
-A student can answer whether the first lesson clarified how to improve the relevant skill. [The feedback endpoint](../app/api/feedback/route.ts) checks the signed-in student, an accepted or paid booking, the end of the scheduled 50-minute lesson, a 90-day response window, a study plan and an attendance confirmation. Attendance is self-attested. There is no independent attendance verification.
+A student can answer whether the first lesson clarified how to improve the skill scheduled for that lesson. The feedback form, saved response and ranking all use that skill. A section minimum can take precedence over a stated preference in a short sprint. A focused lesson uses the chosen skill or the session assigned to the specialist. [The feedback endpoint](../app/api/feedback/route.ts) checks the signed-in student, an accepted or paid booking, the end of the scheduled 50-minute lesson, a 90-day response window, a study plan and an attendance confirmation. Attendance is self-attested. There is no independent attendance verification.
 
 One answer per booking may be changed or removed. [The aggregation query](../lib/feedback-server.ts) takes the latest eligible response per distinct student for each teacher, exam and skill in the last year. It suppresses groups under five on the server and publishes a size bucket and rounded adjustment only. The teacher never receives the individual answer or the learner’s private budget ceiling.
 

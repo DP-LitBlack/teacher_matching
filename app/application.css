@@ -381,6 +381,7 @@
   gap: 8px;
   padding-block: 13px;
 }
+.changed-hours p,
 .schedule-save p {
   margin: 0;
 }
@@ -409,6 +410,9 @@
   padding: 8px 12px;
   border-radius: 10px;
   line-height: 1.4;
+}
+.teach-form > .changed-hours {
+  margin-block: 16px;
 }
 .changed-hours svg {
   margin-top: 2px;

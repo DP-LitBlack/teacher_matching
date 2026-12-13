@@ -1,24 +1,30 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { Language } from "@/lib/i18n/locale";
 import { LanguageProvider, useLanguage } from "./language";
 import { Check, X } from "lucide-react";
 import type { StylePreference } from "@/lib/teaching-samples";
 import type { PracticeDraft } from "@/lib/teacher-draft";
 import { readDraft, storeDraft, type QuizDraft } from "@/lib/quiz-draft";
-import { validZone, goalSchema } from "@/lib/validation";
+import { clearBookingDraft, takeBookingDraft } from "@/lib/booking-draft";
+import { goalSchema } from "@/lib/validation";
 import { BookingDialog, type BookingChoice } from "@/components/booking";
 import { Quiz } from "@/components/quiz";
-import { Demo, StudyPlan } from "@/components/study";
-import { TeacherDemo, DemoRequest } from "./teacher-demo";
-import { Teach, Review } from "@/components/teaching";
 import { Information } from "@/components/information";
 import { Reservations } from "@/components/reservations";
-import { Lab } from "./lab";
 import { Home } from "@/components/home";
 import { Directory, ProfileDialog } from "@/components/teachers";
-import { Footer, Header, MarketContext, requestJson, type Market } from "@/components/shared";
+import { Busy, Footer, Header, MarketContext, requestJson, type Market } from "@/components/shared";
 import { firstCase } from "@/lib/experiment";
 import { examples } from "@/lib/examples";
 import { agendaGroup } from "@/lib/agenda";
@@ -33,7 +39,60 @@ import {
   type Teacher,
 } from "@/lib/model";
 
+function UnavailableView() {
+  const { zh } = useLanguage();
+  return (
+    <div className="wrap empty" role="alert">
+      <p>
+        {zh
+          ? "页面加载失败。请检查网络连接，然后重新加载。"
+          : "This page couldn’t load. Check your connection and reload."}
+      </p>
+      <button className="button primary compact" onClick={() => window.location.reload()}>
+        {zh ? "重新加载" : "Reload page"}
+      </button>
+    </div>
+  );
+}
+
+// Keep the landing page and quiz ready immediately. The standalone build
+// bundles these imports into its one HTML file, so they work offline too.
+function onDemand<P extends object>(load: () => Promise<(props: P) => ReactNode>) {
+  const View = lazy(async () => {
+    try {
+      return { default: await load() };
+    } catch {
+      return { default: UnavailableView };
+    }
+  });
+  return function DeferredView(props: P) {
+    return (
+      <Suspense
+        fallback={
+          <div className="wrap page-space">
+            <Busy />
+          </div>
+        }
+      >
+        <View {...props} />
+      </Suspense>
+    );
+  };
+}
+
+const StudyPlan = onDemand(async () => (await import("./study")).StudyPlan);
+const Demo = onDemand(async () => (await import("./study")).Demo);
+const TeacherDemo = onDemand(async () => (await import("./teacher-demo")).TeacherDemo);
+const DemoRequest = onDemand(async () => (await import("./teacher-demo")).DemoRequest);
+const Teach = onDemand(async () => (await import("./teaching")).Teach);
+const Review = onDemand(async () => (await import("./teaching")).Review);
+const Lab = onDemand(async () => (await import("./lab")).Lab);
+
 const isTour = (page: string) => page === "demo" || page === "lab" || page === "teacher-demo";
+// The presenter guides replay the same fictional calendar as the proposal.
+// Never apply this clock to the student's own plan or a live booking.
+const proposalTime = Date.parse("2026-12-13T12:00:00+08:00");
+const proposalZone = "Asia/Singapore";
 const titles: Record<string, string> = {
   home: "Find your IELTS teacher",
   teachers: "Find teachers",
@@ -94,6 +153,7 @@ function MarketplaceSurface({
   const [catalog, setCatalog] = useState<Catalog>(initial ?? { teachers: [], busy: {} });
   const [account, setAccount] = useState<Account | null>(null);
   const [loading, setLoading] = useState(!offline);
+  const [resumeProblem, setResumeProblem] = useState("");
   const [preview, setPreview] = useState<DemoLesson | null>(null);
   const [applicationDemo, setApplicationDemo] = useState<PracticeDraft | null>(null);
   const [error, setError] = useState("");
@@ -109,6 +169,7 @@ function MarketplaceSurface({
   }, []);
   const [zone, setZone] = useState(generalZone);
   const [now, setNow] = useState(0);
+  const [guided, setGuided] = useState(false);
   const [labChoice, setLabChoice] = useState(firstCase);
   const [simulation, setSimulation] = useState<Teacher[]>(examples);
   const [sample, setSample] = useState<Goals | null>(null);
@@ -119,6 +180,8 @@ function MarketplaceSurface({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const version = useRef(0);
   const demo = isTour(page);
+  const presenting = demo && guided;
+  const demoZone = presenting ? proposalZone : zone;
   const resetTour = useCallback(() => {
     setLabChoice(firstCase);
     setSimulation(examples);
@@ -178,10 +241,12 @@ function MarketplaceSurface({
       setCompleted(marks.filter((id) => typeof id === "string" && id.length <= 160).slice(-256));
     const navigate = () => {
       const route = window.location.hash.substring(1) || "home";
+      setGuided(new URLSearchParams(window.location.search).get("replay") === "proposal");
       clearTimeout(timer.current);
       setMessage("");
       setProfile(null);
       setBooking(null);
+      setResumeProblem("");
       setPage(route);
       if (route !== "quiz") setStartStyle(undefined);
       if (!isTour(route)) {
@@ -248,42 +313,22 @@ function MarketplaceSurface({
 
   useEffect(() => {
     if (!account || demo || loading) return;
-    try {
-      const raw = sessionStorage.getItem("bw.booking");
-      if (!raw) return;
-      sessionStorage.removeItem("bw.booking");
-      const draft = JSON.parse(raw);
-      const teacher = catalog.teachers.find((t) => t.id === draft.id);
-      if (!teacher || !Number.isSafeInteger(draft.starts) || !["course", "lesson"].includes(draft.kind))
-        return;
-      const parsed =
-        draft.withPlan && plan
-          ? goalSchema.safeParse({
-              ...plan,
-              lessonFocus: draft.lessonFocus,
-              lessonTopic: draft.lessonTopic,
-            })
-          : null;
-      if (draft.withPlan && (!parsed?.success || (draft.kind === "course" && parsed.data.lessonFocus)))
-        return;
-      setBooking({
-        teacher,
-        goals: parsed?.success ? parsed.data : null,
-        separate:
-          !draft.withPlan && draft.separate && validZone.safeParse(draft.zone).success
-            ? {
-                zone: draft.zone,
-                reason: "You chose an independent lesson before signing in.",
-                reasonZh: "你在登录前选择了单独预约。",
-              }
-            : undefined,
-        resume: {
-          kind: draft.kind,
-          starts: draft.starts,
-          zone: validZone.safeParse(draft.zone).success ? draft.zone : undefined,
-        },
-      });
-    } catch {}
+    const result = takeBookingDraft(catalog.teachers, plan, account.application?.id);
+    if (!result) return;
+    if (result.error) {
+      setResumeProblem(result.error);
+      return;
+    }
+    setBooking({
+      ...result,
+      separate: result.separate
+        ? {
+            zone: result.resume.zone,
+            reason: "You chose an independent lesson before signing in.",
+            reasonZh: "你在登录前选择了单独预约。",
+          }
+        : undefined,
+    });
   }, [account, demo, loading, catalog, plan]);
   const teachers = demo ? simulation : !catalog.teachers.length ? examples : catalog.teachers;
   const visibleSaved = saved.filter((id) => teachers.some((t) => t.id === id));
@@ -314,7 +359,7 @@ function MarketplaceSurface({
   const market: Market = {
     teachers,
     busy,
-    account,
+    account: demo ? null : account,
     loading,
     saved: demo ? [] : visibleSaved,
     resuming: !!draft && !demo,
@@ -328,10 +373,10 @@ function MarketplaceSurface({
       }
     },
     zone,
-    now,
+    now: presenting ? proposalTime : now,
     demo,
     offline,
-    goals: demo ? (sample ?? { ...demoGoals, zone }) : plan,
+    goals: demo ? (sample ?? { ...demoGoals, zone: demoZone }) : plan,
     notify,
     refresh,
     go,
@@ -370,7 +415,22 @@ function MarketplaceSurface({
           </button>
         </div>
       )}
+      {resumeProblem && !demo && (
+        <div className="error-bar" role="alert">
+          {problemText(resumeProblem)}{" "}
+          <button className="text-link" onClick={() => setResumeProblem("")}>
+            {zh ? "关闭提示" : "Dismiss"}
+          </button>
+        </div>
+      )}
       <main id="main" tabIndex={-1}>
+        {presenting && (
+          <div className="replay-clock">
+            {zh
+              ? "提案演示 · 模拟时间为 2026 年 12 月 13 日新加坡时间中午 12 点"
+              : "Proposal demo · Simulated time is noon in Singapore on 13 Dec 2026"}
+          </div>
+        )}
         {page === "teachers" || page === "saved" ? (
           <Directory key={page} favorites={page === "saved"} />
         ) : page === "quiz" ? (
@@ -384,6 +444,7 @@ function MarketplaceSurface({
           />
         ) : page === "lab" ? (
           <Lab
+            zone={demoZone}
             selection={labChoice}
             change={setLabChoice}
             open={(goal, teachers) => {
@@ -436,6 +497,7 @@ function MarketplaceSurface({
             edit={() => go("quiz")}
             clear={() => {
               updateDraft(null);
+              clearBookingDraft();
               setPlan(null);
               setCompleted([]);
               write("practice", []);

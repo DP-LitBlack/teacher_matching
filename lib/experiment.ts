@@ -162,7 +162,7 @@ export function experiment(zone: string, now: number, index: number, option: num
     }
   } else if (index === 3) {
     const n = [4, 8, 25][option];
-    const skill = original.plan.needs[0].skill;
+    const skill = original.plan.curriculum[0].units[0].skill;
     const history = summarize(before.exam, skill, n, n);
     teachers = examples.map((t) =>
       t.id === rival.teacher.id ? { ...t, history: history ? [history] : undefined } : t,

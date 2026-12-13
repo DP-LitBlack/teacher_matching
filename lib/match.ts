@@ -1,7 +1,8 @@
 import { chinese as cn, spokenKeys } from "./i18n/labels";
 import { comparisonAuthors, sampleFor, styleName, type StylePreference } from "./teaching-samples";
 import { relevantHistory, type History } from "./feedback";
-import { recommend, type Recommendation } from "./course";
+import { firstLessonSkill, recommend, type Recommendation } from "./course";
+import { appointmentGoals } from "./lesson-prep";
 import {
   dimensions,
   stageAt,
@@ -14,11 +15,11 @@ import { firstName, type Catalog, type Goals, type Teacher, type Skill, type Pro
 import { baseline, total, clamp } from "./needs";
 import { feasibleStarts } from "./course-calendar";
 import { suggestedSlot } from "./schedule";
-import { courseStarts, matchingSlots, routineFor, type Routine } from "./routine";
+import { matchingSlots, routineFor, type Routine } from "./routine";
 
 export { recommend, type Recommendation } from "./course";
 
-export const matchVersion = "2.5";
+export const matchVersion = "2.5.1";
 export const styleBonus = 6;
 const criteria = ["skills", "topics", "methods", "level", "time", "cost"] as const;
 export type Criterion = (typeof criteria)[number];
@@ -199,7 +200,7 @@ function evaluate(
   const { needs, lessons } = plan;
   const { skills: offered } = teacher;
   const first = firstName(teacher.name);
-  const primary = needs[0];
+  const primary = firstLessonSkill(appointmentGoals(goals, offered, plan), plan);
   const assigned = skillsToTeach(plan);
   const uncovered = assigned.filter((s) => !offered.includes(s));
   const overlap = (goals.lessonFocus ? [goals.lessonFocus] : goals.focus).filter((s) =>
@@ -219,19 +220,19 @@ function evaluate(
     contribution: n.share * skillDepth(teacher, n.skill),
   }));
   const skillScore = total(coverage.map((item) => item.contribution));
-  const leads = teacher.skills[0] === primary.skill;
+  const leads = teacher.skills[0] === primary;
   const specialist = zh
     ? first +
       (leads
-        ? " 最擅长" + cn(primary.skill)
-        : offered.includes(primary.skill)
-          ? " 也教授" + cn(primary.skill)
+        ? " 最擅长" + cn(primary)
+        : offered.includes(primary)
+          ? " 也教授" + cn(primary)
           : " 主攻" + cn(teacher.skills[0])) +
       "。"
     : leads
-      ? primary.skill + " is " + first + "’s first specialty."
-      : offered.includes(primary.skill)
-        ? first + " also teaches " + primary.skill + "."
+      ? primary + " is " + first + "’s first specialty."
+      : offered.includes(primary)
+        ? first + " also teaches " + primary + "."
         : first + " focuses on " + teacher.skills[0] + ".";
   add(
     "skills",
@@ -254,9 +255,7 @@ function evaluate(
   );
   if (leads)
     reasons.push(
-      zh
-        ? first + " 最擅长" + cn(primary.skill)
-        : primary.skill + " is " + first + "’s strongest listed skill",
+      zh ? first + " 最擅长" + cn(primary) : primary + " is " + first + "’s strongest listed skill",
     );
   else if (strengths.length)
     reasons.push(
@@ -481,17 +480,7 @@ function evaluate(
   let courseSlots: number[] = [];
   if (canStart) {
     const cached = projections?.get(pattern);
-    courseSlots =
-      cached ??
-      feasibleStarts(
-        teacher,
-        goals,
-        now,
-        plan.weeks,
-        slots,
-        courseStarts(slots, goals, plan.weeks, now),
-        busy,
-      );
+    courseSlots = cached ?? feasibleStarts(teacher, goals, now, plan.weeks, slots, busy);
     if (!cached) projections?.set(pattern, courseSlots);
   }
   if (courseSlots.length && goals.current !== null) {
@@ -541,7 +530,7 @@ function evaluate(
     ...reweight(
       factors,
       goals.emphasis,
-      relevantHistory(teacher, goals, primary.skill),
+      relevantHistory(teacher, goals, primary),
       !!goals.lessonFocus,
       styleMatch,
     ),

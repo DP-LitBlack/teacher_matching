@@ -4,6 +4,7 @@ import { useLanguage } from "./language";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarPlus,
+  CircleAlert,
   Mail,
   RefreshCw,
   CreditCard,
@@ -15,7 +16,7 @@ import {
 import { type Reservation, examLabel, focusLabel, bandLabel } from "@/lib/model";
 import { type Decision, expiresAt } from "@/lib/reservations";
 import { CourseDates } from "./course-dates";
-import { lessonTime } from "@/lib/schedule";
+import { inTeachingHours, lessonTime } from "@/lib/schedule";
 import { reviewDates } from "@/lib/course-calendar";
 import { agendaFor, currentBooking, type AgendaFilter } from "@/lib/agenda";
 import { Practice } from "./practice";
@@ -101,6 +102,26 @@ export function ReservationCard({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const future = r.starts > now;
+  const outsideHours =
+    teaching &&
+    future &&
+    profile &&
+    ["requested", "accepted", "checkout", "paid"].includes(r.status) &&
+    !inTeachingHours(profile, r.starts);
+  const hoursWarning = outsideHours && (
+    <p className="hours-warning">
+      <CircleAlert size={17} aria-hidden="true" />
+      <span>
+        {r.status === "requested"
+          ? zh
+            ? "这节课不在当前授课时段内。请确认能按原定时间上课后再接受。"
+            : "This lesson is outside your current teaching hours. Only accept if you can teach at the requested time."
+          : zh
+            ? "这节课不在当前授课时段内，已确认的上课时间仍然有效。"
+            : "This lesson is outside your current teaching hours. The original time is still confirmed."}
+      </span>
+    </p>
+  );
   const canPay =
     !teaching &&
     !practice &&
@@ -267,6 +288,7 @@ export function ReservationCard({
       )}
       {teaching && r.goals && <LearningBrief goals={r.goals} lessons={r.lessons} />}
       {!teaching && !practice && <LessonFeedback r={r} />}
+      {!confirm && hoursWarning}
       {r.status === "requested" && (
         <p className={"reply-due" + (teaching ? " teacher-deadline" : "")}>
           <Clock3 size={16} aria-hidden="true" />
@@ -357,6 +379,7 @@ export function ReservationCard({
           <p>
             {label} · {lessonDate}
           </p>
+          {confirm === "accept" && hoursWarning}
           <p className="fine">
             {confirm === "accept"
               ? practice
@@ -367,8 +390,8 @@ export function ReservationCard({
                   ? "首节课将被确认，双方可查看彼此的邮箱并商定上课链接。"
                   : "This confirms the first lesson. You’ll see each other’s email to arrange the meeting link."
               : zh
-                ? "这个时间将重新开放给其他学生预约。"
-                : "This time will reopen for other students."}
+                ? "双方将不再保留这个时段。"
+                : "This time will no longer be reserved for either of you."}
           </p>
           {confirm === "accept" && (
             <LessonNote teacher goals={r.goals} value={reply} change={setReply} />

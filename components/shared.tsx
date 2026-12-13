@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { agendaGroup } from "@/lib/agenda";
+import { clearBookingDraft } from "@/lib/booking-draft";
 import { clearTeacherDraft } from "@/lib/teacher-draft";
 import { LanguageSwitch, useLanguage } from "./language";
 import { type Account, type Catalog, type Goals, type Teacher } from "@/lib/model";
@@ -316,7 +317,10 @@ export function Footer() {
                 "/signout-with-chatgpt?return_to=" + encodeURIComponent("/?lang=" + (zh ? "zh" : "en"))
               }
               target="_top"
-              onClick={clearTeacherDraft}
+              onClick={() => {
+                clearTeacherDraft();
+                clearBookingDraft();
+              }}
               className="button secondary compact"
             >
               {zh ? "退出登录" : "Sign out"}

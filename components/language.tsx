@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { Languages } from "lucide-react";
+import { repeatedHour } from "@/lib/schedule";
 import { chinese, chineseCourse, chineseZone, chineseError, localizedBio } from "@/lib/i18n/labels";
 import {
   dateLabel,
@@ -51,6 +52,13 @@ function copy(language: Language, switchLanguage: () => void) {
       ...(options.hour ? { hourCycle: "h23" } : {}),
     }).format(time);
   }
+  function localeTime(time: number, zone: string) {
+    return localeDate(time, zone, {
+      hour: zh ? "2-digit" : "numeric",
+      minute: "2-digit",
+      timeZoneName: repeatedHour(time, zone) ? "shortOffset" : undefined,
+    });
+  }
   function localeSlot(time: number, zone: string) {
     if (!zh) return slotLabel(time, zone);
     return (
@@ -71,6 +79,7 @@ function copy(language: Language, switchLanguage: () => void) {
     tr,
     switchLanguage,
     localeDate,
+    localeTime,
     localeSlot,
     localeZone: zh ? chineseZone : zoneLabel,
     localeExam: (g: Goals) =>

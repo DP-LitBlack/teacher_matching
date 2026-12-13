@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { demoGoals } from "../lib/model";
+import { demoGoals, exampleGoals } from "../lib/model";
 import { examples } from "../lib/examples";
 
 const offline = pathToFileURL(resolve("outputs/Bandwise-Demo.html")).href;
@@ -411,6 +411,178 @@ test("Maya can undo her first blind comparison in either language without saving
   await fits(page);
 });
 
+async function beforeRefresh(page: Page, time: string, goals: typeof exampleGoals) {
+  await page.context().setOffline(true);
+  await page.clock.install({ time: new Date(time) });
+  await page.goto(offline);
+  await page.evaluate((g) => localStorage.setItem("bw.plan", JSON.stringify(g)), {
+    ...goals,
+    zone: "America/Chicago",
+  });
+  await page.goto(offline + "?lang=en#plan");
+}
+
+test("an availability refresh cannot substitute another teacher for a selected course", async ({
+  page,
+}) => {
+  await beforeRefresh(page, "2027-03-05T08:59:40Z", demoGoals);
+  await button(page, "Compare course options").click();
+  const offer = page.locator(".course-choice").filter({ hasText: "Lighter week" });
+  await expect(offer).toContainText("Daniel Brooks");
+  await expect(offer).toContainText("$400");
+  await offer.click();
+  await within(page);
+  await within(page);
+  await expect(offer).toHaveAttribute("aria-pressed", "true");
+  await page.clock.fastForward(61000);
+  await expect(offer).toContainText("Ellie Parker");
+  await expect(offer).toContainText("$512");
+  await expect(offer).toHaveAttribute("aria-pressed", "false");
+  await expect(button(page, "Use this plan")).toBeDisabled();
+  await expect(page.locator(".choice-preview")).toContainText("Availability changed");
+  await offer.click();
+  await button(page, "Use this plan").click();
+  await expect.poll(async () => (await plan(page)).minutes).toBe(15);
+  await expect(page.locator(".top-match h3")).toHaveText("Ellie Parker");
+});
+
+test("an availability refresh cannot substitute an answer to the teaching preference question", async ({
+  page,
+}) => {
+  await beforeRefresh(page, "2027-03-06T06:59:40Z", {
+    ...exampleGoals,
+    focus: ["Speaking"],
+    budget: 0,
+    when: "Afternoon",
+  });
+  await button(page, "Help me choose").click();
+  const first = page.locator(".decision-answers button").first();
+  await expect(first).toContainText("Mock interviews");
+  await first.click();
+  await expect(button(page, "Use my answer")).toBeEnabled();
+  await page.clock.fastForward(61000);
+  await expect(first).toContainText("Structured homework");
+  await expect(first).toHaveAttribute("aria-pressed", "false");
+  await expect(button(page, "Use my answer")).toBeDisabled();
+  await within(page);
+  await expect(page.locator(".decision-result")).toContainText("可约时间");
+  await within(page);
+  await first.click();
+  await button(page, "Use my answer").click();
+  await expect.poll(async () => (await plan(page)).methods).toEqual(["homework"]);
+});
+
+test("a disappearing tie keeps the dialog open until the learner returns to the latest matches", async ({
+  page,
+}) => {
+  await beforeRefresh(page, "2027-03-06T02:59:40Z", {
+    ...exampleGoals,
+    budget: 0,
+    when: "Morning",
+  });
+  await button(page, "Help me choose").click();
+  await page.locator(".decision-answers button").first().click();
+  await page.clock.fastForward(61000);
+  await expect(page.locator("dialog[open]")).toContainText("Availability changed");
+  await expect(button(page, "Use my answer")).toHaveCount(0);
+  await button(page, "Review matches").click();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  expect((await plan(page)).methods).toBeUndefined();
+});
+
+test("an availability refresh cannot change an open question or rescore the answer", async ({
+  page,
+}) => {
+  await beforeRefresh(page, "2027-03-06T03:59:40Z", {
+    ...exampleGoals,
+    focus: [],
+    budget: 0,
+    when: "Morning",
+  });
+  await page.locator(".path-panel .check-link").click();
+  const question = page.locator(".diagnostic .exercise-context");
+  await expect(question).toContainText("travel to work");
+  await page.locator(".diagnostic .practice-options button").last().click();
+  const feedback = page.locator(".diagnostic .practice-feedback");
+  await expect(feedback).toContainText("That’s right");
+  // A new shortlist now favors a different skill with a different answer key.
+  await page.clock.fastForward(61000);
+  await within(page);
+  await expect(question).toContainText("travel to work");
+  await expect(feedback).toContainText("答对了");
+  await within(page);
+  await button(page, "Next question").click();
+  for (let i = 0; i < 3; i++) await button(page, "Skip question").click();
+  await expect(page.locator(".observations")).toContainText("1 of 1 correct");
+  await button(page, "Update my match").click();
+  await expect
+    .poll(async () => (await plan(page)).evidence)
+    .toEqual([
+      { item: "commute", correct: true },
+      { item: expect.any(String), correct: null },
+      { item: expect.any(String), correct: null },
+      { item: expect.any(String), correct: null },
+    ]);
+});
+
+test("the proposal replays the published rankings and dates without changing a personal calendar", async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true);
+  await page.setViewportSize({ width: 320, height: 740 });
+  // Chicago's upcoming clock change puts Daniel ahead of Ellie on this date.
+  // The presenter should still see the proposal's Singapore example.
+  await page.clock.setFixedTime(new Date("2027-03-04T13:00:00Z"));
+  const personal = { ...demoGoals, zone: "America/Chicago" };
+  await page.goto(offline);
+  await page.evaluate((g) => localStorage.setItem("bw.plan", JSON.stringify(g)), personal);
+  await page.goto(offline + "?lang=zh&replay=proposal#demo");
+  await expect(page.locator(".replay-clock")).toContainText("新加坡");
+  await button(page, "体验讲解盲选").click();
+  await button(page, "我喜欢 B 的讲解").click();
+  const replies = page.locator("dialog .reply-score");
+  await expect(replies.first()).toContainText(/83.*83/);
+  await expect(replies.last()).toContainText(/81.*87/);
+  await within(page);
+  await expect(page).toHaveURL(/replay=proposal/);
+  await expect(page.locator(".choice-impact")).toContainText("$84");
+  await button(page, "Apply to my matches").click();
+  await expect(page.locator(".top-match")).toContainText("Daniel Brooks");
+  await button(page, "Undo change").click();
+  await expect(page.locator(".top-match")).toContainText("Ellie Parker");
+  const date = page.locator(".roadmap .possible-time").first();
+  await expect(date).toHaveAttribute("datetime", /^2026-12/);
+  await fits(page);
+  await page.locator(".try-focus").click();
+  await page.locator(".lesson-topic select").selectOption("argument");
+  await button(page, "Compare lesson feedback").click();
+  await button(page, "I prefer B").click();
+  const authors = page.locator(".lesson-authors > div");
+  await expect(authors.first()).toContainText("Ellie Parker");
+  await expect(authors.last()).toContainText("Anika Mehta");
+  await authors.last().getByRole("button").click();
+  await page.locator("dialog .dialog-bottom .primary").click();
+  await button(page, "Review booking").click();
+  await button(page, "Confirm demo").click();
+  await button(page, "See the teacher side").click();
+  await expect(page.locator(".replay-clock")).toContainText("13 Dec 2026");
+  await button(page, "Accept request").click();
+  await button(page, "Confirm lesson").click();
+  await expect(page.getByRole("link", { name: "See student update" })).toBeVisible();
+  await button(page, "Exit demo").click();
+  await expect(page.locator(".replay-clock")).toHaveCount(0);
+  await page.getByRole("link", { name: "My plan", exact: true }).click();
+  await expect(date).toHaveAttribute("datetime", /^2027-03/);
+  await expect(page.locator(".top-match")).toContainText("Daniel Brooks");
+  await expect(page.locator(".replay-clock")).toHaveCount(0);
+  expect(await plan(page)).toEqual(personal);
+  await page.goto(offline + "?lang=en#demo");
+  await button(page, "See Maya’s matches").click();
+  await expect(date).toHaveAttribute("datetime", /^2027-03/);
+  await expect(page.locator(".replay-clock")).toHaveCount(0);
+});
+
 test("the same twelve proposed instants, editable notes and first lesson reach both sides on a small phone", async ({
   page,
   context,
@@ -480,6 +652,7 @@ test("the same twelve proposed instants, editable notes and first lesson reach b
   await button(page, "英文草稿").click();
   const personal = (await note.inputValue()) + " 请给一个例子。";
   await note.fill(personal);
+  await expect(note).toHaveValue(personal);
   await expect(page.locator(".draft-choices")).toHaveCount(0);
   await within(page);
   await expect(note).toHaveValue(personal);

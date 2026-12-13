@@ -452,6 +452,61 @@ test("a busy teacher sees the most urgent reply first, then can find future or p
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(375);
 });
 
+test("both schedule editors show a first lesson and an ongoing proposal on the same day", async ({
+  page,
+}) => {
+  const account = exampleAccount();
+  const shared = (Math.floor(Date.now() / day) + 3) * day + 10 * 3600000;
+  Object.assign(account.application!.profile, {
+    zone: "UTC",
+    weekdays: [0, 1, 2, 3, 4, 5, 6],
+    hours: [10, 11],
+  });
+  const [first, course] = account.teaching;
+  account.teaching = [
+    { ...first, starts: shared, lessons: 1 },
+    {
+      ...course,
+      created: shared - 7 * day,
+      starts: shared - 5 * day,
+      lessons: 2,
+      proposedStarts: [shared - 5 * day, shared + 3600000],
+    },
+  ];
+  await page.route("**/api/account", (r) => r.fulfill({ json: { account } }));
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/?lang=en#teach");
+  const days = page.locator(".days-off");
+  const marked = days.locator('[data-date="' + dateKey(shared) + '"]');
+  const inspect = async () => {
+    await days.locator("summary").click();
+    await days.getByRole("combobox").selectOption("lessons");
+    await expect(days.locator("button")).toHaveCount(1);
+    await expect(marked).toContainText("First lesson");
+    await expect(marked).toContainText("Proposed");
+    await marked.click();
+    const affected = page.locator(".changed-hours");
+    await expect(affected).toContainText("Existing commitments");
+    await expect(affected).toContainText("1 proposed lesson to revisit");
+    await marked.click();
+    await expect(affected).toHaveCount(0);
+  };
+  await button(page, "Edit availability").click();
+  await inspect();
+  await page.locator("dialog .language-switch").click();
+  await expect(marked).toContainText("首课预约");
+  await expect(marked).toContainText("建议上课日");
+  await page.locator("dialog .language-switch").click();
+  await button(page, "Cancel").click();
+  if (await button(page, "Discard changes").isVisible()) await button(page, "Discard changes").click();
+  await button(page, "Edit profile").click();
+  await button(page, "Continue").click();
+  await button(page, "Continue").click();
+  await inspect();
+  await audit(page);
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBe(320);
+});
+
 test("a teacher changes a simulated calendar, with an explicit warning for current requests and a reversible reset", async ({
   page,
 }) => {
@@ -482,11 +537,22 @@ test("a teacher changes a simulated calendar, with an explicit warning for curre
   await button(page, "Save hours").click();
   await expect(page.locator(".desk-pricing")).toContainText("35");
   await expect(page.locator(".lesson-metadata")).toHaveText(metadata);
+  const warning = page.locator(".reservation .hours-warning");
+  await expect(warning).toContainText("outside your current teaching hours");
+  await button(page, "Accept request").click();
+  await expect(page.locator(".decision-confirm .hours-warning")).toContainText("Only accept");
+  await toggle(page);
+  await expect(page.locator(".decision-confirm .hours-warning")).toContainText("不在当前授课时段");
+  await toggle(page);
+  await button(page, "Confirm lesson").click();
+  await expect(warning).toContainText("still confirmed");
+  await expect(page.locator(".lesson-metadata")).toHaveText(metadata);
   await button(page, "Preview profile").click();
   await expect(modal.locator(".next-slot")).toContainText("No openings");
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Student", exact: true }).click();
   await expect(page.locator("#lessons")).toContainText("Ellie");
+  await expect(page.locator("#lessons .hours-warning")).toHaveCount(0);
   await expect(page.locator("#top-match")).not.toContainText("Ellie Parker");
   await page.getByRole("link", { name: "Teacher", exact: true }).click();
   await button(page, "Edit availability").click();

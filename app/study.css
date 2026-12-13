@@ -381,6 +381,14 @@
   padding-block: 8px;
 }
 
+.replay-clock {
+  padding: 0.45rem 1rem;
+  color: var(--ink);
+  background: #edf3ff;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
 .demo-ribbon {
   background: var(--ink);
   color: #fff;

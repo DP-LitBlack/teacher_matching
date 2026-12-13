@@ -55,8 +55,14 @@ export function switchGap(goals: Goals, skill: Skill): Goals {
 }
 
 export function whyFocus(g: Goals, report: MatchReport, zh = false) {
-  const { needs, route } = report.plan;
+  const { needs, route, distribution, curriculum } = report.plan;
   const n = needs[0];
+  if (!distribution[n.skill]) {
+    const first = curriculum[0].units[0].skill;
+    return zh
+      ? `考前课时有限，先从${cn(first)}开始，优先补足单项最低分的差距。${cn(n.skill)}请安排自学练习。`
+      : `The sprint starts with ${first} to address your section minimums. Practice ${n.skill} independently between lessons.`;
+  }
   if (zh) {
     const skill = cn(n.skill);
     if (n.shortfall > 0)

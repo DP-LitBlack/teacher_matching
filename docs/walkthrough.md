@@ -4,9 +4,13 @@ Allow two minutes for the main story. Open **Start student demo** first. Keep th
 
 ## Start with a blind comparison
 
+For the proposal, launch **Start student demo** from **Presenter-Guide.html**. Maya’s example starts at noon in Singapore on 13 December 2026. The ordinary demo uses today’s calendar, so the times and ranking can change.
+
 In **Start student demo**, choose **Try a blind comparison**. Read the student’s vague reason for building cycle lanes. Ask which explanation would help the audience write a better answer. Choose **I prefer B**. Daniel asks who benefits and why. Ellie gives a worked example. Daniel moves from 81 to 87 fit points and the new projected price is $300, down $84. The 12 lessons and six weeks are unchanged.
 
 Open **Try it on a new question** to see whether the advice transfers. Choose **Apply to my matches** to see Daniel first. Then select **Undo change** to restore Ellie and the $384 quote. For a shorter route, use **Keep current results → See Maya’s matches**. Maya’s demo leaves a visitor’s own answers untouched.
+
+**Try just one lesson.** From Maya’s matches, choose **Start with one skill → Writing**. Set **Practice topic** to **Essay development**, then choose **Compare lesson feedback → I prefer B**. Anika wrote this reply. Her $22 demo lesson and Ellie’s $32 lesson are separate from the proposed $35 pilot price. Choosing Anika for a single lesson keeps Maya’s course and saved style intact. Use **Back to plan** to check her original quote.
 
 ## 1. Change one score
 

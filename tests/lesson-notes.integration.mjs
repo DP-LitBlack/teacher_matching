@@ -83,6 +83,28 @@ test("student requests and teacher replies use the right schedule and keep notes
     ).status,
     400,
   );
+  // This request was reviewed for Writing. A profile edit must not turn it
+  // into a Speaking booking, even if both skills are part of the same plan.
+  const revise = (p) =>
+    db.prepare("UPDATE teachers SET profile=? WHERE id=?").bind(JSON.stringify(p), teacherId).run();
+  await revise({ ...profile, skills: ["Speaking"] });
+  const mixed = { ...goals, focus: ["Writing", "Speaking"] };
+  const stale = await book("changed", { goals: mixed });
+  assert.equal(stale.status, 409);
+  assert.match((await stale.json()).error, /no longer teaches/);
+  assert.deepEqual((await account("changed")).bookings, []);
+  const speaking = await book("changed", {
+    goals: { ...mixed, lessonFocus: "Speaking" },
+    studentNote: undefined,
+  });
+  assert.equal(speaking.status, 201);
+  const focused = (await account("changed")).bookings[0];
+  assert.equal(focused.feedbackSkill, "Speaking");
+  assert.equal(
+    (await api("changed", "reservations", "PATCH", { id: focused.id, action: "cancel" })).status,
+    200,
+  );
+  await revise(profile);
   const saved = await book("student");
   assert.equal(saved.status, 201);
   const { id } = await saved.json();
@@ -200,4 +222,34 @@ test("student requests and teacher replies use the right schedule and keep notes
   assert.equal((await update("tutor", { version: (await regular.json()).revision })).status, 403);
   const count = await db.prepare("SELECT count(*) as n FROM lesson_notes").first();
   assert.equal(count.n, 5);
+
+  // A profile submission follows the same revision contract as an hours
+  // update, even if the previous write came from a clock a little ahead.
+  const prior = Date.now() + 60_000;
+  await db.prepare("UPDATE teachers SET submitted=? WHERE id=?").bind(prior, teacherId).run();
+  const resubmit = (version) =>
+    api("tutor", "applications", "POST", {
+      version,
+      consent: true,
+      profile: {
+        ...profile,
+        country: "Canada",
+        qualification: "CELTA",
+        years: 5,
+        bio: "I teach IELTS in small groups and give personal feedback on your essay and speaking tasks.",
+      },
+    });
+  assert.equal((await resubmit(prior)).status, 201);
+  assert.ok((await account("tutor")).application.submitted > prior);
+  assert.equal((await resubmit(prior)).status, 409);
+  assert.equal(
+    (
+      await api("reviewer", "applications", "PATCH", {
+        id: teacherId,
+        version: prior,
+        action: "approve",
+      })
+    ).status,
+    409,
+  );
 });

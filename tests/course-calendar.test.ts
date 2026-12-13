@@ -5,12 +5,43 @@ import { demoGoals, type Goals, type Teacher } from "../lib/model";
 import { examples } from "../lib/examples";
 import { experiment } from "../lib/experiment";
 import { courseDates, reviewDates } from "../lib/course-calendar";
-import { day, bookingWindow, inTeachingHours, lessonTime, wallClock } from "../lib/schedule";
+import {
+  day,
+  bookingWindow,
+  inTeachingHours,
+  lessonTime,
+  wallClock,
+  repeatedHour,
+} from "../lib/schedule";
 import { withinPreferences, beforeDeadline } from "../lib/routine";
 
 const now = Date.parse("2026-12-13T00:15:00Z");
 const simple: Teacher = { ...examples[0], zone: "UTC", weekdays: [1, 4], hours: [10] };
 const goals: Goals = { ...demoGoals, zone: "UTC" };
+
+test("a late sprint start can use the last morning before the exam, including an exact finish", () => {
+  const teacher = { ...simple, weekdays: [0, 1, 3], hours: [7] };
+  const g: Goals = { ...goals, deadline: 2 };
+  const start = Date.parse("2026-12-14T07:50Z");
+  const wednesday = Date.parse("2026-12-16T07:00Z");
+  const sunday = Date.parse("2026-12-20T07:00Z");
+  const last = Date.parse("2026-12-28T07:00Z");
+  // The first study week runs from Sunday through Saturday. The initial
+  // Mon–Sun availability check alone would wrongly discard this start.
+  const match = findMatches([teacher], g, start).matches[0];
+  assert.deepEqual(match.courseSlots, [wednesday, sunday]);
+  const dates = courseDates(match, g, start, sunday);
+  assert.equal(dates.length, 4);
+  assert.equal(dates[0], sunday);
+  assert.equal(dates.at(-1), last);
+  assert.equal(last + lessonTime, start + 14 * day);
+  for (const m of [
+    findMatches([teacher], g, start - 60_000).matches[0],
+    findMatches([teacher], g, start, { [teacher.id]: [last] }).matches[0],
+    findMatches([{ ...teacher, closedDates: ["2026-12-28"] }], g, start).matches[0],
+  ])
+    assert.deepEqual(m.courseSlots, [wednesday]);
+});
 
 test("one closed day in week five can rule out a full course without hiding available single lessons", () => {
   const teacher = { ...simple, closedDates: ["2027-01-14"] };
@@ -211,4 +242,22 @@ test("the lab can demonstrate a later absence with identical student constraints
       assert.ok(examples.every((t) => !t.closedDates?.length));
     }
   }
+});
+
+test("both copies of a repeated wall-clock time need an offset, including a half-hour change", () => {
+  for (const [zone, early, late] of [
+    ["America/New_York", "2027-11-07T05:00Z", "2027-11-07T06:00Z"],
+    ["Europe/London", "2027-10-31T00:59Z", "2027-10-31T01:59Z"],
+    ["Australia/Lord_Howe", "2027-04-03T14:30Z", "2027-04-03T15:00Z"],
+  ]) {
+    const first = Date.parse(early);
+    const second = Date.parse(late);
+    assert.equal(wallClock(first, zone), wallClock(second, zone));
+    assert.equal(repeatedHour(first, zone), true);
+    assert.equal(repeatedHour(second, zone), true);
+    assert.equal(repeatedHour(first - 3600000, zone), false);
+    assert.equal(repeatedHour(second + 3600000, zone), false);
+    assert.equal(repeatedHour(first, "Asia/Shanghai"), false);
+  }
+  assert.equal(repeatedHour(Date.parse("2027-03-14T07:00Z"), "America/New_York"), false);
 });

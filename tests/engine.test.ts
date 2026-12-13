@@ -14,12 +14,12 @@ import {
   total,
 } from "../lib/needs";
 import { contrast, findMatches, rankFor, recommend, skillsToTeach } from "../lib/match";
-import { recoveries, switchGap, testSensitivity, topicContrast } from "../lib/advice";
+import { recoveries, switchGap, testSensitivity, topicContrast, whyFocus } from "../lib/advice";
 import { dimensions, emphases, type SectionBands, type Signal } from "../lib/learning";
 import { applicable, questions } from "../lib/questions";
 import { goalSchema, profileSchema } from "../lib/validation";
 import { bookingLead, day, wallClock } from "../lib/schedule";
-import { beforeDeadline, courseStarts, routineFor, withinPreferences } from "../lib/routine";
+import { beforeDeadline, routineFor, withinPreferences } from "../lib/routine";
 
 const now = Date.parse("2026-12-13T00:15:00Z");
 const catalog = { teachers: examples, busy: {} };
@@ -292,7 +292,10 @@ test("DST stability is checked in the student's time zone and tight starts stay 
   assert.equal(r.achieved, 4);
   assert.equal(r.repeated, 1);
   assert.ok(r.canKeepPace);
-  assert.deepEqual(courseStarts(slots, g, 2, clock), [slots[0]]);
+  const teacher = { ...examples[0], zone: "UTC", weekdays: [0, 6], hours: [16] };
+  const match = findMatches([teacher], g, clock).matches[0];
+  assert.deepEqual(match.slots, slots);
+  assert.deepEqual(match.courseSlots, [slots[0]]);
   assert.ok(slots[0] > clock + bookingLead);
 });
 
@@ -424,6 +427,52 @@ test("course search compares feasible blocks and no suggested change silently re
     0,
   );
 });
+test("history follows the actual first skill when minimum scores take all the sprint lessons", () => {
+  const g: Goals = {
+    ...demoGoals,
+    sections: scores(7, 6, 6, 7),
+    target: 6.5,
+    focus: ["Writing"],
+    topics: ["argument"],
+    deadline: 2,
+    pace: 1,
+  };
+  const teacher: Teacher = {
+    ...examples[0],
+    skills: ["Writing", "Speaking", "Reading"],
+    weekdays: [0, 1, 2, 3, 4, 5, 6],
+    history: [
+      summarize("Academic", "Writing", 25, -25)!,
+      summarize("Academic", "Speaking", 25, 25)!,
+      summarize("Academic", "Reading", 10, 10)!,
+    ],
+  };
+  for (const zh of [false, true]) {
+    const report = findMatches([teacher], g, now, {}, zh);
+    const {
+      plan,
+      matches: [m],
+    } = report;
+    assert.equal(plan.needs[0].skill, "Writing");
+    assert.equal(plan.distribution.Writing, 0);
+    assert.equal(plan.curriculum[0].units[0].skill, "Speaking");
+    assert.match(whyFocus(g, report, zh), zh ? /口语.*写作.*自学/ : /Speaking.*Writing independently/);
+    assert.match(plan.rationale, zh ? /总分已达标/ : /overall score meets the target/);
+    assert.doesNotMatch(plan.rationale, /0 lessons to Writing|写作安排了 0 节课/);
+    assert.ok(m.canCourse);
+    assert.equal(m.experience?.skill, "Speaking");
+    assert.equal(m.adjustment, 3);
+    const specialist = findMatches([{ ...teacher, skills: ["Writing", "Reading"] }], g, now, {}, zh)
+      .matches[0];
+    assert.equal(specialist.canCourse, false);
+    assert.equal(specialist.experience?.skill, "Reading");
+    assert.equal(specialist.adjustment, 2);
+    const focused = findMatches([teacher], { ...g, lessonFocus: "Writing" }, now, {}, zh).matches[0];
+    assert.equal(focused.experience?.skill, "Writing");
+    assert.equal(focused.adjustment, -3);
+  }
+});
+
 test("only sufficiently supported same-skill feedback changes close rankings, with bounded influence", () => {
   assert.equal(summarize("Academic", "Writing", 4, 4), undefined);
   const signal = summarize("Academic", "Writing", 25, 25)!;

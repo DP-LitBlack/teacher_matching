@@ -15,6 +15,7 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "test:checkout": "node --test tests/checkout.integration.mjs",
     "evaluate": "node --import tsx scripts/evaluate-matching.ts",
+    "review:pilot": "node --import tsx scripts/review-pilot.ts",
     "benchmark": "node --import tsx scripts/benchmark-matching.mjs",
     "test:layout": "npm run demo && node scripts/check-layout.mjs",
     "test:integration": "node --test tests/*.integration.mjs",

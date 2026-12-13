@@ -30,6 +30,7 @@ export function ScorePath({
   const [explaining, setExplaining] = useState(false);
   const { plan } = report;
   const { distribution, needs, route } = plan;
+  const priority = needs.find((n) => distribution[n.skill] > 0);
   const current = baseline(g);
   const count = Object.keys(g.sections ?? {}).length;
   const signals = concepts(g).filter((c) => c.misses + c.correct > 0);
@@ -111,12 +112,15 @@ export function ScorePath({
           </tr>
         </thead>
         <tbody>
-          {needs.map((n, i) => {
+          {needs.map((n) => {
             const active = distribution[n.skill];
             const start = route ? n.current! / 9 : 0;
             const end = route ? n.route! / 9 : active / plan.lessons;
             return (
-              <tr key={n.skill} className={i === 0 ? "priority-skill" : active ? "" : "maintain-skill"}>
+              <tr
+                key={n.skill}
+                className={n === priority ? "priority-skill" : active ? "" : "maintain-skill"}
+              >
                 <th scope="row">{tr(n.skill)}</th>
                 <td>
                   <div className={"skill-track" + (start < end ? " gain" : "")} aria-hidden="true">

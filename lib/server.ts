@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import type { Application, Profile, Reservation, ReservationStatus } from "./model";
 import { z } from "zod";
-import { learningNeeds } from "./needs";
+import { firstLessonSkill } from "./course";
 import { expiresAt } from "./reservations";
 
 export const bindings = env as unknown as Cloudflare.Env;
@@ -146,9 +146,8 @@ function sharedGoals(goals: NonNullable<Reservation["goals"]>, asTeacher: boolea
 }
 export function bookingOf(row: BookingRow, asTeacher: boolean): Reservation {
   const goals = row.goals ? sharedGoals(JSON.parse(row.goals), asTeacher) : null;
-  const primary = goals && (goals.lessonFocus ?? learningNeeds(goals)[0].skill);
-  const ask =
-    !asTeacher && primary && (JSON.parse(row.teacher_profile) as Profile).skills?.includes(primary);
+  const primary = !asTeacher && goals ? firstLessonSkill(goals) : undefined;
+  const ask = primary && (JSON.parse(row.teacher_profile) as Profile).skills?.includes(primary);
   const share = ["accepted", "checkout", "paid"].includes(row.status);
   return {
     id: row.id,

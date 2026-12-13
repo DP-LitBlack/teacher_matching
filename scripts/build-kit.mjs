@@ -13,6 +13,7 @@ const directory = resolve(out, "Preview");
 const entry = "Bandwise-Demo.html";
 const bundle = [entry, "Matching-evaluation.json"];
 const pageUrl = pathToFileURL(resolve(out, entry));
+pageUrl.searchParams.set("replay", "proposal");
 const browser = await chromium.launch({
   headless: true,
   channel:
@@ -33,7 +34,7 @@ try {
       viewport: { width: 1440, height: 968 },
       deviceScaleFactor: 1,
       reducedMotion: "reduce",
-      timezoneId: "America/Chicago",
+      timezoneId: "Asia/Singapore",
     });
     const page = await context.newPage();
     const errors = [];
@@ -400,8 +401,8 @@ try {
         : "Open the demo in another tab and keep these notes handy. All profiles are fictional. No booking or payment will go through.",
       preview: zh ? "演示截图" : "Pitch screenshots",
       footnote: zh
-        ? "点击图片可查看原图。互动演示会根据你所在的时区显示上课时间。"
-        : "Open a screenshot at full size to use it in your presentation. Lesson times in the interactive demo adjust to your time zone.",
+        ? "点击图片可查看原图。演示以新加坡时间 2026 年 12 月 13 日中午为起点。直接打开网站可按当前时间体验。"
+        : "Open a screenshot at full size. The guide replays the proposal at noon in Singapore on 13 December 2026. Open the website directly to use the current date.",
     };
     const guideText = readFileSync(resolve(root, "docs/presenter.html"), "utf8").replace(
       /{{(\w+)}}/g,
@@ -424,6 +425,10 @@ try {
       page.getByRole("link", { name: l("Start student demo") }).click(),
     ]);
     await opened.getByRole("button", { name: l("See Maya’s matches") }).waitFor();
+    await opened.locator(".replay-clock").waitFor();
+    // Return to the guide after each check. Inactive tabs may pause the
+    // animation frames Playwright needs to confirm the next link is stable.
+    await opened.close();
     for (const [label, selector] of [
       [fields.feedback, "#feedback"],
       ["Open match lab", ".lab-board"],
@@ -439,6 +444,8 @@ try {
           .click(),
       ]);
       await target.locator(selector).waitFor();
+      if (selector === ".lab-board" || selector === ".teacher-demo-head")
+        await target.locator(".replay-clock").waitFor();
       if (selector === "#feedback") {
         await target.waitForFunction(() => document.activeElement?.id === "feedback");
         if (
@@ -452,6 +459,13 @@ try {
         if (await target.evaluate(() => document.body.scrollWidth > innerWidth))
           throw Error(label + " overflow at " + width);
       }
+      if (selector === ".summary") {
+        await target.getByRole("link", { name: l("Open match lab") }).click();
+        await target.locator(".lab-board").waitFor();
+        await target.locator(".replay-clock").waitFor();
+        await target.locator('html[lang="' + fields.lang + '"]').waitFor();
+      }
+      await target.close();
     }
     if (errors.length) throw Error(errors.join(", "));
     await context.close();

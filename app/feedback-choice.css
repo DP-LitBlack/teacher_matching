@@ -1093,6 +1093,27 @@ dialog .reply-skip {
   }
 }
 
+.focus-body > .focus-compare {
+  margin: 0 0 0.85rem;
+  min-height: 40px;
+  text-align: left;
+}
+.lesson-authors > div {
+  align-items: flex-start;
+}
+.lesson-authors > div > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lesson-authors small {
+  display: block;
+  margin: 0.32rem 0 0.72rem;
+  color: var(--body);
+}
+.lesson-authors .button {
+  max-width: 100%;
+  white-space: normal;
+}
 .reply-profile {
   font-size: 1.03rem;
   line-height: 1.4;

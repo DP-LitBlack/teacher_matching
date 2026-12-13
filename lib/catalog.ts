@@ -15,7 +15,10 @@ export async function liveCatalog(): Promise<Catalog> {
         "WITH occupied AS (SELECT teacher,student,starts FROM reservations WHERE status IN " +
           activeStatuses +
           " AND starts BETWEEN ? AND ? AND (status!='requested' OR (created>? AND starts>?)))" +
-          " SELECT teacher,starts FROM occupied UNION SELECT t.id AS teacher,o.starts FROM occupied o JOIN teachers t ON t.owner=o.student WHERE t.status='approved'",
+          // Expose conflicts only for listed instructors. An active teacher who
+          // studies with a paused instructor still needs their own slot blocked.
+          " SELECT o.teacher,o.starts FROM occupied o JOIN teachers t ON t.id=o.teacher WHERE t.status='approved'" +
+          " UNION SELECT t.id AS teacher,o.starts FROM occupied o JOIN teachers t ON t.owner=o.student WHERE t.status='approved'",
       )
       .bind(now, now + bookingWindow, now - responseLimit, now + cutoff),
     summariesQuery(now),

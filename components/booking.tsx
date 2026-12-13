@@ -17,6 +17,7 @@ import {
 import { singleLessonTitle, firstName, type DemoLesson, type Goals, type Teacher } from "@/lib/model";
 import { availableSlots, groupSlots, suggestedSlot } from "@/lib/schedule";
 import { dimensions } from "@/lib/learning";
+import { storeBookingDraft } from "@/lib/booking-draft";
 import { appointmentGoals } from "@/lib/lesson-prep";
 import { LessonOutline } from "./lesson-outline";
 import { findMatches } from "@/lib/match";
@@ -42,7 +43,7 @@ export type BookingChoice = {
   goals: Goals | null;
   separate?: SeparateLesson;
   courseStart?: number;
-  resume?: { kind: "course" | "lesson"; starts: number; zone?: string };
+  resume?: { kind: "course" | "lesson"; starts: number; zone: string; proposedStarts?: number[] };
 };
 
 export function BookingDialog({
@@ -56,22 +57,25 @@ export function BookingDialog({
   replay: () => void;
   onPracticeBooking: (lesson: DemoLesson) => void;
 }) {
-  const { courseLabel, localeDate, localeSlot, localeZone, problemText, tr, zh } = useLanguage();
+  const { courseLabel, localeDate, localeTime, localeSlot, localeZone, problemText, tr, zh } =
+    useLanguage();
 
   const { demo, teachers, busy, account, zone: defaultZone, now, refresh, go } = useMarket();
   const { teacher: selected, goals: original, resume, separate } = choice;
   const simulated = !!selected.sample || demo;
   const current = simulated ? selected : teachers.find((t) => t.id === selected.id && !t.sample);
-  const listingProblem = !current
+  const quoteProblem = !current
     ? "This teacher is no longer listed. Choose another teacher."
     : current.rate !== selected.rate
       ? "This teacher’s price has changed. Reopen their profile for the current price."
       : "";
   // Refresh teaching hours without silently substituting a new quote.
-  const teacher = current && !listingProblem ? current : selected;
+  const teacher = current && !quoteProblem ? current : selected;
+  // Choose a specialist's focus once. A refreshed listing or a sign-in
+  // should never swap a subject the student has already reviewed.
   const goals = useMemo(
-    () => (original ? appointmentGoals(original, teacher.skills) : null),
-    [original, teacher.skills],
+    () => (original && !resume ? appointmentGoals(original, selected.skills) : original),
+    [original, selected.skills, resume],
   );
   const report = useMemo(
     () => (goals ? findMatches([teacher], goals, now, busy, zh) : null),
@@ -92,6 +96,11 @@ export function BookingDialog({
   const [consent, setConsent] = useState(false);
   const plan = report?.plan;
   const firstTask = plan?.curriculum[0].units[0];
+  const listingProblem =
+    quoteProblem ||
+    (firstTask && !teacher.skills.includes(firstTask.skill)
+      ? "This teacher no longer teaches the skill for your first lesson. Review your plan and choose another teacher."
+      : "");
   const lessons = kind === "course" && plan ? plan.lessons : 1;
   const total = teacher.rate * lessons;
   const title = kind === "course" && plan ? plan.title : singleLessonTitle(goals);
@@ -124,7 +133,7 @@ export function BookingDialog({
         : undefined,
     [kind, goals, match, validSlot, now, slot, busy, teacher.id],
   );
-  const [reviewedDates, setReviewedDates] = useState(resume ? proposedStarts : undefined);
+  const [reviewedDates, setReviewedDates] = useState(resume?.proposedStarts);
   const datesChanged =
     step === "review" &&
     validSlot &&
@@ -204,7 +213,7 @@ export function BookingDialog({
           starts: slot,
           lessons,
           course: title,
-          created: Date.now(),
+          created: now,
           proposedStarts: reviewedDates,
           displayZone: zone,
           studentNote: studentNote.trim() || undefined,
@@ -219,23 +228,17 @@ export function BookingDialog({
       setSubmitting(false);
     }
   };
-  const keepChoice = () => {
-    try {
-      sessionStorage.setItem(
-        "bw.booking",
-        JSON.stringify({
-          id: teacher.id,
-          withPlan: !!goals,
-          separate: !!separate,
-          zone,
-          lessonFocus: goals?.lessonFocus,
-          lessonTopic: goals?.lessonTopic,
-          kind,
-          starts: slot,
-        }),
-      );
-    } catch {}
-  };
+  const keepChoice = () =>
+    storeBookingDraft({
+      id: teacher.id,
+      goals,
+      separate: !!separate,
+      zone,
+      expectedRate: teacher.rate,
+      proposedStarts: reviewedDates,
+      kind,
+      starts: slot,
+    });
   const bookingTitle =
     step === "done"
       ? simulated
@@ -583,7 +586,7 @@ export function BookingDialog({
                     <div className="time-options">
                       {times.map((t) => (
                         <button key={t} onClick={() => setSlot(t)} aria-pressed={slot === t}>
-                          {localeDate(t, zone, { hour: zh ? "2-digit" : "numeric", minute: "2-digit" })}
+                          {localeTime(t, zone)}
                         </button>
                       ))}
                     </div>

@@ -15,19 +15,44 @@ export function Decide({
   choose,
   close,
 }: {
-  options: DecisionOption[];
-  original: RankedTeacher;
+  options: DecisionOption[] | null;
+  original: RankedTeacher | undefined;
   choose: (g: Goals) => void;
   close: () => void;
 }) {
   const { tr, zh } = useLanguage();
 
-  const [choice, setChoice] = useState<number | null>(null);
+  const [choice, setChoice] = useState<DecisionOption | null>(null);
   const result = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (choice !== null) result.current?.scrollIntoView({ block: "nearest" });
   }, [choice]);
-  const selected = choice !== null ? options[choice] : null;
+  if (!options?.length || !original)
+    return (
+      <Dialog title={zh ? "帮我选择" : "Help me choose"} onClose={close} wide>
+        <div className="analysis-body decision" role="status">
+          <p>
+            {zh
+              ? "可约时间已变动，这道选答题不再适用。你的偏好没有改变。"
+              : "Availability changed, so this question no longer applies. Your preferences are unchanged."}
+          </p>
+        </div>
+        <div className="dialog-bottom decision-foot">
+          <button className="button primary compact" onClick={close}>
+            {zh ? "查看最新匹配" : "Review matches"}
+          </button>
+        </div>
+      </Dialog>
+    );
+  // A refresh can change both the available answers and the teacher each one selects.
+  const selected =
+    choice &&
+    options.find(
+      (option) =>
+        option.method === choice.method &&
+        option.winner.teacher.id === choice.winner.teacher.id &&
+        option.winner.courseTotal === choice.winner.courseTotal,
+    );
   const next = selected?.winner;
   const priority = !!options[0].goals.methodPriority;
   const gap = next ? original.courseTotal - next.courseTotal : 0;
@@ -55,13 +80,18 @@ export function Decide({
           aria-label={zh ? "更看重的反馈方式" : "Feedback priority"}
           className="decision-answers"
         >
-          {options.map(({ method }, i) => (
-            <button key={method} type="button" aria-pressed={choice === i} onClick={() => setChoice(i)}>
+          {options.map((option) => (
+            <button
+              key={option.method}
+              type="button"
+              aria-pressed={selected === option}
+              onClick={() => setChoice(option)}
+            >
               <span>
-                <strong>{tr(teacherMethods[method])}</strong>
-                {tr(decisionQuestion[method])}
+                <strong>{tr(teacherMethods[option.method])}</strong>
+                {tr(decisionQuestion[option.method])}
               </span>
-              <i>{choice === i && <Check size={15} strokeWidth={3} />}</i>
+              <i>{selected === option && <Check size={15} strokeWidth={3} />}</i>
             </button>
           ))}
         </div>
@@ -109,6 +139,12 @@ export function Decide({
                 )}
               </p>
             </>
+          ) : choice ? (
+            <p>
+              {zh
+                ? "可约时间已变动。请查看最新选项并重新选择。"
+                : "Availability changed. Review the new options and choose again."}
+            </p>
           ) : (
             <p>
               {zh

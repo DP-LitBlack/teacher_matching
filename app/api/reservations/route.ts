@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { appointmentGoals } from "@/lib/lesson-prep";
 import { courseDates } from "@/lib/course-calendar";
 import { noteSchema } from "@/lib/lesson-note";
 import { singleLessonTitle } from "@/lib/model";
@@ -37,7 +36,7 @@ export const POST = handle(async (req) => {
   const {
     teacherId,
     starts,
-    goals: requestedGoals,
+    goals,
     kind,
     studentName,
     studentNote,
@@ -50,10 +49,6 @@ export const POST = handle(async (req) => {
     throw new Problem(409, "This teacher is no longer listed. Choose another teacher.");
   if (user.userId === t.owner) throw new Problem(403, "You can’t book your own lesson.");
   const profile: Profile = JSON.parse(t.profile);
-  const goals =
-    requestedGoals && kind === "lesson"
-      ? appointmentGoals(requestedGoals, profile.skills)
-      : requestedGoals;
   const now = Date.now();
   if (profile.rate !== expectedRate)
     throw new Problem(
@@ -87,6 +82,13 @@ export const POST = handle(async (req) => {
       .all<{ starts: number }>();
     const busy = holds.results.map((c) => c.starts);
     const report = findMatches([{ ...profile, id: teacherId }], goals, now, { [teacherId]: busy });
+    // The client already resolves specialist bookings before review.
+    // Reassigning the skill here could turn a stale request into another lesson.
+    if (!profile.skills.includes(report.plan.curriculum[0].units[0].skill))
+      throw new Problem(
+        409,
+        "This teacher no longer teaches the skill for your first lesson. Review your plan and choose another teacher.",
+      );
     const match = report.matches[0];
     if (!match || !match.slots.includes(starts))
       throw new Problem(

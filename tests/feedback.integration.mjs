@@ -21,7 +21,7 @@ test("lesson feedback is private, linked to past bookings, deduplicated and supp
   };
   const profile = {
     name: "Instructor",
-    skills: ["Writing", "Speaking"],
+    skills: ["Writing", "Speaking", "Reading"],
     exams: ["Academic"],
     rate: 30,
     weekdays: [1, 2],
@@ -35,11 +35,11 @@ test("lesson feedback is private, linked to past bookings, deduplicated and supp
     .bind(teacher, "owner", "teacher@example.test", JSON.stringify(profile), now)
     .run();
   let serial = 0;
-  async function booking(student, ago = 1, status = "accepted", prefs = goals) {
+  async function booking(student, ago = 1, status = "accepted", prefs = goals, lessons = 12) {
     const id = crypto.randomUUID();
     await db
       .prepare(
-        "INSERT INTO reservations(id,teacher,teacher_name,student,student_name,student_email,starts,status,rate,lessons,course,goals,created) VALUES(?,?,'Instructor',?,'Learner',?,?,?,30,12,'Writing',?,?)",
+        "INSERT INTO reservations(id,teacher,teacher_name,student,student_name,student_email,starts,status,rate,lessons,course,goals,created) VALUES(?,?,'Instructor',?,'Learner',?,?,?,30,?,?,?,?)",
       )
       .bind(
         id,
@@ -48,6 +48,8 @@ test("lesson feedback is private, linked to past bookings, deduplicated and supp
         student + "@example.test",
         now - ago * day - serial++ * 60000,
         status,
+        lessons,
+        lessons === 2 ? "Exam sprint" : "Writing",
         prefs ? JSON.stringify(prefs) : null,
         now - (ago + 2) * day,
       )
@@ -69,6 +71,28 @@ test("lesson feedback is private, linked to past bookings, deduplicated and supp
     request(user, "feedback", "POST", { id, attended: true, usefulness, ...extra });
   const catalog = async () => (await (await request(null, "catalog")).json()).teachers[0];
   const account = async (user) => (await (await request(user, "account")).json()).account;
+  const sprintId = await booking(
+    "sprint",
+    1,
+    "accepted",
+    {
+      ...goals,
+      target: 6.5,
+      minimum: 6.5,
+      sections: { Writing: 7, Speaking: 6, Reading: 6, Listening: 7 },
+      focus: ["Writing"],
+      topics: ["argument"],
+      deadline: 2,
+      pace: 1,
+    },
+    2,
+  );
+  assert.equal((await account("sprint")).bookings[0].feedbackSkill, "Speaking");
+  assert.equal((await send("sprint", sprintId)).status, 200);
+  assert.equal(
+    (await db.prepare("SELECT skill FROM lesson_feedback WHERE booking=?").bind(sprintId).first()).skill,
+    "Speaking",
+  );
   const id = await booking("alpha");
   assert.equal((await send(null, id)).status, 401);
   assert.equal((await send("owner", id)).status, 404);

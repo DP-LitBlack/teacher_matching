@@ -139,6 +139,21 @@ test("booking lists prioritize replies for teachers and upcoming lessons for lea
   assert.equal(agendaFor(rows, now, true).history[0].status, "expired");
   assert.equal(currentBooking(urgent, expiresAt(urgent.starts, urgent.created)).status, "expired");
   assert.equal(expired.status, "requested");
+  const continuing = {
+    ...old,
+    lessons: 2,
+    proposedStarts: [old.starts, now + day],
+  };
+  const cancelled = { ...continuing, id: "cancelled", starts: now + day, status: "cancelled" as const };
+  const agenda = agendaFor([expired, cancelled, next, continuing], now, true);
+  assert.deepEqual(
+    agenda.upcoming.map((x) => x.id),
+    [next.id],
+  );
+  assert.deepEqual(
+    agenda.history.map((x) => x.id),
+    [continuing.id, expired.id, cancelled.id],
+  );
 });
 test("lesson notes keep original writing and reject common contact details, links and overlong text", () => {
   assert.equal(noteSchema.parse("  我想把作文的论据写得更具体。  "), "我想把作文的论据写得更具体。");

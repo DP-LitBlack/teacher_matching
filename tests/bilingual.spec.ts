@@ -26,6 +26,25 @@ async function fits(p: Page) {
     )
     .toBe(true);
 }
+test("a missing teacher screen offers a bilingual retry and reloads the same view", async ({ page }) => {
+  await page.goto("/?lang=en", { waitUntil: "networkidle" });
+  // Simulate losing the connection after the homepage has already loaded.
+  const scripts = "**/*.js";
+  await page.route(scripts, (route) => route.abort("internetdisconnected"));
+  await page.evaluate(() => {
+    window.location.hash = "teacher-demo";
+  });
+  const error = page.locator("main [role=alert]");
+  await expect(error).toContainText("Check your connection");
+  await toggle(page);
+  await expect(error).toContainText("请检查网络连接");
+  await page.unroute(scripts);
+  await button(page, "重新加载").click();
+  await expect(page.locator(".teacher-demo-head")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(page).toHaveURL(/lang=zh#teacher-demo$/);
+});
+
 test.describe("Bilingual marketplace", () => {
   test.use({ locale: "zh-CN", timezoneId: "Asia/Shanghai", reducedMotion: "reduce" });
   test("browser choice, explicit links and remembered language survive refresh and quiz edits", async ({

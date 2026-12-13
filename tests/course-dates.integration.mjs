@@ -118,4 +118,56 @@ test("a course shares a server-checked proposed schedule with two participants a
     .run();
   const retained = (await account("faculty")).teaching.find((r) => r.id === nextId);
   assert.deepEqual(retained.proposedStarts, teacher.proposedStarts);
+
+  // Lesson one is over. Hundreds of more recent cancellations should not
+  // make the rest of this course disappear from either participant's calendar.
+  const shifted = teacher.proposedStarts.map((t) => t - 7 * day);
+  await db.batch([
+    db
+      .prepare("UPDATE reservations SET starts=?, created=? WHERE id=?")
+      .bind(shifted[0], now - 7 * day, nextId),
+    db
+      .prepare("UPDATE course_proposals SET starts_json=? WHERE booking=?")
+      .bind(JSON.stringify(shifted), nextId),
+    db
+      .prepare(
+        `WITH RECURSIVE n(i) AS (VALUES (1) UNION ALL SELECT i+1 FROM n WHERE i<210)
+      INSERT INTO reservations
+        (id,teacher,teacher_name,student,student_name,student_email,starts,status,rate,lessons,course,created)
+      SELECT 'old-'||i,teacher,teacher_name,student,student_name,student_email,?,'cancelled',rate,1,course,?-i
+      FROM reservations CROSS JOIN n WHERE id=?`,
+      )
+      .bind(starts, now, nextId),
+  ]);
+  for (const [user, role, limit] of [
+    ["next", "bookings", 100],
+    ["faculty", "teaching", 200],
+  ]) {
+    const rows = (await account(user))[role];
+    assert.equal(rows.length, limit);
+    assert.deepEqual(rows.find((r) => r.id === nextId)?.proposedStarts, shifted, role);
+    if (role === "teaching") assert.equal(rows[0].status, "requested");
+  }
+  assert.deepEqual(await occupied(), [second]);
+
+  // Pausing a listing must remove its busy times from the public directory,
+  // including when the student is also an approved teacher. The student still
+  // has to be shown as busy, and the private request must remain visible.
+  const studentTeacherId = crypto.randomUUID();
+  await db.batch([
+    db.prepare("UPDATE teachers SET status='paused' WHERE id=?").bind(teacherId),
+    db
+      .prepare(
+        "INSERT INTO teachers (id,owner,email,profile,status,submitted) VALUES (?,'someone','someone@example.test',?,'approved',?)",
+      )
+      .bind(studentTeacherId, JSON.stringify({ ...profile, name: "Other instructor" }), now),
+  ]);
+  const directory = await (await request(null, "catalog")).json();
+  assert.deepEqual(
+    directory.teachers.map((t) => t.id),
+    [studentTeacherId],
+  );
+  assert.deepEqual(directory.busy, { [studentTeacherId]: [second] });
+  assert.equal((await account("someone")).bookings[0].starts, second);
+  assert.equal((await account("faculty")).teaching[0].starts, second);
 });

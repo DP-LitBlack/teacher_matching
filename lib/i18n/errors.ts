@@ -32,8 +32,13 @@ export const errors: Readonly<Record<string, string>> = {
   "Couldn’t load your details. Please try again.": "无法加载资料，请重试。",
   "Your submission is too large.": "提交内容过大，请精简后重试。",
   "Missing details.": "请补全资料。",
+  "Your study plan changed while you signed in. Review your current plan and choose a time again.":
+    "登录期间学习计划已更改。请核对当前计划并重新选择时间。",
+  "We couldn't restore your booking. Please choose a time again.": "无法恢复预约信息，请重新选择时间。",
   "Sign in to continue.": "请先登录。",
   "This teacher is no longer listed. Choose another teacher.": "这位老师已下架，请选择其他老师。",
+  "This teacher no longer teaches the skill for your first lesson. Review your plan and choose another teacher.":
+    "这位老师已不再教授你首节课所选的单项。请查看学习计划并另选老师。",
   "You can’t book your own lesson.": "不能预约自己的课。",
   "This teacher’s price has changed. Reopen their profile for the current price.":
     "老师已调整课价，请重新打开教师主页查看最新价格。",
@@ -63,7 +68,8 @@ export const errors: Readonly<Record<string, string>> = {
   "Someone has already reviewed this application.": "该申请已由其他人审核。",
   "You can respond for 90 days after your scheduled lesson ends.":
     "请在预约课程结束后 90 天内提交反馈。",
-  "This teacher does not list your primary skill.": "该老师的教学单项中没有你的首选项。",
+  "This teacher does not list the skill from your first lesson.":
+    "这位老师的授课范围未包含首节课所学的单项。",
   "This booking has changed. Refresh and try again.": "预约已变更，请刷新后重试。",
   "Response not found.": "找不到该反馈。",
   "This lesson has already started.": "这节课已经开始。",

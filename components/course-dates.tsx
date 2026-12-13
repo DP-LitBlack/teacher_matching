@@ -29,7 +29,7 @@ export function CourseDates({
   startLabel,
   conflicts,
 }: ScheduleProps) {
-  const { zh, localeZone, localeSlot, localeDate, tr } = useLanguage();
+  const { zh, localeZone, localeSlot, localeDate, localeTime, tr } = useLanguage();
   const [open, setOpen] = useState(false);
   const [second, setSecond] = useState(false);
   const plan = context === "plan";
@@ -43,8 +43,6 @@ export function CourseDates({
   );
   if (dates.length < 2 || !Number.isInteger(weeks)) return null;
   const date = (slot: number) => localeDate(slot, current, { month: "short", day: "numeric" });
-  const clock = (slot: number) =>
-    localeDate(slot, current, { hour: zh ? "2-digit" : "numeric", minute: "2-digit" });
   const base = dates.slice(0, goals.pace).map((d) => wallClock(d, current) % (day * 7));
   const changed = dates.filter((d) => !base.includes(wallClock(d, current) % (day * 7)));
   const zoneLabel = teacher
@@ -133,7 +131,7 @@ export function CourseDates({
                       <b>
                         {localeDate(slot, current, { weekday: "short", day: "numeric", month: "short" })}
                       </b>{" "}
-                      {clock(slot)}
+                      {localeTime(slot, current)}
                     </time>
                     {unit && <span className="date-skill">{tr(unit.skill)}</span>}
                     {conflict ? (

@@ -60,6 +60,17 @@ export function wallClock(instant: number, zone: string) {
   clock.minutes.set(key, result);
   return result;
 }
+// A student's clock can show the same minute twice when clocks move back.
+// Compare offsets on the adjacent days, then verify the exact local minute.
+// The change can be less than an hour and either occurrence may be unavailable.
+export function repeatedHour(instant: number, zone: string) {
+  const local = wallClock(instant, zone);
+  const earlier = wallClock(instant - day, zone) + day - local;
+  if (earlier > 0 && wallClock(instant - earlier, zone) === local) return true;
+  const later = local + day - wallClock(instant + day, zone);
+  return later > 0 && wallClock(instant + later, zone) === local;
+}
+
 function toInstant(local: number, zone: string) {
   // Re-evaluate at the candidate instant for half-hour zones and DST.
   let candidate = local;

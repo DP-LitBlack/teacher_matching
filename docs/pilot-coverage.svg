@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 246" role="img" aria-labelledby="title desc">
+  <title id="title">Two eligible teachers who can start within seven days</title>
+  <desc id="desc">Simulated Singapore evenings. Of 20,790 calendar cases, 19,296 or 92.8 percent offer two teachers for a first lesson. 7,560 or 36.4 percent offer two teachers able to fit the complete four-lesson schedule.</desc>
+  <rect width="680" height="246" rx="14" fill="#f4f7fc"/>
+  <g font-family="system-ui, sans-serif" font-size="17" fill="#132647">
+    <text x="24" y="33" font-weight="700" font-size="21">Two teachers who can start within seven days</text>
+    <text x="24" y="57" fill="#455879" font-size="15">Simulated · Singapore evenings · 4 of 12 weekly openings already taken</text>
+    <text x="24" y="95" font-weight="600">One lesson</text>
+    <text x="568" y="95" text-anchor="end" fill="#455879">19,296 / 20,790</text>
+    <text x="656" y="95" text-anchor="end" font-weight="700" font-size="20">92.8%</text>
+    <rect x="24" y="107" width="632" height="19" fill="#dce5f2"/>
+    <rect x="24" y="107" width="586.5835497835498" height="19" fill="#1851cf"/>
+    <text x="24" y="164" font-weight="600">Four lessons with the same teacher</text>
+    <text x="568" y="164" text-anchor="end" fill="#455879">7,560 / 20,790</text>
+    <text x="656" y="164" text-anchor="end" font-weight="700" font-size="20">36.4%</text>
+    <rect x="24" y="176" width="632" height="19" fill="#dce5f2"/>
+    <rect x="24" y="176" width="229.8181818181818" height="19" fill="#1851cf"/>
+    <g font-size="14" fill="#455879">
+      <text x="24" y="222">0%</text>
+      <text x="340" y="222" text-anchor="middle">Share of tested schedules</text>
+      <text x="656" y="222" text-anchor="end">100%</text>
+    </g>
+  </g>
+</svg>

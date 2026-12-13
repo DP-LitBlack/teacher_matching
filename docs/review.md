@@ -2,6 +2,8 @@
 
 These findings come from role-based walkthroughs, browser automation and generated cases. No participants were recruited. Conversion, teaching quality and score gains remain open questions.
 
+For the examples with exact teachers and prices, start from **Presenter-Guide.html** or **Presenter-Guide.zh.html**. The guides use a labeled fictional date so the walkthrough still works when the presenter’s local time or calendar changes.
+
 ## 1. A student starting on a phone
 
 **Task** — Find a teacher without a recent test result, leave halfway through and come back.
@@ -146,6 +148,44 @@ A scorecard with a price could leave a presenter explaining why a lower scoring 
 
 A separate simulation checked 90 dates in each of 10 time zones. The original leader had openings for the first two weeks in all 900 cases. Every fifth week was short of the two required days. The number of available dates may vary by time zone. The teacher names come from recomputing the match.
 
+## 21. Reviewing a booking after sign-in
+
+The student could review a course, sign in and see a different schedule without warning. A booking now retains its original subjects, price and dates through sign-in. A change to a later date prompts a new review. An edited plan, a different price or a teacher dropping the first skill requires a new choice. Two occurrences of the same local hour display their UTC offsets, even if only one is still available.
+
+**Repeat** — The [booking tests](../tests/booking-review.spec.ts) switch between English and Chinese, select the second 1 am in New York, close a week-five date during sign-in and change a plan in another tab. They also change a rate and remove a subject from an approved listing. No request gets sent by the redirect.
+
+## 22. Finding every start that fits a sprint
+
+A cutoff based on the current week could hide a Sunday start when a student had time to finish the final lesson on the morning of the deadline. The matcher now checks the complete course from each possible start. The final 50-minute lesson can end exactly at the deadline.
+
+The [independent calendar check](../tests/sprint-starts.test.ts) enumerates 127 teaching weekday combinations, three weekly paces, seven student time zones and four starting clocks. Across these 10,668 synthetic cases, the previous cutoff excluded 7,271 of 116,207 valid options. The revised selection matched the independent calendar and produced 422,562 valid lesson dates across the options. These counts describe generated timetables. They do not estimate real student demand.
+
+A short sprint can allocate every lesson to sections below their minimum scores. When that puts Speaking first for a learner who prefers Writing, the booking, feedback question and teacher history now use Speaking. An explicitly chosen focus session keeps its own subject.
+
+## 23. Editing a busy teacher calendar
+
+Both **Edit availability** and **Edit profile → Availability** now show both labels on a date that has one student's first lesson and another student's proposed date. The teacher sees which commitments would fall outside new hours and which proposals need discussion. The original first lesson stays in place. If the teacher opens a request outside the revised hours, the confirmation step reminds them of the conflict.
+
+Once the first lesson ends, a course with future proposals appears near the top of **History**. The [account test](../tests/course-dates.integration.mjs) checks that 210 more recent cancellations cannot hide the proposal for either participant. Only a real hold blocks a new booking.
+
+## 24. Choosing a teacher for a single lesson
+
+In Maya’s results, open **Start with one skill → Writing**, set **Practice topic** to **Essay development** and choose **Compare lesson feedback**. Reveal the authors and choose the second teacher. The selected teacher, price and practice topic should reach the booking screen. The original course recommendation should stay the same. Switch languages and try the journey again. If only one eligible author remains, or two authors have identical replies, the focused lesson still works without a comparison.
+
+The [sign-in checks](../tests/booking-review.spec.ts) cover selecting a specific author, changed prices, subjects and proposed dates. The [calendar check](../tests/course-dates.integration.mjs) also confirms that pausing a listing removes its occupied times from the public directory while keeping the booking available to both participants. An active teacher studying with the paused teacher stays busy for that lesson.
+
+See the [commercial review](market-research.md) for the effects of price, spoken language and overlapping availability on how often a choice is possible.
+
+## 25. Availability changes during a decision
+
+We advanced the browser clock across a change in teacher availability while a student was reading a question, choosing a coaching method or comparing prices. One refresh replaced a selected $400 course with a $512 course under the same heading. Another replaced a mock interview with homework.
+
+The [browser tests](../tests/feedback-first.spec.ts) now check that the open question retains its answer key and that changed offers require a new choice. If the leading teachers are no longer close enough for the extra question, the student can return to the updated results without changing preferences. Switching languages preserves a valid selection.
+
+## 26. A short sprint with competing goals
+
+A learner has 6.5 overall and wants Writing practice. Speaking and Reading are both 6.0 against a 6.5 minimum. Only two lessons fit before the exam. The [course test](../tests/engine.test.ts) checks that the bilingual explanation acknowledges the overall target, starts with Speaking, and leaves Writing for independent practice. The first lesson and its feedback use the same skill.
+
 ## What the checks establish
 
 - `npm run verify` covers the model, production build, a temporary database, bookings, simulated payment events, browser journeys and accessibility scans.
@@ -159,4 +199,6 @@ A separate simulation checked 90 dates in each of 10 time zones. The original le
 
 ## Next evidence to collect
 
-Two affordable teachers covering every section lead about 86% of synthetic course and sprint results. Recruit several multi-skill teachers with different teaching methods and hours for a pilot. Ask students to find a teacher and explain the recommendation, cost and first appointment in their own words. Check whether they understood a shortened plan. Have teachers independently review anonymized placements before showing them the algorithm’s choice. Track attended lessons, repeat bookings and refunds alongside purchases.
+Two affordable teachers covering every section lead 2,696 of 3,145 synthetic course and sprint results. In 2,282 cases no teacher outside this pair qualified. In the 843 cases where at least one of the pair and another teacher qualified, the pair led 414 times. Only teachers outside the pair qualified in the remaining 20 cases. Across the full 3,145, just one teacher qualified in 829 cases. These counts come from the same eligibility lists as the [matching evaluation](../scripts/evaluate-matching.ts).
+
+For the pilot, recruit several teachers with different specialties who can cover the same times and budgets. Ask students to find a teacher and explain the recommendation, cost and first appointment in their own words. Check whether they understood a shortened plan. Have teachers independently review anonymized placements before showing them the algorithm’s choice. Track attended lessons, repeat bookings and refunds alongside purchases.

@@ -35,8 +35,20 @@ export function CourseOptions({
     () => compareCourses(goals, report, catalog, now, zh),
     [goals, report, catalog, now, zh],
   );
-  const [selected, setSelected] = useState("");
-  const choice = offers.find((o) => o.title === selected)?.option;
+  // A refreshed shortlist can offer a different course under the same heading.
+  const [selected, setSelected] = useState<Option | null>(null);
+  const choice =
+    selected &&
+    offers.find(
+      ({ option }) =>
+        option.teacher.teacher.id === selected.teacher.teacher.id &&
+        option.cost === selected.cost &&
+        option.weeks === selected.weeks &&
+        option.lessons === selected.lessons &&
+        option.daily === selected.daily &&
+        option.goals.pace === selected.goals.pace &&
+        option.goals.emphasis === selected.goals.emphasis,
+    )?.option;
   const teacher = choice?.teacher.teacher;
   const differentMode =
     choice && (goals.emphasis ?? "balanced") !== (choice.goals.emphasis ?? "balanced");
@@ -85,14 +97,14 @@ export function CourseOptions({
               aria-label={zh ? "其他方案" : "Alternative plans"}
             >
               {offers.map(({ option: o, benefit, title }) => {
-                const active = title === selected;
+                const active = o === choice;
                 const t = o.teacher.teacher;
                 return (
                   <button
                     className="course-choice"
                     key={title}
                     aria-pressed={active}
-                    onClick={() => setSelected(title)}
+                    onClick={() => setSelected(o)}
                   >
                     {active ? <CircleCheck size={20} /> : <Circle size={20} />}
                     <Portrait teacher={t} />
@@ -163,6 +175,12 @@ export function CourseOptions({
                   )}
                   {choice.teacher.caveats[0] && <p className="fine">{choice.teacher.caveats[0]}</p>}
                 </>
+              ) : selected ? (
+                <p>
+                  {zh
+                    ? "可约时间已变动。请核对老师、课时和价格，重新选择方案。"
+                    : "Availability changed. Check the teacher, schedule and price before choosing again."}
+                </p>
               ) : (
                 <p>
                   <Clock3 size={17} />{" "}

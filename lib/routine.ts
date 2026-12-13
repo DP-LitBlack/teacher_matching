@@ -105,19 +105,6 @@ function firstStudyDay(slots: number[], goals: Goals, now: number) {
   return start;
 }
 
-// When the exam leaves no spare weeks, the selected first start must still
-// leave enough separate study days to deliver the requested first week.
-export function courseStarts(slots: number[], g: Goals, weeks: number, now: number) {
-  if (!g.deadline || g.deadline - weeks >= 2) return slots;
-  const start = firstStudyDay(slots, g, now);
-  const lastStartWeek = Math.max(0, g.deadline - weeks);
-  const limit = start + 7 * (lastStartWeek + 1);
-  const dates = slots.map((slot) => Math.floor(wallClock(slot, g.zone) / day));
-  const usable = [...new Set(dates.filter((d) => d < limit))];
-  const latest = usable[usable.length - g.pace];
-  return slots.filter((_, i) => dates[i] <= latest);
-}
-
 export function routineFor(slots: number[], goals: Goals, now: number): Routine {
   if (goals.lessonFocus && slots.length) {
     // For a single lesson, an early usable time matters more than recurrence.

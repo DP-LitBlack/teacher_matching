@@ -11,7 +11,7 @@ import {
 } from "@/lib/server";
 import { goalSchema } from "@/lib/validation";
 import { canRespond } from "@/lib/feedback";
-import { learningNeeds } from "@/lib/needs";
+import { firstLessonSkill } from "@/lib/course";
 import type { Profile } from "@/lib/model";
 
 export const dynamic = "force-dynamic";
@@ -33,18 +33,18 @@ export const POST = handle(async (req) => {
   const goals = row.goals ? goalSchema.parse(JSON.parse(row.goals)) : null;
   if (!goals || !canRespond({ ...row, goals }, now))
     throw new Problem(409, "You can respond for 90 days after your scheduled lesson ends.");
-  // Derive the test and primary skill from the booked plan. The caller cannot
+  // Derive the test and first lesson skill from the booked plan. The caller cannot
   // choose a teacher, change the cohort or set their own response date.
-  const skill = goals.lessonFocus ?? learningNeeds(goals)[0].skill;
+  const skill = firstLessonSkill(goals);
   const teacher = JSON.parse(row.teacher_profile) as Profile;
   if (!teacher?.skills.includes(skill))
-    throw new Problem(409, "This teacher does not list your primary skill.");
+    throw new Problem(409, "This teacher does not list the skill from your first lesson.");
   const written = await db
     .prepare(
       `
   INSERT INTO lesson_feedback (booking,exam,skill,usefulness,submitted)
    SELECT id,?,?,?,? FROM reservations WHERE id=? AND student=? AND status IN ('accepted','paid')
-   ON CONFLICT(booking) DO UPDATE SET usefulness=excluded.usefulness, submitted=excluded.submitted
+   ON CONFLICT(booking) DO UPDATE SET skill=excluded.skill, usefulness=excluded.usefulness, submitted=excluded.submitted
  `,
     )
     .bind(goals.exam, skill, usefulness, now, id, me.userId)

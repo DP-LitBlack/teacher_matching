@@ -28,7 +28,8 @@ import { profileFields, profileSchema } from "@/lib/validation";
 import { Busy, Empty, Portrait, requestJson, signInLink, Spot, useMarket } from "./shared";
 import { ReplyEditor, invalidExample, showInvalidExample } from "./reply-editor";
 import { PublishedReplies } from "./teaching-task";
-import { Availability, ScheduleSummary } from "./availability";
+import { Availability, ScheduleSummary, ScheduleWarnings } from "./availability";
+import { teachingDates } from "@/lib/agenda";
 import { Chips } from "./preferences";
 import { dimensions, methods, teacherMethods, stages, stageLabels, teacherTopics } from "@/lib/learning";
 import { ProfileDialog } from "./teachers";
@@ -107,7 +108,7 @@ export function ApplicationForm({
 }) {
   const { problemText, teacherBio, tr, zh } = useLanguage();
 
-  const { account, zone, refresh, notify } = useMarket();
+  const { account, zone, refresh, notify, now } = useMarket();
   const application = practice ? null : account?.application;
   const [step, setStep] = useState(draft?.step ?? 0);
   const [reached, setReached] = useState(draft?.reached ?? 0);
@@ -274,6 +275,7 @@ export function ApplicationForm({
     ? ["个人资料", "教学经验", "授课时间"]
     : ["Profile", "Teaching", "Availability"];
   const allowed = Math.min(reached, firstIncomplete(profile));
+  const dates = step === 2 && application && account ? teachingDates(account.teaching, now) : undefined;
   return (
     <div className="application-grid">
       <LocalizedForm
@@ -636,7 +638,10 @@ export function ApplicationForm({
           </>
         ) : (
           <>
-            <Availability profile={profile} update={update} />
+            <Availability profile={profile} update={update} {...dates} />
+            {application && dates && (
+              <ScheduleWarnings schedule={profile} initial={application.profile} {...dates} />
+            )}
             <ListingReview teacher={draftTeacher} open={() => setPreview(true)} />
             {application?.status === "approved" && (
               <p className="hint">

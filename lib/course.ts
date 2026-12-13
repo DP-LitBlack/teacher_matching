@@ -27,6 +27,12 @@ export type Recommendation = {
   halfSteps: number | null;
 };
 
+// Section minimums can consume every slot in a short sprint. The highest
+// learning need is not necessarily the skill taught at the first lesson.
+export function firstLessonSkill(goals: Goals, plan?: Recommendation) {
+  return goals.lessonFocus ?? (plan ?? recommend(goals)).curriculum[0].units[0].skill;
+}
+
 // Use highest averages (Sainte-Laguë), with an initial seat for each required
 // minimum if the plan is long enough. Then interleave so the most urgent
 // skill starts early, without front-loading the whole course with one skill.
@@ -215,7 +221,8 @@ export function recommend(goals: Goals, zh = false): Recommendation {
   const weeks = Math.min(deadline || Infinity, Math.ceil(suggested / pace));
   const lessons = weeks * pace;
   const limited = lessons < suggested;
-  const primary = needs[0];
+  const distribution = allocate(needs, lessons);
+  const primary = needs.find((n) => distribution[n.skill] > 0)!;
   const heading = primary.topics[0] ? dimensions[primary.topics[0].topic].label : primary.skill;
   const title = limited
     ? deadline <= 2
@@ -232,7 +239,6 @@ export function recommend(goals: Goals, zh = false): Recommendation {
             : focus.length === 0 && !route
               ? "Complete IELTS preparation"
               : primary.skill + " intensive";
-  const distribution = allocate(needs, lessons);
   const curriculum = weeksFor(goals, needs, lessons, distribution, zh);
   let rationale = zh
     ? current === null
@@ -241,18 +247,18 @@ export function recommend(goals: Goals, zh = false): Recommendation {
         ? !route && needs.some((n) => n.current === null && n.minimum)
           ? "你的总分已达标。接下来核对单项最低分要求，再通过限时训练确认能否稳定发挥。"
           : "你已经达到或超过目标。建议用一轮限时练习检验发挥是否稳定。"
-        : route
-          ? "要达到总分 " +
-            bandLabel(target) +
-            "，这个方案需要各单项合计提高 " +
-            (route.steps / 2).toFixed(1) +
-            " 分。计划为" +
-            cn(primary.skill) +
-            "安排了 " +
-            distribution[primary.skill] +
-            " 节课。"
-          : current >= target && minimumSteps > 0
-            ? "总分已达标，本阶段重点补足未达标的单项。"
+        : current >= target && minimumSteps > 0
+          ? "总分已达标，本阶段重点补足未达标的单项。"
+          : route
+            ? "要达到总分 " +
+              bandLabel(target) +
+              "，这个方案需要各单项合计提高 " +
+              (route.steps / 2).toFixed(1) +
+              " 分。计划为" +
+              cn(primary.skill) +
+              "安排了 " +
+              distribution[primary.skill] +
+              " 节课。"
             : "从 " +
               bandLabel(current) +
               " 分到 " +
@@ -266,20 +272,20 @@ export function recommend(goals: Goals, zh = false): Recommendation {
         ? !route && needs.some((n) => n.current === null && n.minimum)
           ? "Your overall band meets the target. Check each section minimum and use timed practice to confirm consistency."
           : "You’re at or above the stated goal. Use a short block of timed practice to check consistency."
-        : route
-          ? "A route to band " +
-            bandLabel(target) +
-            " needs " +
-            route.steps +
-            " half-band " +
-            (route.steps === 1 ? "step" : "steps") +
-            " in total. The plan gives " +
-            distribution[primary.skill] +
-            " lessons to " +
-            primary.skill +
-            "."
-          : current >= target && minimumSteps > 0
-            ? "Your overall score meets the target. This block works on the remaining section minimums."
+        : current >= target && minimumSteps > 0
+          ? "Your overall score meets the target. This block works on the remaining section minimums."
+          : route
+            ? "A route to band " +
+              bandLabel(target) +
+              " needs " +
+              route.steps +
+              " half-band " +
+              (route.steps === 1 ? "step" : "steps") +
+              " in total. The plan gives " +
+              distribution[primary.skill] +
+              (distribution[primary.skill] === 1 ? " lesson to " : " lessons to ") +
+              primary.skill +
+              "."
             : "From band " +
               bandLabel(current) +
               " to " +

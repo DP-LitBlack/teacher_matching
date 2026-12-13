@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
+import { mockPlanSignIn } from "./sign-in";
 import { availableSlots, scheduleOf, wallClock, dateKey } from "../lib/schedule";
 import { examples } from "../lib/examples";
 import { exampleGoals, demoGoals } from "../lib/model";
@@ -581,6 +582,52 @@ test("a skill-specific introductory lesson has its own price, explanation and te
   await expect(page.locator(".brief-allocation")).toContainText("Reading");
   await expect(page.locator(".learning-brief")).toContainText(/heading/i);
   await checkLayout(page);
+});
+
+test("a learner picks the author of a single lesson across languages without reranking the plan", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await openExample(page);
+  await pageButton(page, /Start with one skill/).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Practice topic").selectOption("argument");
+  await pageButton(page, "Compare lesson feedback").click();
+  await expect(dialog.locator(".lesson-authors")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "I prefer B" }).click();
+  const names = await dialog.locator(".lesson-authors b").allTextContents();
+  expect(names).toHaveLength(2);
+  const teacher = examples.find((t) => names[1].endsWith(t.name))!;
+  const option = dialog.locator(".lesson-authors > div").nth(1);
+  await expect(option).toHaveAttribute("data-selected", "true");
+  await expect(option).toContainText("$" + teacher.rate);
+  await expect(dialog.getByText("Apply to my matches")).toHaveCount(0);
+  await checkLayout(page);
+  await audit(page);
+  await dialog.locator(".language-switch").click();
+  await expect(option).toHaveAttribute("data-selected", "true");
+  await expect(option).toContainText(teacher.name);
+  await expect(dialog.locator(".teacher-reply p").first()).toHaveAttribute("lang", "zh-Hans");
+  await checkLayout(page);
+  await option.getByRole("button").click();
+  await expect(dialog.locator(".focus-tutor h3")).toHaveText(teacher.name);
+  await expect(dialog.getByLabel("练习主题")).toHaveValue("argument");
+  await dialog.locator(".language-switch").click();
+  await pageButton(page, "Compare lesson feedback").click();
+  await dialog.getByRole("button", { name: "Another pair" }).click();
+  await dialog.getByRole("button", { name: "Reveal both without choosing" }).click();
+  await expect(dialog.locator(".lesson-authors b")).not.toHaveText(names);
+  await page.keyboard.press("Escape");
+  await expect(pageButton(page, "Compare lesson feedback")).toBeFocused();
+  await expect(dialog.locator(".focus-tutor h3")).toHaveText(teacher.name);
+  await pageButton(page, /Try one lesson/).click();
+  await expect(dialog.locator(".booking-person")).toContainText(teacher.name);
+  await expect(dialog).toContainText("Writing focus lesson");
+  await pageButton(page, "Review booking").click();
+  await expect(dialog).toContainText("$" + teacher.rate + " USD");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".top-match h3")).toHaveText("Ellie Parker");
+  expect(await page.evaluate(() => localStorage.getItem("bw.plan"))).toBeNull();
 });
 
 test("private learner can opt in, edit and remove a past lesson response", async ({ page, request }) => {
@@ -1281,11 +1328,7 @@ test.describe.serial("Teacher marketplace", () => {
     await page.addInitScript((goals) => {
       if (location.protocol === "http:") localStorage.setItem("bw.plan", JSON.stringify(goals));
     }, exampleGoals);
-    await page.route("**/signin-with-chatgpt?*", async (route) => {
-      const dest = new URL(route.request().url()).searchParams.get("return_to");
-      expect(dest).toBe("/?lang=zh#plan");
-      await route.fulfill({ status: 302, headers: { location: dest! } });
-    });
+    await mockPlanSignIn(page, "zh");
     await load(page, "plan");
     await pageButton(page, "Choose a time with Morgan").click();
     await pageButton(page, /Full course/).click();

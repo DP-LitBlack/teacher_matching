@@ -1,5 +1,5 @@
 "use client";
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, MessageSquareText } from "lucide-react";
 import { hasContact, noteLimit } from "@/lib/lesson-note";
 import type { Goals } from "@/lib/model";
@@ -23,18 +23,24 @@ export function LessonNote({
   const field = useRef<HTMLTextAreaElement>(null);
   const [inserted, setInserted] = useState("");
   const invalid = hasContact(value);
+  const placingDraft = useRef(false);
+  // Position the caret as soon as the draft is committed. A deferred frame
+  // can overwrite a selection the user already made to replace the draft.
+  useLayoutEffect(() => {
+    if (!placingDraft.current) return;
+    placingDraft.current = false;
+    const text = field.current;
+    if (!text) return;
+    text.focus({ preventScroll: true });
+    text.setSelectionRange(text.value.length, text.value.length);
+    text.scrollIntoView({ block: "nearest" });
+  }, [value]);
   const useDraft = (chinese: boolean) => {
     if (!goals || value.trim()) return;
     const suggestion = noteDraft(goals, teacher, chinese);
+    placingDraft.current = true;
     change(suggestion);
     setInserted(suggestion);
-    requestAnimationFrame(() => {
-      const text = field.current;
-      if (!text) return;
-      text.focus({ preventScroll: true });
-      text.setSelectionRange(text.value.length, text.value.length);
-      text.scrollIntoView({ block: "nearest" });
-    });
   };
   const label = zh
     ? teacher

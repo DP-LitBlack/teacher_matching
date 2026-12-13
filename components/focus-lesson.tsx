@@ -1,14 +1,15 @@
 "use client";
 import { useLanguage } from "./language";
 
-import { useMemo, useState } from "react";
-import { ArrowRight, Check, ChevronDown, GraduationCap, Target } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { ArrowRight, Check, ChevronDown, GraduationCap, MessageSquareText, Target } from "lucide-react";
 import { dimensions, topicsFor, type Topic } from "@/lib/learning";
 import { countryLabel, languagesZh, languagesEn } from "@/lib/i18n/labels";
 import { lowestPrice } from "@/lib/offers";
-import { findMatches } from "@/lib/match";
+import { comparisonRounds, findMatches } from "@/lib/match";
 import { skills, slotLabel, firstName, type Goals, type Catalog, type Skill } from "@/lib/model";
 import { Dialog, Portrait, Select, useMarket } from "./shared";
+import { Comparison } from "./feedback-choice";
 
 type Props = { goals: Goals; catalog: Catalog; primary: Skill; budgetFirst?: boolean };
 export function FocusLesson({ goals, catalog, primary, budgetFirst = false }: Props) {
@@ -20,6 +21,9 @@ export function FocusLesson({ goals, catalog, primary, budgetFirst = false }: Pr
   const [topic, setTopic] = useState<Topic | undefined>();
   const [limit, setLimit] = useState(8);
   const [choice, setChoice] = useState("");
+  const [comparing, setComparing] = useState(false);
+  const compareButton = useRef<HTMLButtonElement>(null);
+  const tutorHeading = useRef<HTMLHeadingElement>(null);
   const skill = open ? (selected ?? primary) : primary;
   const query = useMemo(
     () => ({ ...goals, lessonFocus: skill, lessonTopic: open ? topic : undefined }),
@@ -31,12 +35,24 @@ export function FocusLesson({ goals, catalog, primary, budgetFirst = false }: Pr
   );
   const first = report.matches[0];
   const lowest = budgetFirst ? lowestPrice(report.matches) : undefined;
-  const m = report.matches.find((t) => t.teacher.id === choice) ?? first;
+  const m = choice ? report.matches.find((t) => t.teacher.id === choice) : first;
+  const rounds = open ? comparisonRounds(report) : [];
+  const compareTitle = zh ? "对比两位老师的讲解" : "Compare lesson feedback";
+  function returnToLesson(id?: string) {
+    if (id) setChoice(id);
+    setComparing(false);
+    requestAnimationFrame(() => {
+      const target = id ? tutorHeading.current : compareButton.current;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "center" });
+    });
+  }
   const exercise = report.plan.curriculum[0].units[0];
   const visible = report.matches.slice(0, limit);
   if (m && !visible.includes(m)) visible.push(m);
   const close = () => {
     setOpen(false);
+    setComparing(false);
     setSelected(null);
     setLimit(8);
     setChoice("");
@@ -104,7 +120,28 @@ export function FocusLesson({ goals, catalog, primary, budgetFirst = false }: Pr
           <ArrowRight size={17} />
         </button>
       )}
-      {open && (
+      {open && comparing && (
+        <Dialog title={compareTitle} onClose={() => returnToLesson()} wide>
+          {rounds.length ? (
+            <Comparison
+              rounds={rounds}
+              action={{ choose: returnToLesson, context: { goals: query, report } }}
+            />
+          ) : (
+            <p className="analysis-body">
+              {zh
+                ? "可选老师已变更。请返回单节课重新选择。"
+                : "Availability changed. Return to your lesson to see current options."}
+            </p>
+          )}
+          <div className="dialog-bottom check-footer">
+            <button className="text-link" type="button" onClick={() => returnToLesson()}>
+              {zh ? "返回单节课" : "Back to lesson"}
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {open && !comparing && (
         <Dialog title={zh ? "单项练习课" : "One focused lesson"} onClose={close} wide>
           <div className="analysis-body focus-body">
             <p>
@@ -147,6 +184,19 @@ export function FocusLesson({ goals, catalog, primary, budgetFirst = false }: Pr
                 ))}
               </Select>
             </label>
+            {rounds.length > 0 && (
+              <button
+                className="text-link focus-compare"
+                type="button"
+                ref={compareButton}
+                aria-haspopup="dialog"
+                onClick={() => setComparing(true)}
+              >
+                <MessageSquareText size={18} />
+                {compareTitle}
+                <ArrowRight size={16} />
+              </button>
+            )}
             <div aria-live="polite">
               {m ? (
                 <div className="focus-view">
@@ -167,7 +217,9 @@ export function FocusLesson({ goals, catalog, primary, budgetFirst = false }: Pr
                           </>
                         )}
                       </small>
-                      <h3>{m.teacher.name}</h3>
+                      <h3 ref={tutorHeading} tabIndex={-1}>
+                        {m.teacher.name}
+                      </h3>
                       <p>
                         {zh ? (
                           `${tr(m.teacher.qualification)} · ${m.teacher.years} 年教龄`
@@ -265,6 +317,12 @@ export function FocusLesson({ goals, catalog, primary, budgetFirst = false }: Pr
                     </p>
                   </details>
                 </div>
+              ) : choice && first ? (
+                <p className="focus-none">
+                  {zh
+                    ? "这位老师已不可选，请选择其他老师。"
+                    : "Your selected teacher is no longer available. Choose another teacher below."}
+                </p>
               ) : (
                 <p className="focus-none">
                   {zh ? (
@@ -275,7 +333,7 @@ export function FocusLesson({ goals, catalog, primary, budgetFirst = false }: Pr
                 </p>
               )}
             </div>
-            {report.matches.length > 1 && (
+            {(report.matches.length > 1 || (!m && first)) && (
               <div
                 className="focus-list"
                 role="group"

@@ -72,26 +72,26 @@ export function TopMatch({
       ? "首课建议时间"
       : "Suggested first lesson";
   const count = report.matches.filter((v) => v.canCourse).length;
-  const primary = report.plan.needs[0];
+  const primary = report.plan.curriculum[0].units[0].skill;
   const name = firstName(t.name);
-  const sessions = report.plan.distribution[primary.skill];
+  const sessions = report.plan.distribution[primary];
   const highlight = zh
-    ? m.canCourse && t.skills[0] === primary.skill
+    ? m.canCourse && t.skills[0] === primary
       ? m.sessionCount +
         " 节课中有 " +
         sessions +
         " 节主攻" +
-        tr(primary.skill) +
+        tr(primary) +
         "，正是 " +
         name +
         " 最擅长的单项。"
       : m.reasons[0] + "。"
-    : m.canCourse && t.skills[0] === primary.skill
+    : m.canCourse && t.skills[0] === primary
       ? sessions +
         " of your " +
         m.sessionCount +
         " lessons focus on " +
-        primary.skill +
+        primary +
         ", " +
         name +
         "’s strongest listed skill."
@@ -551,7 +551,10 @@ export function ExplainMatch({ report, goals: g, other, close, edit }: ComparePr
                 </b>
                 {zh ? (
                   v.experience ? (
-                    v.experience.group + " 名考试类别相同、主攻" + tr(v.experience.skill) + "的学生。"
+                    v.experience.group +
+                    " 名考试类别相同、首课学习" +
+                    tr(v.experience.skill) +
+                    "的学生。"
                   ) : (
                     "暂无符合要求的反馈。"
                   )
@@ -560,9 +563,9 @@ export function ExplainMatch({ report, goals: g, other, close, edit }: ComparePr
                     {" "}
                     {v.experience
                       ? v.experience.group +
-                        " students with a " +
+                        " students who studied " +
                         v.experience.skill +
-                        " focus and the same test type."
+                        " in their first lesson for the same test type."
                       : "No qualifying group yet."}
                   </>
                 )}
@@ -599,8 +602,8 @@ export function ExplainMatch({ report, goals: g, other, close, edit }: ComparePr
         {!m.experience && !second?.experience && (
           <p className="fine">
             {zh
-              ? "本次没有基于学生反馈调整分数。至少五名考试类别与主攻单项相同的学生在课后提供反馈，调整才会生效。"
-              : "No student feedback adjustment applies here. It starts after five different students with the same test and main skill have responded after their scheduled lessons."}
+              ? "本次没有基于学生反馈调整分数。至少五名考试类别与首课单项相同的学生在课后提供反馈，调整才会生效。"
+              : "No student feedback adjustment applies here. It starts after five different students with the same test and first lesson skill have responded after their scheduled lessons."}
           </p>
         )}
         <p className="fine">

@@ -27,7 +27,6 @@ export function SkillCheck({
   const { tr, zh } = useLanguage();
 
   const { teachers, account, busy, now } = useMarket();
-  const [answers, setAnswers] = useState<Signal[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
   const head = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
@@ -35,10 +34,27 @@ export function SkillCheck({
     () => teachers.filter((t) => t.id !== account?.application?.id),
     [teachers, account],
   );
-  const before = useMemo(() => findMatches(eligible, goals, now, busy), [eligible, goals, now, busy]);
+  // A shortlist can change while the learner reads a question. Choose the
+  // next item only on entry, advance or retry, and keep its answer key with it.
+  const round = (answers: Signal[]) => {
+    if (answers.length >= checkSize) return { answers, next: null };
+    const query = { ...goals, evidence: answers };
+    const { matches } = findMatches(eligible, query, now, busy);
+    return { answers, next: nextItem(query, topicContrast(matches)) };
+  };
+  const [{ answers, next }, setRound] = useState(() => round([]));
   const results = useMemo(() => ({ ...goals, evidence: answers }), [answers, goals]);
-  const after = useMemo(() => findMatches(eligible, results, now, busy), [eligible, results, now, busy]);
-  const next = useMemo(() => nextItem(results, topicContrast(after.matches)), [results, after]);
+  // Both sides of the final comparison use the same current availability.
+  const { before, after } = useMemo(
+    () =>
+      next
+        ? { before: null, after: null }
+        : {
+            before: findMatches(eligible, goals, now, busy),
+            after: findMatches(eligible, results, now, busy),
+          },
+    [next, eligible, goals, results, now, busy],
+  );
   const q = next?.q;
   const visited = concepts(results).filter((c) => c.correct + c.misses > 0);
   const progress = answers.length;
@@ -53,10 +69,7 @@ export function SkillCheck({
   }, [progress, picked]);
   const advance = (choice: number | null) => {
     if (!q) return;
-    setAnswers((history) => [
-      ...history,
-      { item: q.id, correct: choice === null ? null : q.answer === choice },
-    ]);
+    setRound(round([...answers, { item: q.id, correct: choice === null ? null : q.answer === choice }]));
     setPicked(null);
   };
   const comparison = (m?: RankedTeacher) =>
@@ -303,7 +316,7 @@ export function SkillCheck({
           </>
         ) : (
           <>
-            <button type="button" className="subtle" onClick={() => setAnswers([])}>
+            <button type="button" className="subtle" onClick={() => setRound(round([]))}>
               <RotateCcw size={16} />
               {zh ? "重新测试" : "Retry"}
             </button>

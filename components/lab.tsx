@@ -116,16 +116,18 @@ function ExperimentResult({ report: r, original }: { report: MatchReport; origin
 const icons = [ChartColumn, ScanLine, Wallet, MessagesSquare, CalendarDays, GraduationCap];
 export function Lab({
   open,
+  zone,
   selection,
   change,
 }: {
+  zone: string;
   open: (goals: Goals, teachers: Teacher[]) => void;
   selection: LabChoice;
   change: (v: LabChoice) => void;
 }) {
   const { tr, zh } = useLanguage();
 
-  const { zone, now } = useMarket();
+  const { now } = useMarket();
   const { index, option } = selection;
   const current = scenarios[index];
   const choose = (choice: LabChoice) => {

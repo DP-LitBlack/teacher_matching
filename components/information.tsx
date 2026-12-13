@@ -32,6 +32,12 @@ export function Information({ privacy, payments }: { privacy: boolean; payments:
               ? "对比讲解时，只有你确认采用偏好后，所选单项和教法才会进入问卷或计划。我们不记录你选了哪位老师，也不会保存随堂小练习的答案。你可以在问卷或计划中清除教法偏好。预约时，偏好会随学习目标一同分享。"
               : "Applying a feedback choice adds the skill and teaching style to your quiz or plan. We don’t record which teacher you picked or your answer to the unscored practice question. Clear the style preference in the quiz or plan. Your preferences are shared with the teacher when you request a lesson with your study goals."}
           </p>
+          <h2>{zh ? "登录后继续预约" : "Returning to a booking after sign-in"}</h2>
+          <p>
+            {zh
+              ? "若你在预约时登录，当前标签页会暂存所选老师的编号、课价、时间、时区、建议课表及相关学习目标，用于登录后核对。姓名、留言和同意选项不会暂存。返回后，或删除计划或退出登录时，这些预约草稿信息会清除。"
+              : "If you sign in during booking, this tab temporarily stores the teacher ID, price, time, time zone, proposed dates and any attached study goals so we can check for changes. We leave out your name, notes and consent. We clear the draft on your return, when you remove your plan or when you sign out."}
+          </p>
           <h2>{zh ? "示例内容" : "Sample content"}</h2>
           <p>
             {zh

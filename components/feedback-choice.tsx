@@ -39,6 +39,9 @@ const sampleDirectory = [examples[0], examples[3], ...examples.filter((_, i) => 
 
 type PlanContext = { goals: Goals; report: MatchReport; dismiss?: () => void };
 type Apply = (preference: StylePreference) => void;
+// A focused lesson selects an individual author. A plan can instead learn a style.
+type LessonChoice = { choose: (teacherId: string) => void; context: PlanContext };
+type Action = { apply: Apply; context?: PlanContext } | LessonChoice;
 type Round = { skill: Skill; teachers: Teacher[] };
 
 function Practice({ skill }: { skill: Skill }) {
@@ -163,20 +166,52 @@ function Impact({ context, next }: { context: PlanContext; next: ReturnType<type
   );
 }
 
+function ChooseAuthor({
+  choice,
+  teacher,
+  letter,
+  preferred,
+}: {
+  choice: LessonChoice;
+  teacher: Teacher;
+  letter: string;
+  preferred: boolean;
+}) {
+  const { zh, localeSlot } = useLanguage();
+  const { goals, report } = choice.context;
+  const match = report.matches.find((m) => m.teacher.id === teacher.id);
+  if (!match) return null;
+  return (
+    <>
+      <small>
+        {zh ? "建议时间 · " : "Suggested · "}
+        {localeSlot(match.routine.preferred, goals.zone)}
+      </small>
+      <button
+        type="button"
+        className={preferred ? "button primary compact" : "button secondary compact"}
+        onClick={() => choice.choose(teacher.id)}
+      >
+        {zh ? "选择 " + letter + " 老师" : "Choose teacher " + letter}
+        <span className="visually-hidden">{teacher.name}</span>
+      </button>
+    </>
+  );
+}
+
 function ReplyRound({
   skill,
   pair,
-  context,
-  onApply,
+  action,
   onMore,
 }: {
   skill: Skill;
   pair: TeachingPair;
-  context?: PlanContext;
-  onApply: Apply;
+  action: Action;
   onMore?: () => void;
 }) {
   const { zh, tr } = useLanguage();
+  const { context } = action;
   const [revealed, reveal] = useState(false);
   const [selected, select] = useState<number>();
   const feedback = useRef<HTMLDivElement>(null);
@@ -187,7 +222,7 @@ function ReplyRound({
   const pref = chosen ? { skill, style: chosen.example.style } : undefined;
   const { teachers, view } = useMarket();
   const report = context?.report;
-  const style = pref?.style;
+  const style = "apply" in action ? pref?.style : undefined;
   const preview = useMemo(
     () => (style && report ? previewStyle(report, { skill, style }) : undefined),
     [report, style, skill],
@@ -271,12 +306,13 @@ function ReplyRound({
           aria-label={zh ? "老师与价格" : "Teachers and prices"}
           tabIndex={-1}
         >
-          <div className="reply-teachers">
+          <div className={"reply-teachers" + ("choose" in action ? " lesson-authors" : "")}>
             {pair.map(({ teacher, example }, i) => (
               <div key={i} data-selected={selected === i}>
                 <Portrait teacher={teacher} />
                 <div>
-                  {teachers.some((t) => t.id === teacher.id && !!t.sample === !!teacher.sample) ? (
+                  {"apply" in action &&
+                  teachers.some((t) => t.id === teacher.id && !!t.sample === !!teacher.sample) ? (
                     <button
                       type="button"
                       className="reply-profile"
@@ -301,6 +337,14 @@ function ReplyRound({
                   <span>
                     ${teacher.rate} {zh ? "/ 50 分钟" : "/ 50 min"}
                   </span>
+                  {"choose" in action && (
+                    <ChooseAuthor
+                      choice={action}
+                      teacher={teacher}
+                      letter={i === 0 ? "A" : "B"}
+                      preferred={selected === i}
+                    />
+                  )}
                   {context && preview && (
                     <div className="reply-score">
                       {zh ? "匹配度" : "Fit"}{" "}
@@ -314,7 +358,13 @@ function ReplyRound({
               </div>
             ))}
           </div>
-          {pref ? (
+          {"choose" in action ? (
+            <p className="reply-explain">
+              {zh
+                ? "选择老师仅用于这节课，不会更改学习计划或教法偏好。查看可选时间后再确认预约。"
+                : "Choose either teacher for this lesson only. Your plan and style preference stay the same. You’ll review times before booking."}
+            </p>
+          ) : pref ? (
             <>
               {context && preview && <Impact context={context} next={preview} />}
               <div className="choice-action">
@@ -329,7 +379,7 @@ function ReplyRound({
                     type="button"
                     disabled={!!applied}
                     className="button primary compact"
-                    onClick={() => onApply(pref)}
+                    onClick={() => action.apply(pref)}
                   >
                     {applied
                       ? zh
@@ -377,16 +427,9 @@ function ReplyRound({
   );
 }
 
-function Comparison({
-  rounds,
-  context,
-  onApply,
-}: {
-  rounds: Round[];
-  context?: PlanContext;
-  onApply: Apply;
-}) {
+export function Comparison({ rounds, action }: { rounds: Round[]; action: Action }) {
   const { zh, tr } = useLanguage();
+  const { context } = action;
   const [selected, setSelected] = useState<Skill>();
   const [offset, setOffset] = useState(0);
   const [seed, setSeed] = useState(0);
@@ -452,8 +495,7 @@ function Comparison({
         key={skill + ids.join("/")}
         skill={skill}
         pair={pair}
-        context={context}
-        onApply={onApply}
+        action={action}
         onMore={advance ? () => setOffset(offset + advance) : undefined}
       />
     </div>
@@ -476,7 +518,7 @@ export function HomeComparison({ onApply }: { onApply: Apply }) {
   return (
     <section className="home-feedback" id="feedback" tabIndex={-1} aria-labelledby="feedback-title">
       <div className="wrap">
-        <Comparison rounds={rounds} onApply={onApply} />
+        <Comparison rounds={rounds} action={{ apply: onApply }} />
       </div>
     </section>
   );
@@ -570,8 +612,7 @@ export function PlanComparison({
           {rounds.length ? (
             <Comparison
               rounds={rounds}
-              context={{ ...context, dismiss: () => setOpen(false) }}
-              onApply={apply}
+              action={{ apply, context: { ...context, dismiss: () => setOpen(false) } }}
             />
           ) : (
             <p className="reply-explain">

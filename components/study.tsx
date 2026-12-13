@@ -490,7 +490,7 @@ export function StudyPlan({
                 )}
               </div>
             )}
-            {deciding && decision && top && (
+            {deciding && (
               <Decide
                 options={decision}
                 original={top}

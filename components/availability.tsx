@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, CalendarOff, ChevronDown, Clock3, RotateCcw } from "lucide-react";
+import { CalendarDays, CalendarOff, ChevronDown, CircleAlert, Clock3, RotateCcw } from "lucide-react";
 import { days } from "@/lib/model";
 import {
   dateKey,
@@ -11,6 +11,7 @@ import {
   bookingWindow,
   maxDaysOff,
   hoursForDay,
+  inTeachingHours,
   scheduleGroups,
   weekdaysInOrder,
   type TeachingSchedule,
@@ -36,6 +37,50 @@ export function ScheduleSummary({ profile }: { profile: TeachingSchedule }) {
         </span>
       ))}
     </span>
+  );
+}
+
+export function ScheduleWarnings({
+  schedule,
+  initial,
+  appointments,
+  suggestions,
+}: {
+  schedule: TeachingSchedule;
+  initial: TeachingSchedule;
+  appointments: number[];
+  suggestions: number[];
+}) {
+  const { zh, localeSlot } = useLanguage();
+  const removed = (t: number) => !inTeachingHours(schedule, t) && inTeachingHours(initial, t);
+  const affected = appointments.filter(removed).sort((a, b) => a - b);
+  const affectedSuggestions = suggestions.filter(removed).sort((a, b) => a - b);
+  if (!affected.length && !affectedSuggestions.length) return null;
+  return (
+    <div className="changed-hours" role="status">
+      <CircleAlert size={16} />
+      <div>
+        {!!affected.length && (
+          <p>
+            {zh ? "仍需处理的原有预约" : "Existing commitments outside your new hours"} ·{" "}
+            {localeSlot(affected[0], schedule.zone)}
+            {affected.length > 1 &&
+              (zh ? " 等 " + affected.length + " 次" : " + " + (affected.length - 1))}
+          </p>
+        )}
+        {!!affectedSuggestions.length && (
+          <p>
+            {zh
+              ? "需与学生协调的建议时间 · " + affectedSuggestions.length + " 节"
+              : affectedSuggestions.length +
+                (affectedSuggestions.length === 1
+                  ? " proposed lesson to revisit"
+                  : " proposed lessons to revisit")}
+            {!affected.length && <> · {localeSlot(affectedSuggestions[0], schedule.zone)}</>}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -351,11 +396,8 @@ function DaysOff({
               <time dateTime={key}>
                 {localeDate(d, "UTC", { month: "short", day: "numeric", weekday: "short" })}
               </time>
-              {held.has(d) ? (
-                <small>{zh ? "首课预约" : "First lesson"}</small>
-              ) : proposed.has(d) ? (
-                <small>{zh ? "建议上课日" : "Proposed"}</small>
-              ) : null}
+              {held.has(d) && <small>{zh ? "首课预约" : "First lesson"}</small>}
+              {proposed.has(d) && <small>{zh ? "建议上课日" : "Proposed"}</small>}
             </button>
           );
         })}

@@ -56,13 +56,14 @@ export function feasibleStarts(
   now: number,
   weeks: number,
   slots: number[],
-  starts: number[],
   busy: number[] = [],
 ) {
-  if (!starts.length || goals.lessonFocus) return [];
+  if (!slots.length || goals.lessonFocus) return [];
   const days = calendar(teacher, goals, now, weeks, slots, busy);
   const checked = new Map<number, boolean>();
-  return starts.filter((slot) => {
+  // Anchor study weeks to each selected start. A cutoff based on the
+  // current week could throw away a valid start before an exam.
+  return slots.filter((slot) => {
     const first = localDay(slot, goals.zone);
     if (checked.has(first)) return checked.get(first);
     for (let w = 0; w < weeks; w++) {
