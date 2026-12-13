@@ -10,6 +10,10 @@
 @import "./learner.css";
 @import "./application.css";
 @import "./workspace.css";
+@import "./feedback-choice.css";
+@import "./course-dates.css";
+@import "./lesson-prep.css";
+@import "./reading.css";
 
 :root {
   --ink: #101f3f;

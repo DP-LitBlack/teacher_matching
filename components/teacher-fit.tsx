@@ -13,6 +13,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { languageList } from "@/lib/i18n/labels";
+import { styleName } from "@/lib/teaching-samples";
+import { CourseDates } from "./course-dates";
 import { signed } from "@/lib/feedback";
 import { testSensitivity, whyFocus } from "@/lib/advice";
 import { emphasisNames, type Emphasis } from "@/lib/learning";
@@ -39,6 +41,7 @@ function FitScore({ match: m }: { match: RankedTeacher }) {
 
 export function TopMatch({
   match: m,
+  itinerary,
   activeLesson,
   goals: g,
   report,
@@ -48,6 +51,7 @@ export function TopMatch({
   children,
 }: {
   match: RankedTeacher;
+  itinerary: number[];
   activeLesson: boolean;
   goals: Goals;
   report: MatchReport;
@@ -60,6 +64,13 @@ export function TopMatch({
 
   const { book, view, demo } = useMarket();
   const t = m.teacher;
+  const startLabel = activeLesson
+    ? zh
+      ? "其他可约时间"
+      : "Time for a new booking"
+    : zh
+      ? "首课建议时间"
+      : "Suggested first lesson";
   const count = report.matches.filter((v) => v.canCourse).length;
   const primary = report.plan.needs[0];
   const name = firstName(t.name);
@@ -165,20 +176,26 @@ export function TopMatch({
           {zh ? "先上一节课，再决定是否继续。" : "Choose a longer course after your first lesson."}
         </p>
       )}
-      <div className="next-opening">
-        <CalendarDays size={18} />
-        <span>
-          {activeLesson
-            ? zh
-              ? "其他可约时间"
-              : "Time for a new booking"
-            : zh
-              ? "首课建议时间"
-              : "Suggested first lesson"}
-          <br />
-          <strong>{localeSlot(m.routine.preferred, g.zone)}</strong>
-        </span>
-      </div>
+      {itinerary.length ? (
+        <CourseDates
+          dates={itinerary}
+          context="plan"
+          listing={t}
+          startLabel={startLabel}
+          goals={g}
+          zone={g.zone}
+          alternate={t.zone}
+        />
+      ) : (
+        <div className="next-opening">
+          <CalendarDays size={18} />
+          <span>
+            {startLabel}
+            <br />
+            <strong>{localeSlot(m.routine.preferred, g.zone)}</strong>
+          </span>
+        </div>
+      )}
       <button className="button primary full" onClick={() => book(t, g)}>
         {zh ? (
           demo ? (
@@ -326,8 +343,8 @@ function Evidence({ goals: g, report }: { goals: Goals; report: MatchReport }) {
       )}
       <p>
         {zh
-          ? "优先推荐能完成整期课程的老师。他们涵盖所有已安排的单项，并能在未来两周按你的频率分天授课。其他匹配的老师可以提供单节课。"
-          : "Teachers who can deliver the whole schedule come first. They cover every assigned skill and have enough separate days at your pace over the next two weeks. Other matches can offer a single lesson."}
+          ? "优先推荐能教授计划中所有单项，且按当前课表每周可分天排满课时的老师。后续日期为建议时间，需与老师确认。其他老师可以提供单节课。"
+          : "Course matches cover every planned skill and have enough separate days for every week on their current calendar. Later dates need confirmation. Other teachers can offer a single lesson."}
       </p>
       {stability && (
         <div className="sensitivity">
@@ -491,6 +508,33 @@ export function ExplainMatch({ report, goals: g, other, close, edit }: ComparePr
             );
           })}
         </div>
+        {g.feedbackStyle && (
+          <div className="history-adjustment style-adjustment">
+            <h3>
+              {zh ? "你选择的讲解方式" : "Your feedback choice"} · {tr(g.feedbackStyle.skill)} ·{" "}
+              {styleName(g.feedbackStyle.style, zh)}
+            </h3>
+            {[m, ...(second ? [second] : [])].map((v) => (
+              <p key={v.teacher.id}>
+                <b>
+                  {firstName(v.teacher.name)} · {signed(v.stylePoints)} {zh ? "分" : "fit points"}
+                </b>{" "}
+                {v.styleMatch
+                  ? zh
+                    ? "该单项的讲解示例符合你的偏好。"
+                    : "This teacher’s example matches your preference."
+                  : zh
+                    ? "当前计划中没有符合此偏好的示例。"
+                    : "No matching example for this plan."}
+              </p>
+            ))}
+            <p className="fine">
+              {zh
+                ? "只对计划中的单项加分，最多 6 分。未提供示例不扣分。最终匹配度上限为 100 分。"
+                : "A matching sample for a planned skill can add up to six points. Missing examples have no penalty. The final score is capped at 100."}
+            </p>
+          </div>
+        )}
         {(m.experience || second?.experience) && (
           <div className="history-adjustment">
             <h3>{zh ? "过往学生反馈" : "Feedback from past students"}</h3>
@@ -601,7 +645,7 @@ export function Shortlist({
     return best.teacher.rate < top.teacher.rate ? best : undefined;
   }, [matches, mode, top]);
   return (
-    <section className="panel shortlist no-print" id="compare">
+    <section className="panel shortlist no-print">
       <div className="shortlist-title">
         <h2>
           <ChartNoAxesColumn size={24} />

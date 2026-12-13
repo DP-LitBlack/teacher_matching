@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { experiment, scenarios, type LabChoice } from "@/lib/experiment";
 import type { MatchReport } from "@/lib/match";
-import type { Goals, Teacher } from "@/lib/model";
+import { firstName, type Goals, type Teacher } from "@/lib/model";
 import { Portrait, useMarket } from "./shared";
 
 function ExperimentResult({ report: r, original }: { report: MatchReport; original?: boolean }) {
@@ -131,8 +131,9 @@ export function Lab({
   const choose = (choice: LabChoice) => {
     change(choice);
     requestAnimationFrame(() => {
-      const board = document.querySelector(".lab-board");
-      const outcome = document.querySelector(".lab-price");
+      const weeks = document.querySelector(".lab-week-check");
+      const board = document.querySelector(weeks ? ".lab-panel" : ".lab-board");
+      const outcome = weeks ?? document.querySelector(".lab-price");
       if (
         board &&
         outcome &&
@@ -143,7 +144,7 @@ export function Lab({
       }
     });
   };
-  const { after, original, result, intro, title, lesson, emphasis, teachers } = useMemo(
+  const { after, original, result, intro, title, lesson, emphasis, teachers, weeklyDays } = useMemo(
     () => experiment(zone, now, index, option, zh),
     [zone, now, index, option, zh],
   );
@@ -236,6 +237,25 @@ export function Lab({
                   <ArrowRight size={22} aria-hidden="true" />
                   <ExperimentResult report={result} />
                 </div>
+                {weeklyDays && (
+                  <div className="lab-week-check">
+                    <p>
+                      {zh
+                        ? `${firstName(old.teacher.name)} 的可上课天数 · 每周需要 ${after.pace} 天`
+                        : `${firstName(old.teacher.name)}’s days · ${after.pace} needed per week`}
+                    </p>
+                    <ol>
+                      {weeklyDays.map((count, i) => (
+                        <li className={count < after.pace ? "falls-short" : undefined} key={i}>
+                          <span>{zh ? "第 " + (i + 1) + " 周" : "Week " + (i + 1)}</span>
+                          <b>
+                            {count}/{after.pace}
+                          </b>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
                 <div className="lab-find">
                   <Lightbulb size={22} />
                   <div>

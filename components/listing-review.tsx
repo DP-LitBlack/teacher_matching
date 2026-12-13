@@ -7,6 +7,7 @@ import { demoGoals, skills, slotLabel, type Goals, type Skill, type Teacher } fr
 import { switchGap } from "@/lib/advice";
 import { availableSlots, weeklyStarts } from "@/lib/schedule";
 import { packageLabel } from "@/lib/match";
+import { sampleFor, styleName } from "@/lib/teaching-samples";
 import { teacherOffer } from "@/lib/offers";
 import { Select, useMarket } from "./shared";
 import { TimeZone } from "./quiz";
@@ -124,6 +125,25 @@ function SampleFit({ teacher }: { teacher: Teacher }) {
     () => teacherOffer(teacher, goals, now, {}, studentZone, undefined, zh),
     [goals, teacher, now, studentZone, zh],
   );
+  const preview = useMemo(() => {
+    const example = match?.coverage
+      .filter((v) => v.lessons > 0)
+      .map((v) => sampleFor(teacher, v.skill))
+      .find((v) => !!v);
+    if (!example || !match) return;
+    const { skill, style } = example;
+    const chosen = teacherOffer(
+      teacher,
+      { ...goals, feedbackStyle: { skill, style } },
+      now,
+      {},
+      studentZone,
+      undefined,
+      zh,
+    ).match;
+    if (!chosen?.styleMatch) return;
+    return { skill, style, score: chosen.score };
+  }, [teacher, match, goals, now, studentZone, zh]);
   return (
     <div className="sample-fit">
       <label className="field">
@@ -173,6 +193,25 @@ function SampleFit({ teacher }: { teacher: Teacher }) {
               )}
             </p>
             <p>{match.caveats[0] ?? match.reasons.slice(1, 3).join(" · ")}</p>
+            {preview && (
+              <p className="sample-style-preview">
+                <b>
+                  {zh ? "讲解示例的影响" : "Effect of your example"} · {match.score} → {preview.score}
+                </b>
+                <br />
+                {zh
+                  ? "如果这名学生偏好你的" +
+                    tr(preview.skill) +
+                    "「" +
+                    styleName(preview.style, true) +
+                    "」教法，匹配度会这样变化。"
+                  : "If this learner prefers your " +
+                    preview.skill +
+                    " approach · " +
+                    styleName(preview.style, false) +
+                    "."}
+              </p>
+            )}
             {suggestion && (
               <p>
                 {zh ? (

@@ -6,6 +6,7 @@ import {
   ChartColumn,
   CircleCheck,
   Clock3,
+  ClipboardList,
   Goal,
   GraduationCap,
   Pencil,
@@ -15,12 +16,14 @@ import {
   Wallet,
 } from "lucide-react";
 import { PlanNavigation } from "./plan-navigation";
+import { PlanComparison } from "./feedback-choice";
 import { Decide } from "./decision";
 import { decisionOptions } from "@/lib/decision";
 import { recoveries, switchGap } from "@/lib/advice";
 import { bandLabel, examLabel, type Goals } from "@/lib/model";
 import { baseline } from "@/lib/needs";
-import { findMatches } from "@/lib/match";
+import { findMatches, type MatchReport } from "@/lib/match";
+import { courseDates } from "@/lib/course-calendar";
 import { Empty, Spot, StartLink, useMarket } from "./shared";
 import { Quiz } from "./quiz";
 import { Refine, type RefineTab } from "./refine";
@@ -32,12 +35,20 @@ import { CourseOptions } from "./course-options";
 import { Roadmap, jumpToTask } from "./roadmap";
 import { practiceProgress, describeChange, scoreChanges } from "@/lib/progress";
 
+function planChange(before: Goals, after: Goals, previous: MatchReport, next: MatchReport) {
+  const note = (zh: boolean) =>
+    [...scoreChanges(before, after, zh), describeChange(previous, next, zh)].join(" · ");
+  return { before, after, note: note(false), noteZh: note(true) };
+}
+type PlanChange = ReturnType<typeof planChange>;
+
 export function StudyPlan({
   goals: g,
   edit,
   change,
   clear,
   activeLesson = false,
+  initialChange = null,
   children,
 }: {
   goals: Goals | null;
@@ -45,6 +56,7 @@ export function StudyPlan({
   change: (goals: Goals) => void;
   clear?: () => void;
   activeLesson?: boolean;
+  initialChange?: PlanChange | null;
   children?: ReactNode;
 }) {
   const { courseLabel, localeExam, tr, zh } = useLanguage();
@@ -56,9 +68,7 @@ export function StudyPlan({
   const [checking, setChecking] = useState(false);
   const [deciding, setDeciding] = useState(false);
   const [plans, setPlans] = useState(false);
-  const [undo, setUndo] = useState<{ before: Goals; after: Goals; note: string; noteZh: string } | null>(
-    null,
-  );
+  const [undo, setUndo] = useState<PlanChange | null>(initialChange);
   const mine = account?.application?.id;
   const catalog = useMemo(
     () => ({ teachers: teachers.filter((t) => t.id !== mine), busy }),
@@ -69,6 +79,13 @@ export function StudyPlan({
     [g, catalog, now, busy, zh],
   );
   const top = report?.matches[0];
+  const itinerary = useMemo(
+    () =>
+      g && g.current !== null && top?.canCourse
+        ? courseDates(top, g, now, top.routine.preferred, busy[top.teacher.id])
+        : [],
+    [top, g, now, busy],
+  );
   const progress = useMemo(
     () => (g && report ? practiceProgress(g, report.plan, completed) : null),
     [g, report, completed],
@@ -98,9 +115,7 @@ export function StudyPlan({
   const update = (after: Goals) => {
     if (!g || !report) return;
     const next = findMatches(catalog.teachers, after, now, busy);
-    const note = [...scoreChanges(g, after), describeChange(report, next)].join(" · ");
-    const noteZh = [...scoreChanges(g, after, true), describeChange(report, next, true)].join(" · ");
-    setUndo({ before: g, after, note, noteZh });
+    setUndo(planChange(g, after, report, next));
     apply(after);
     window.scrollTo(0, 0);
   };
@@ -292,6 +307,7 @@ export function StudyPlan({
                 <TopMatch
                   goals={g}
                   match={top}
+                  itinerary={itinerary}
                   activeLesson={activeLesson}
                   report={report}
                   explain={() => explain()}
@@ -428,15 +444,19 @@ export function StudyPlan({
                 </div>
               </section>
             )}
-            {top && (
-              <Shortlist
-                report={report}
-                goals={g}
-                change={(emphasis) => apply({ ...g, emphasis })}
-                compare={explain}
-              />
-            )}
+            <div id="compare">
+              <PlanComparison context={{ goals: g, report }} change={update} />
+              {top && (
+                <Shortlist
+                  report={report}
+                  goals={g}
+                  change={(emphasis) => apply({ ...g, emphasis })}
+                  compare={explain}
+                />
+              )}
+            </div>
             <Roadmap
+              itinerary={itinerary}
               activeLesson={activeLesson}
               key={progress.items.map((v) => v.id).join() + g.pace}
               report={report}
@@ -576,8 +596,13 @@ export function Demo({
   const { localeBand, localeExam, localeFocus, tr, zh } = useLanguage();
 
   const [stage, setStage] = useState<"start" | "quiz" | "plan">(startWithPlan ? "plan" : "start");
+  const [initialChange, setInitialChange] = useState<PlanChange | null>(null);
   const [from, setFrom] = useState<"start" | "plan">("start");
-  const { teachers } = useMarket();
+  const { teachers, now, busy } = useMarket();
+  const initialReport = useMemo(
+    () => (stage === "start" && now ? findMatches(teachers, goals, now, busy, zh) : null),
+    [stage, teachers, goals, now, busy, zh],
+  );
   const simulatedFeedback = teachers.some((t) => t.history?.length);
   const advance = (next: typeof stage) => {
     if (next === "quiz" && stage !== "quiz") setFrom(stage);
@@ -644,6 +669,7 @@ export function Demo({
       ) : stage === "plan" ? (
         <StudyPlan
           goals={goals}
+          initialChange={initialChange}
           activeLesson={activeLesson}
           edit={() => advance("quiz")}
           change={onChange}
@@ -659,14 +685,14 @@ export function Demo({
                 <h1>{zh ? "认识 Maya" : "Meet Maya"}</h1>
                 <p>
                   {zh ? (
-                    `Maya 的${localeExam(goals)}目标总分为 ${bandLabel(goals.target)}${goals.minimum ? "，单项不低于 " + bandLabel(goals.minimum) : ""}。看看她最薄弱的单项如何影响推荐。`
+                    `Maya 的${localeExam(goals)}目标总分为 ${bandLabel(goals.target)}${goals.minimum ? "，单项不低于 " + bandLabel(goals.minimum) : ""}。先选一份喜欢的讲解，看看首选老师和总价如何变化。`
                   ) : (
                     <>
                       She needs {bandLabel(goals.target)} in {examLabel(goals)}
                       {goals.minimum
                         ? " with at least " + bandLabel(goals.minimum) + " in each section"
                         : ""}
-                      . See how her weakest skill changes the recommendation.
+                      . Pick the more helpful reply and see what changes in her matches and price.
                     </>
                   )}
                 </p>
@@ -707,9 +733,23 @@ export function Demo({
                 </div>
               ))}
             </div>
+
             <div className="demo-options">
+              {initialReport && (
+                <PlanComparison
+                  intro
+                  context={{ goals, report: initialReport }}
+                  change={(next) => {
+                    setInitialChange(
+                      planChange(goals, next, initialReport, findMatches(teachers, next, now, busy, zh)),
+                    );
+                    onChange(next);
+                    advance("plan");
+                  }}
+                />
+              )}
               <button
-                className="button primary"
+                className="button secondary"
                 onClick={() => {
                   onChange(goals);
                   advance("plan");
@@ -718,14 +758,17 @@ export function Demo({
                 <Sparkles size={19} />
                 {zh ? "查看 Maya 的匹配结果" : "See Maya’s matches"}
               </button>
-              <button className="button secondary" onClick={() => advance("quiz")}>
+            </div>
+            <div className="demo-reply-invite">
+              <button className="text-link" onClick={() => advance("quiz")}>
+                <ClipboardList size={17} />
                 {zh ? "体验匹配问卷" : "Walk through the quiz"}
               </button>
+              <a href="#lab" className="text-link demo-lab">
+                <ChartColumn size={17} />
+                {zh ? "进入匹配实验室" : "Explore the match lab"}
+              </a>
             </div>
-            <a href="#lab" className="text-link demo-lab">
-              <ChartColumn size={17} />
-              {zh ? "进入匹配实验室" : "Explore the match lab"}
-            </a>
             <p className="fine">
               <CircleCheck size={16} />
               {zh

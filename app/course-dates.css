@@ -1,0 +1,317 @@
+.course-dates {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--body);
+  min-width: 0;
+  background: white;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  container-type: inline-size;
+}
+.course-dates summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+  padding: 12px;
+  color: var(--deep);
+  font-weight: 720;
+  min-height: 46px;
+  border-radius: 11px;
+}
+.course-dates summary::-webkit-details-marker {
+  display: none;
+}
+.course-dates summary:hover {
+  background: #eef4ff;
+}
+.course-dates summary svg {
+  flex: none;
+  color: var(--deep);
+}
+.course-dates summary svg:last-child {
+  transition: transform 0.15s ease;
+  margin-left: -4px;
+}
+.course-dates[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.course-dates .dates-toggle {
+  margin-left: auto;
+  font-size: 0.83rem;
+  text-align: right;
+  font-weight: 650;
+  color: var(--muted);
+}
+.course-dates[open] {
+  border-color: #bfd1ff;
+}
+.course-dates .dates-body {
+  background: white;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 12px 12px;
+}
+.dates-tools,
+.dates-tools b,
+.dates-zones,
+.dates-overview,
+.date-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dates-tools {
+  justify-content: space-between;
+  font-size: 0.87rem;
+  color: var(--ink);
+}
+.dates-tools b {
+  overflow-wrap: anywhere;
+}
+.dates-zones {
+  gap: 2px;
+  padding: 3px;
+  background: #edf3fc;
+  border-radius: 10px;
+  max-width: 100%;
+}
+.dates-zones button {
+  padding: 6px 9px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--body);
+  min-height: 34px;
+}
+.dates-zones [aria-pressed="true"] {
+  background: white;
+  color: var(--deep);
+  box-shadow: 0 1px 3px #183a7726;
+}
+.course-dates .dates-note,
+.course-dates .dates-alert {
+  font-size: 0.85rem;
+  color: var(--body);
+  line-height: 1.45;
+  margin: 9px 0 12px;
+}
+.dates-overview {
+  font-size: 0.84rem;
+  color: var(--deep);
+  background: var(--wash);
+  padding: 9px 11px;
+  border-radius: 8px;
+  justify-content: space-between;
+  gap: 3px 8px;
+}
+.course-dates .date-weeks {
+  list-style: none;
+  padding: 0;
+  margin: 2px 0 0;
+}
+.date-weeks li {
+  padding: 12px 0;
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr);
+  gap: 6px;
+  align-items: baseline;
+}
+.date-weeks li + li {
+  border-top: 1px solid var(--line);
+}
+.date-weeks li:last-child {
+  padding-bottom: 2px;
+}
+.date-week {
+  font-weight: 700;
+  color: var(--deep);
+  font-size: 0.83rem;
+}
+.date-row {
+  font-size: 0.87rem;
+  gap: 4px 7px;
+  font-variant-numeric: tabular-nums;
+}
+.date-row + .date-row {
+  margin-top: 8px;
+}
+.date-row time {
+  margin-right: auto;
+  color: var(--ink);
+}
+.date-row time b {
+  margin-right: 5px;
+}
+.date-row .date-skill,
+.date-row .date-shift {
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: #eff4fc;
+  color: #324c7a;
+  font-size: 0.77rem;
+  font-weight: 650;
+}
+.date-row .date-alternative {
+  flex: 1 0 100%;
+  color: var(--body);
+  font-size: 0.83rem;
+  line-height: 1.5;
+  background: var(--wash);
+  border-left: 3px solid #85a7f9;
+  border-radius: 5px;
+  padding: 7px 10px;
+}
+.date-alternative b {
+  display: block;
+  color: var(--deep);
+}
+.date-row .date-shift,
+.course-dates .dates-alert {
+  background: #fff5db;
+  color: #7d4e08;
+}
+.course-dates.review-dates .dates-toggle,
+.course-dates.review-dates summary svg:first-child {
+  color: #854e00;
+}
+.dates-alert {
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+@container (max-width:375px) {
+  .course-dates .dates-body {
+    padding: 10px;
+  }
+  .date-weeks li {
+    display: flex;
+    flex-direction: column;
+  }
+  .date-weeks li > div {
+    width: 100%;
+  }
+  .course-dates .dates-toggle {
+    font-size: 0.8rem;
+  }
+}
+@container (max-width:300px) {
+  .course-dates summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1px 6px;
+  }
+  .course-dates summary > svg:first-child {
+    display: none;
+  }
+  .course-dates summary > svg:last-child {
+    grid-area: 1/2/3;
+  }
+  .course-dates summary .dates-toggle {
+    margin-left: 0;
+    text-align: left;
+  }
+  .dates-zones button {
+    padding: 6px 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .course-dates summary svg:last-child {
+    transition: none;
+  }
+}
+
+/* The short entry point fits on a phone without putting the full calendar
+   between the learner and their booking action. */
+button.plan-dates-link {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  text-align: left;
+  width: 100%;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+.plan-dates-link:hover {
+  background: #eaf1ff;
+}
+.plan-dates-link > svg {
+  grid-row: 1/3;
+}
+.plan-dates-link .open-all-dates {
+  display: flex;
+  align-items: center;
+  font-size: 0.84rem;
+  color: var(--deep);
+  font-weight: 680;
+  gap: 2px;
+}
+.plan-dates-link strong {
+  grid-column: 2/-1;
+}
+.dates-dialog {
+  padding: 18px 24px 8px;
+  text-align: left;
+}
+.dates-dialog .dates-person {
+  font-size: 0.97rem;
+  color: var(--body);
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+.dates-dialog .dates-person b {
+  color: var(--ink);
+}
+.dates-window {
+  margin: 0;
+  border: 0;
+}
+.dates-window .dates-body {
+  padding: 0;
+  border: 0;
+}
+.dates-footer .price {
+  display: flex;
+  flex-direction: column;
+}
+.dates-footer small {
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+.dates-footer .button {
+  min-height: 44px;
+}
+@media (max-width: 540px) {
+  .dates-dialog {
+    padding: 15px 17px;
+  }
+  .dates-footer .button {
+    font-size: 0.87rem;
+    padding-inline: 14px;
+  }
+  button.plan-dates-link {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 6px;
+    padding-inline: 10px;
+  }
+  .plan-dates-link > svg {
+    display: none;
+  }
+  .plan-dates-link strong {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 358px) {
+  .plan-dates-link .open-all-dates {
+    font-size: 0.8rem;
+  }
+  .plan-dates-link strong {
+    font-size: 0.9rem;
+  }
+  .dates-footer .button {
+    padding-inline: 10px;
+  }
+}

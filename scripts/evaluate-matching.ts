@@ -9,11 +9,21 @@ import { chinese, spokenKeys } from "../lib/i18n/labels";
 import { examples } from "../lib/examples";
 import { experiment } from "../lib/experiment";
 import { emphases, methods, topicsFor, type Signal } from "../lib/learning";
-import { findMatches, matchVersion, skillsToTeach } from "../lib/match";
+import { comparisonAuthors, sampleFor, teachingPair } from "../lib/teaching-samples";
+import {
+  comparisonRounds,
+  previewStyle,
+  findMatches,
+  matchVersion,
+  skillsToTeach,
+  styleBonus,
+  type RankedTeacher,
+} from "../lib/match";
 import { demoGoals, skills, type Goals } from "../lib/model";
 import { minimumAt, nextItem, overallBand, total } from "../lib/needs";
 import { beforeDeadline, withinPreferences } from "../lib/routine";
-import { availableSlots, day, lessonTime, wallClock } from "../lib/schedule";
+import { courseDates, reviewDates } from "../lib/course-calendar";
+import { availableSlots, day, lessonTime, inTeachingHours, wallClock } from "../lib/schedule";
 import { goalSchema } from "../lib/validation";
 
 const seed = 421303;
@@ -58,6 +68,27 @@ const focused = {
   whenNoCourse: 0,
   counts: {} as Record<string, number>,
 };
+// Vary only who submits an example. Every teacher still has their original
+// timetable, price, and listing. Bound exhaustive enumeration to eight authors
+// even if the demo directory grows later.
+const pilotRoster = examples.slice(0, 8);
+const submissions = pilotRoster
+  .reduce<
+    Set<string>[]
+  >((sets, teacher) => [...sets, ...sets.map((ids) => new Set([...ids, teacher.id]))], [new Set<string>()])
+  .map((ids) => ({ ids, covered: 0 }));
+const feedbackChoices = {
+  offeredProfiles: 0,
+  changedProfiles: 0,
+  rounds: 0,
+  checks: 0,
+  newLeader: 0,
+  lowerPrice: 0,
+  higherPrice: 0,
+  samePrice: 0,
+  originalLeader: 0,
+  bySkill: { Writing: 0, Speaking: 0, Reading: 0, Listening: 0 },
+};
 const decisions = {
   closePairs: 0,
   offered: 0,
@@ -67,6 +98,11 @@ const decisions = {
 };
 const coverage: Record<string, number> = {};
 const findings = {
+  schedules: 0,
+  replacementChecks: 0,
+  replacementsFound: 0,
+  scheduledLessons: 0,
+  laterConflicts: 0,
   sectionRoutes: 0,
   minimumChecks: 0,
   adaptiveChecks: 0,
@@ -253,6 +289,82 @@ for (let i = 0; i < count; i++) {
         decisions.checkedAnswers++;
       }
     }
+    // Replay both possible choices on every eligible first pair, without
+    // changing the seeded learner stream, availability or the baseline plan.
+    const rounds = comparisonRounds(report);
+    if (rounds.length) {
+      feedbackChoices.offeredProfiles++;
+      for (const cohort of submissions) {
+        if (cohort.ids.size < 2) continue;
+        // Withdrawing a sample cannot create a new pair. Recheck both the
+        // language and approach of each remaining pair in the original tier.
+        if (
+          rounds.some(
+            ({ skill, teachers }) =>
+              comparisonAuthors(
+                teachers.filter((t) => cohort.ids.has(t.id)),
+                skill,
+              ).length > 1,
+          )
+        )
+          cohort.covered++;
+      }
+    }
+    let changed = false;
+    for (const { skill, teachers } of rounds) {
+      feedbackChoices.rounds++;
+      feedbackChoices.bySkill[skill]++;
+      const pair = teachingPair(teachers, skill)!;
+      assert.ok(p.distribution[skill] > 0);
+      assert.notEqual(pair[0].teacher.id, pair[1].teacher.id);
+      assert.notEqual(pair[0].example.style, pair[1].example.style);
+      for (const { teacher, example } of pair) {
+        const preferred = goalSchema.parse({ ...g, feedbackStyle: { skill, style: example.style } });
+        const rerun = findMatches(examples, preferred, now, busy);
+        const projected = previewStyle(report, preferred.feedbackStyle);
+        const scoreKey = (
+          v: Pick<
+            RankedTeacher,
+            "teacher" | "score" | "precise" | "stylePoints" | "canCourse" | "courseTotal"
+          >,
+        ) => [v.teacher.id, v.score, v.precise, v.stylePoints, v.canCourse, v.courseTotal];
+        assert.deepEqual(projected.matches.map(scoreKey), rerun.matches.map(scoreKey));
+        assert.deepEqual(previewStyle(rerun).matches.map(scoreKey), list.map(scoreKey));
+        const zh = findMatches(examples, preferred, now, busy, true);
+        assert.deepEqual(invariant(zh), invariant(rerun));
+        assert.deepEqual(rerun.excluded, report.excluded);
+        assert.deepEqual(rerun.plan.distribution, p.distribution);
+        assert.equal(rerun.plan.weeks, p.weeks);
+        assert.equal(rerun.plan.lessons, p.lessons);
+        assert.equal(rerun.matches.length, list.length);
+        const leader = rerun.matches[0];
+        assert.ok(rerun.matches.some((m) => m.teacher.id === teacher.id && m.styleMatch));
+        assert.equal(leader.canCourse, best.canCourse);
+        for (const m of rerun.matches) {
+          const prior = list.find((v) => v.teacher.id === m.teacher.id)!;
+          const applies = sampleFor(m.teacher, skill)?.style === example.style;
+          assert.equal(!!m.styleMatch, applies);
+          assert.equal(m.stylePoints, applies ? Math.min(styleBonus, 100 - prior.score) : 0);
+          assert.equal(total(m.factors.map((f) => f.earned)) + m.adjustment + m.stylePoints, m.score);
+          assert.equal(m.score, prior.score + m.stylePoints);
+          assert.equal(m.canCourse, prior.canCourse);
+          assert.equal(m.courseTotal, prior.courseTotal);
+          assert.deepEqual(m.slots, prior.slots);
+          assert.deepEqual(m.courseSlots, prior.courseSlots);
+        }
+        feedbackChoices.checks++;
+        if (leader.teacher.id === best.teacher.id) feedbackChoices.originalLeader++;
+        else {
+          assert.ok(leader.styleMatch);
+          changed = true;
+          feedbackChoices.newLeader++;
+          if (leader.teacher.rate < best.teacher.rate) feedbackChoices.lowerPrice++;
+          else if (leader.teacher.rate > best.teacher.rate) feedbackChoices.higherPrice++;
+          else feedbackChoices.samePrice++;
+        }
+      }
+    }
+    if (changed) feedbackChoices.changedProfiles++;
     const lessonFocus = p.needs[0].skill;
     const workshops = findMatches(examples, { ...g, lessonFocus }, now, busy);
     const immediate = workshops.matches[0];
@@ -309,15 +421,56 @@ for (let i = 0; i < count; i++) {
         assert.ok(!(busy[t.id] ?? []).some((s) => Math.abs(s - time) < lessonTime));
         findings.localStarts++;
       }
+      if (!m.canCourse && m.routine.canKeepPace && !m.uncovered.length) findings.laterConflicts++;
       if (m.canCourse) {
         assert.ok(m.courseSlots.includes(m.routine.preferred));
+        const itinerary = courseDates(m, g, now, m.routine.preferred, busy[t.id]);
+        assert.equal(itinerary.length, p.lessons);
+        assert.equal(itinerary[0], m.routine.preferred);
+        const dates = itinerary.map((slot) => Math.floor(wallClock(slot, g.zone) / day));
+        assert.equal(new Set(dates).size, p.lessons);
+        for (let i = 0; i < itinerary.length; i++) {
+          const slot = itinerary[i];
+          assert.ok(
+            beforeDeadline(slot, now, g) && withinPreferences(slot, g) && inTeachingHours(t, slot),
+          );
+          assert.ok(!i || slot >= itinerary[i - 1] + lessonTime);
+          assert.ok(!(busy[t.id] ?? []).some((s) => Math.abs(s - slot) < lessonTime));
+          assert.equal(Math.floor((dates[i] - dates[0]) / 7), Math.floor(i / g.pace));
+        }
+        findings.schedules++;
+        findings.scheduledLessons += itinerary.length;
+
+        // Simulate a newly occupied later time. A proposed swap must still
+        // fit the original study week without displacing any unaffected lesson.
+        const lost = Math.floor(itinerary.length / 2);
+        const blocked = [...(busy[t.id] ?? []), itinerary[lost]];
+        const correction = reviewDates(t, g, itinerary, now, now, blocked);
+        assert.equal(correction.size, 1);
+        assert.ok(correction.has(itinerary[lost]));
+        findings.replacementChecks++;
+        const alternative = correction.get(itinerary[lost]);
+        if (alternative) {
+          assert.ok(alternative >= itinerary[lost - 1] + lessonTime);
+          assert.ok(!itinerary[lost + 1] || alternative + lessonTime <= itinerary[lost + 1]);
+          assert.ok(!blocked.some((s) => Math.abs(s - alternative) < lessonTime));
+          assert.ok(
+            inTeachingHours(t, alternative) &&
+              beforeDeadline(alternative, now, g) &&
+              withinPreferences(alternative, g),
+          );
+          const local = Math.floor(wallClock(alternative, g.zone) / day);
+          assert.ok(!dates.some((d, i) => i !== lost && d === local));
+          assert.equal(Math.floor((local - dates[0]) / 7), Math.floor(lost / g.pace));
+          findings.replacementsFound++;
+        }
         assert.ok(skillsToTeach(p).every((s) => t.skills.includes(s)));
         for (const week of [m.routine.firstWeek, m.routine.secondWeek]) {
           assert.equal(new Set(week.map((s) => Math.floor(wallClock(s, g.zone) / day))).size, g.pace);
         }
       }
       assert.equal(total(m.factors.map((f) => f.weight)), 100);
-      assert.equal(total(m.factors.map((f) => f.earned)) + m.adjustment, m.score);
+      assert.equal(total(m.factors.map((f) => f.earned)) + m.adjustment + m.stylePoints, m.score);
       assert.ok(m.score >= 0 && m.score <= 100);
       findings.fitBreakdowns++;
       if (index > 0)
@@ -431,6 +584,30 @@ for (const zone of [...zones, "Asia/Shanghai", "Asia/Hong_Kong"]) {
     }
   }
 }
+assert.ok(feedbackChoices.changedProfiles > 0);
+assert.ok(Object.values(feedbackChoices.bySkill).every((n) => n > 0));
+assert.equal(feedbackChoices.checks, feedbackChoices.rounds * 2);
+assert.equal(feedbackChoices.originalLeader + feedbackChoices.newLeader, feedbackChoices.checks);
+const submissionCoverage = Array.from({ length: pilotRoster.length + 1 }, (_, authors) => {
+  const counts = submissions.filter((s) => s.ids.size === authors).map((s) => s.covered);
+  return {
+    authors,
+    combinations: counts.length,
+    minimum: Math.min(...counts),
+    mean: Number((total(counts) / counts.length).toFixed(1)),
+    maximum: Math.max(...counts),
+  };
+});
+assert.equal(submissions.length, 2 ** pilotRoster.length);
+assert.equal(submissionCoverage[1].maximum, 0);
+if (pilotRoster.length === examples.length)
+  assert.equal(submissionCoverage[pilotRoster.length].minimum, feedbackChoices.offeredProfiles);
+for (const a of submissions) {
+  for (const b of submissions) {
+    if (a.ids.size < b.ids.size && [...a.ids].every((id) => b.ids.has(id)))
+      assert.ok(a.covered <= b.covered);
+  }
+}
 const demo = ([0, 1, 2, 3] as const).map((i) => {
   const x = experiment(demoGoals.zone, dates[0], 0, i);
   const top = x.result.matches[0];
@@ -460,6 +637,8 @@ const report = {
   matches,
   coverage,
   focused,
+  feedbackChoices,
+  submissionCoverage,
   decisions,
   pair,
   findings,
@@ -486,6 +665,12 @@ for (const zh of [false, true]) {
     switchLabel: zh ? "English" : "中文版",
     bilingual: fmt(findings.bilingualProfiles),
     languageRequests: fmt(findings.languageRequests),
+    courseCalendars: fmt(findings.schedules),
+    replacementChecks: fmt(findings.replacementChecks),
+    replacementsFound: fmt(findings.replacementsFound),
+    noReplacements: fmt(findings.replacementChecks - findings.replacementsFound),
+    proposedLessons: fmt(findings.scheduledLessons),
+    laterConflicts: fmt(findings.laterConflicts),
     scheduleCases: fmt(findings.modifiedSchedules),
     scheduleSlots: fmt(findings.modifiedScheduleSlots),
     icon,
@@ -553,6 +738,17 @@ for (const zh of [false, true]) {
     close: fmt(decisions.closePairs),
     asked: fmt(decisions.offered),
     reruns: fmt(decisions.checkedAnswers),
+    pilotRoster: fmt(pilotRoster.length),
+    fourSets: fmt(submissionCoverage[4].combinations),
+    fourMin: fmt(submissionCoverage[4].minimum),
+    fourMax: fmt(submissionCoverage[4].maximum),
+    styleProfiles: fmt(feedbackChoices.offeredProfiles),
+    changedProfiles: fmt(feedbackChoices.changedProfiles),
+    styleRounds: fmt(feedbackChoices.rounds),
+    styleChecks: fmt(feedbackChoices.checks),
+    newLeader: fmt(feedbackChoices.newLeader),
+    lowerPrice: fmt(feedbackChoices.lowerPrice),
+    higherPrice: fmt(feedbackChoices.higherPrice),
     score: illustration.score,
     explanation: zh
       ? illustration.teacher.name +

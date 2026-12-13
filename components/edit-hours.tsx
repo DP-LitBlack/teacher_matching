@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, CircleAlert } from "lucide-react";
 import type { Teacher } from "@/lib/model";
-import { agendaGroup } from "@/lib/agenda";
+import { agendaGroup, currentBooking } from "@/lib/agenda";
 import { scheduleSchema } from "@/lib/validation";
 import { availableSlots, inTeachingHours, scheduleOf, type TeachingSchedule } from "@/lib/schedule";
 import { Dialog, useMarket } from "./shared";
@@ -17,12 +17,14 @@ export function EditHours({
   close,
   hasDraft,
   exampleStart,
+  exampleDates,
 }: {
   teacher: Teacher;
   save: UpdateSchedule;
   close: () => void;
   hasDraft: boolean;
   exampleStart?: number;
+  exampleDates?: number[];
 }) {
   const { zh, localeSlot, problemText } = useLanguage();
   const { account, now, busy, demo } = useMarket();
@@ -38,7 +40,20 @@ export function EditHours({
       ? [exampleStart]
       : []
     : (account?.teaching ?? []).filter((r) => agendaGroup(r, now) !== "history").map((r) => r.starts);
-  const affected = starts.filter((t) => !inTeachingHours(schedule, t) && inTeachingHours(initial, t));
+  // A later lesson can still be upcoming after lesson one moves into history.
+  // A proposal is a discussion point, never an occupied slot.
+  const suggestions = (
+    demo
+      ? (exampleDates?.slice(1) ?? [])
+      : (account?.teaching ?? [])
+          .filter((r) =>
+            ["requested", "accepted", "paid", "checkout"].includes(currentBooking(r, now).status),
+          )
+          .flatMap((r) => r.proposedStarts?.slice(1) ?? [])
+  ).filter((t) => t > now);
+  const removed = (t: number) => !inTeachingHours(schedule, t) && inTeachingHours(initial, t);
+  const affected = starts.filter(removed);
+  const affectedSuggestions = suggestions.filter(removed).sort((a, b) => a - b);
   const available = availableSlots(schedule, now, demo ? starts : busy[teacher.id]).length;
   const cancel = () => {
     if (!pending) {
@@ -79,6 +94,8 @@ export function EditHours({
         )}
         <Availability
           profile={schedule}
+          appointments={starts}
+          suggestions={suggestions}
           update={(patch) => {
             setSchedule((v) => ({ ...v, ...patch }));
             ask(false);
@@ -101,16 +118,31 @@ export function EditHours({
           </div>
         ) : (
           <>
-            {!!affected.length && (
-              <p className="changed-hours" role="status">
+            {(!!affected.length || !!affectedSuggestions.length) && (
+              <div className="changed-hours" role="status">
                 <CircleAlert size={16} />
-                <span>
-                  {zh ? "仍需处理的原有预约" : "Existing commitments outside your new hours"} ·{" "}
-                  {localeSlot(affected[0], schedule.zone)}
-                  {affected.length > 1 &&
-                    (zh ? " 等 " + affected.length + " 次" : " + " + (affected.length - 1))}
-                </span>
-              </p>
+                <div>
+                  {!!affected.length && (
+                    <p>
+                      {zh ? "仍需处理的原有预约" : "Existing commitments outside your new hours"} ·{" "}
+                      {localeSlot(affected[0], schedule.zone)}
+                      {affected.length > 1 &&
+                        (zh ? " 等 " + affected.length + " 次" : " + " + (affected.length - 1))}
+                    </p>
+                  )}
+                  {!!affectedSuggestions.length && (
+                    <p>
+                      {zh
+                        ? "需与学生协调的建议时间 · " + affectedSuggestions.length + " 节"
+                        : affectedSuggestions.length +
+                          (affectedSuggestions.length === 1
+                            ? " proposed lesson to revisit"
+                            : " proposed lessons to revisit")}
+                      {!affected.length && <> · {localeSlot(affectedSuggestions[0], schedule.zone)}</>}
+                    </p>
+                  )}
+                </div>
+              </div>
             )}
             {(error || !parsed.success) && (
               <p className="error" role="alert">

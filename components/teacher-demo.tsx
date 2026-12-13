@@ -3,7 +3,6 @@ import { useLanguage } from "./language";
 
 import { useCallback, useState } from "react";
 import { BadgeCheck, RotateCcw, Sparkles } from "lucide-react";
-import type { TeachingSchedule } from "@/lib/schedule";
 import { findMatches } from "@/lib/match";
 import {
   singleLessonTitle,
@@ -18,6 +17,8 @@ import { ApplicationForm, ResumeApplication } from "./teaching";
 import type { PracticeDraft, TeacherDraft } from "@/lib/teacher-draft";
 import { ReservationCard } from "./reservations";
 import { useMarket } from "./shared";
+import { appointmentGoals } from "@/lib/lesson-prep";
+import { courseDates } from "@/lib/course-calendar";
 import { TeacherWorkspace } from "./teacher-workspace";
 
 function sampleLesson(goals: Goals, teachers: Teacher[], now: number): DemoLesson | null {
@@ -28,14 +29,16 @@ function sampleLesson(goals: Goals, teachers: Teacher[], now: number): DemoLesso
     routine: { preferred: slot },
   } = matches[0];
   const { title, lessons } = plan;
+  const request = appointmentGoals(goals, teacher.skills, plan);
   return {
     teacher,
-    goals,
+    goals: request,
     starts: slot,
+    proposedStarts: matches[0].canCourse ? courseDates(matches[0], goals, now, slot) : undefined,
     status: "requested",
     created: now,
     displayZone: goals.zone,
-    course: matches[0].canCourse ? title : singleLessonTitle(goals),
+    course: matches[0].canCourse ? title : singleLessonTitle(request),
     lessons: matches[0].canCourse ? lessons : 1,
   };
 }
@@ -60,6 +63,7 @@ export function DemoRequest({
     teacherName: teacher.name,
     studentName: "Maya",
     studentNote: booking.studentNote,
+    proposedStarts: booking.proposedStarts,
     displayZone,
     teacherNote: booking.teacherNote,
     contact: null,
@@ -122,9 +126,9 @@ export function TeacherDemo({
   update,
   draft,
   onDraft,
-  changeHours,
+  updateTeacher,
 }: {
-  changeHours: (id: string, schedule: TeachingSchedule) => void;
+  updateTeacher: (id: string, changes: Partial<Profile>) => void;
   booking: DemoLesson | null;
   update: UpdateDemo;
   draft: PracticeDraft | null;
@@ -175,6 +179,8 @@ export function TeacherDemo({
               onExit={() => openForm(false)}
               onPracticeSubmit={(next) => {
                 setSubmitted(next);
+                updateTeacher(teacherId, next);
+                if (!booking && example) update(example);
                 openForm(false);
               }}
             />
@@ -185,11 +191,14 @@ export function TeacherDemo({
                 exampleStart={
                   status === "requested" || status === "accepted" ? example?.starts : undefined
                 }
+                exampleDates={
+                  status === "requested" || status === "accepted" ? example?.proposedStarts : undefined
+                }
                 saveHours={async (schedule) => {
                   if (activeDraft)
                     persist({ ...activeDraft, profile: { ...activeDraft.profile, ...schedule } });
                   if (submitted) setSubmitted({ ...submitted, ...schedule });
-                  changeHours(teacherId, schedule);
+                  updateTeacher(teacherId, schedule);
                   if (!booking && example) update(example);
                 }}
                 notice={
@@ -212,11 +221,11 @@ export function TeacherDemo({
                     <p>
                       {submitted
                         ? zh
-                          ? "模拟资料仅供预览，未提交审核。"
-                          : "Your example was not submitted for review."
+                          ? "学生端演示已更新。退出演示后，所有改动会重置。"
+                          : "The student demo now shows your changes. Exiting the demo resets them."
                         : zh
-                          ? "试试调整专长、课价或每周授课时间。"
-                          : "Try changing your specialties, rate or weekly hours."}
+                          ? "试试修改讲解示例、专长、课价或每周授课时间。"
+                          : "Try editing your sample replies, specialties, rate or weekly hours."}
                     </p>
                     <button className="button secondary compact" onClick={() => openForm(true)}>
                       <BadgeCheck size={18} />

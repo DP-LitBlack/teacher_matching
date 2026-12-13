@@ -438,7 +438,7 @@ test("only sufficiently supported same-skill feedback changes close rankings, wi
   const result = findMatches(list, demoGoals, now);
   assert.equal(result.matches[0].teacher.id, "daniel");
   for (const m of result.matches) {
-    assert.equal(total(m.factors.map((f) => f.earned)) + m.adjustment, m.score);
+    assert.equal(total(m.factors.map((f) => f.earned)) + m.adjustment + m.stylePoints, m.score);
   }
   assert.equal(findMatches(list, switchGap(demoGoals, "Speaking"), now).matches[0].adjustment, 0);
   assert.equal(

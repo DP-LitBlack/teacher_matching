@@ -2,7 +2,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
-import { availableSlots } from "../lib/schedule";
+import { availableSlots, scheduleOf, wallClock, dateKey } from "../lib/schedule";
 import { examples } from "../lib/examples";
 import { exampleGoals, demoGoals } from "../lib/model";
 
@@ -173,7 +173,7 @@ for (const width of [320, 390, 768, 1366]) {
     await expect(page.getByText("Demo quiz", { exact: false })).toBeVisible();
     await pageButton(page, "Back to demo").click();
     await pageButton(page, "Exit demo").click();
-    await expect(page.getByRole("heading", { name: /Find your perfect/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /See how they teach/ })).toBeVisible();
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("bw.plan")!).target)).toBe(8);
     expect(writes).toEqual([]);
     expect(errors).toEqual([]);
@@ -1312,6 +1312,70 @@ test.describe.serial("Teacher marketplace", () => {
     await expect(page.locator("dialog .timezone select")).toHaveValue("Asia/Shanghai");
   });
 
+  test("a changed later date reopens the updated timetable and keeps the learner's note for review", async ({
+    page,
+    request,
+  }) => {
+    const headers = session("teacher");
+    const app = (await (await request.get("/api/account", { headers })).json()).account.application;
+    const schedule = scheduleOf(app.profile);
+    await page.setExtraHTTPHeaders(session("schedule-review"));
+    await page.addInitScript((g) => localStorage.setItem("bw.plan", JSON.stringify(g)), exampleGoals);
+    await load(page, "plan");
+    await page.locator(".plan-dates-link").click();
+    await pageButton(page, "Use this start time").click();
+    await pageButton(page, "Review booking").click();
+    await page.locator("dialog .course-dates summary").click();
+    const times = page.locator("dialog .course-dates time");
+    const read = async () => {
+      await expect(times).toHaveCount(12);
+      return times.evaluateAll((rows) => rows.map((t) => Date.parse(t.getAttribute("datetime")!)));
+    };
+    const original = await read();
+    await page.getByLabel("Your name").fill("Mia Sun");
+    await page.locator(".lesson-note .text-link").click();
+    await pageButton(page, "English draft").click();
+    const note = await page.locator(".lesson-note textarea").inputValue();
+    await page.locator("dialog .consent input").check();
+    const dayOff = dateKey(wallClock(original[3], schedule.zone));
+    const revision = await request.put("/api/availability", {
+      headers,
+      data: { id: app.id, version: app.submitted, schedule: { ...schedule, closedDates: [dayOff] } },
+    });
+    expect(revision.ok()).toBeTruthy();
+    const { revision: version } = await revision.json();
+    try {
+      const result = page.waitForResponse(
+        (r) => r.url().endsWith("/api/reservations") && r.request().method() === "POST",
+      );
+      await pageButton(page, "Send request").click();
+      expect((await result).status()).toBe(409);
+      await expect(pageButton(page, "Check new dates")).toBeVisible();
+      await page.locator("dialog .language-switch").click();
+      await expect(page.getByRole("alert")).toContainText("首课时间不变");
+      await pageButton(page, "核对新课表").click();
+      await expect(page.locator("dialog .course-dates summary")).toBeFocused();
+      const updated = await read();
+      expect(updated[0]).toBe(original[0]);
+      expect(updated).not.toContain(original[3]);
+      expect(updated.map((s) => dateKey(wallClock(s, schedule.zone)))).not.toContain(dayOff);
+      await pageButton(page, "核对预约").click();
+      await expect(page.locator(".lesson-note textarea")).toHaveValue(note);
+      await expect(page.locator("dialog .consent input")).not.toBeChecked();
+      await expect(pageButton(page, "发送预约请求")).toBeDisabled();
+      expect(
+        (await (await request.get("/api/account", { headers: session("schedule-review") })).json())
+          .account.bookings,
+      ).toHaveLength(0);
+    } finally {
+      expect(
+        (
+          await request.put("/api/availability", { headers, data: { id: app.id, version, schedule } })
+        ).ok(),
+      ).toBeTruthy();
+    }
+  });
+
   test("student requests a course, teacher accepts and student cancels", async ({ page, request }) => {
     await page.setExtraHTTPHeaders(session("student"));
     await page.addInitScript(
@@ -1325,7 +1389,19 @@ test.describe.serial("Teacher marketplace", () => {
     await page.locator("dialog .timezone button").click();
     await page.locator("dialog .timezone select").selectOption("Asia/Shanghai");
     const selectedTime = await page.locator("dialog .booking-suggest small").innerText();
+    const proposals = async (scope: string) => {
+      const schedule = page.locator(scope + " .course-dates");
+      await schedule.locator("summary").click();
+      await expect(schedule.locator("time")).toHaveCount(12);
+      const instants = await schedule
+        .locator("time")
+        .evaluateAll((nodes) => nodes.map((el) => Date.parse(el.getAttribute("datetime")!)));
+      await schedule.locator("summary").click();
+      return instants;
+    };
+    const expected = await proposals("dialog");
     await pageButton(page, "Review booking").click();
+    expect(await proposals("dialog")).toEqual(expected);
     await page.getByLabel("Your name").fill("林雨欣");
     await pageButton(page, /Note to your teacher/).click();
     await page.locator("dialog .lesson-note textarea").fill("希望练习如何用例子支持论点。");
@@ -1351,6 +1427,8 @@ test.describe.serial("Teacher marketplace", () => {
     const rec = (await (await request.get("/api/account", { headers: session("student") })).json())
       .account.bookings[0];
     expect(rec.displayZone).toBe("Asia/Shanghai");
+    expect(rec.proposedStarts).toEqual(expected);
+    expect(await proposals(".reservation")).toEqual(expected);
     expect(
       (
         await request.patch("/api/reservations", {
@@ -1371,6 +1449,7 @@ test.describe.serial("Teacher marketplace", () => {
     await load(page, "teach");
     await expect(page.locator(".reservation")).not.toContainText("student@example.test");
     await expect(page.locator(".reservation")).toContainText("林雨欣");
+    expect(await proposals(".reservation")).toEqual(expected);
     await expect(page.locator(".shared-lesson-note")).toContainText("希望练习如何用例子支持论点。");
     await expect(page.locator(".local-counterpart")).toContainText(selectedTime);
     await pageButton(page, "Edit availability").click();
@@ -1402,6 +1481,7 @@ test.describe.serial("Teacher marketplace", () => {
     await load(page, "plan");
     await expect(page.locator(".reservation")).toContainText("teacher@example.test");
     await expect(page.locator(".preparation")).toContainText("Bring a recent essay.");
+    expect(await proposals(".reservation")).toEqual(expected);
     await expect(page.locator(".lesson-metadata")).toContainText(selectedTime);
     await expect(page.locator(".possible-time")).toHaveCount(0);
     await expect(page.locator("#top-match")).toContainText("Time for a new booking");

@@ -230,6 +230,12 @@ export function FocusLesson({ goals, catalog, primary, budgetFirst = false }: Pr
                         </b>
                       </div>
                     ))}
+                    {m.styleMatch && (
+                      <div>
+                        <span>{zh ? "讲解方式符合偏好" : "Preferred feedback style"}</span>
+                        <b>+{m.stylePoints}</b>
+                      </div>
+                    )}
                     {m.experience && (
                       <div>
                         <span>{zh ? "过往学生反馈" : "Past student feedback"}</span>

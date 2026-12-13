@@ -131,12 +131,13 @@ export type BookingRow = {
   owner: string;
   teacher_profile: string;
   booking_zone: string | null;
+  proposal: string | null;
   student_response: Reservation["response"] | null;
   checkout_id: string | null;
   checkout_since: number | null;
 };
 export const bookingQuery =
-  "SELECT r.*, t.email AS teacher_email, t.owner AS owner, t.profile AS teacher_profile, f.usefulness AS student_response, s.body AS student_note, m.body AS teacher_note, z.zone AS booking_zone FROM reservations r JOIN teachers t ON t.id = r.teacher LEFT JOIN lesson_feedback f ON f.booking=r.id LEFT JOIN lesson_notes s ON s.booking=r.id AND s.author='student' LEFT JOIN lesson_notes m ON m.booking=r.id AND m.author='teacher' LEFT JOIN booking_zones z ON z.booking=r.id";
+  "SELECT r.*, t.email AS teacher_email, t.owner AS owner, t.profile AS teacher_profile, f.usefulness AS student_response, s.body AS student_note, m.body AS teacher_note, z.zone AS booking_zone, c.starts_json AS proposal FROM reservations r JOIN teachers t ON t.id = r.teacher LEFT JOIN lesson_feedback f ON f.booking=r.id LEFT JOIN lesson_notes s ON s.booking=r.id AND s.author='student' LEFT JOIN lesson_notes m ON m.booking=r.id AND m.author='teacher' LEFT JOIN booking_zones z ON z.booking=r.id LEFT JOIN course_proposals c ON c.booking=r.id";
 function sharedGoals(goals: NonNullable<Reservation["goals"]>, asTeacher: boolean) {
   if (!asTeacher) return goals;
   // The agreed price is visible. The learner's private spending ceiling is not.
@@ -155,6 +156,7 @@ export function bookingOf(row: BookingRow, asTeacher: boolean): Reservation {
     teacherName: row.teacher_name,
     studentName: row.student_name,
     displayZone: row.booking_zone ?? undefined,
+    proposedStarts: row.proposal ? JSON.parse(row.proposal) : undefined,
     studentNote: row.student_note ?? undefined,
     teacherNote: row.teacher_note ?? undefined,
     starts: row.starts,

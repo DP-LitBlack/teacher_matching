@@ -26,6 +26,8 @@ import { languagesZh, languagesEn, countryLabel } from "@/lib/i18n/labels";
 import { exams, type Application, type Profile } from "@/lib/model";
 import { profileFields, profileSchema } from "@/lib/validation";
 import { Busy, Empty, Portrait, requestJson, signInLink, Spot, useMarket } from "./shared";
+import { ReplyEditor, invalidExample, showInvalidExample } from "./reply-editor";
+import { PublishedReplies } from "./teaching-task";
 import { Availability, ScheduleSummary } from "./availability";
 import { Chips } from "./preferences";
 import { dimensions, methods, teacherMethods, stages, stageLabels, teacherTopics } from "@/lib/learning";
@@ -134,6 +136,7 @@ export function ApplicationForm({
         hours: [],
       },
   );
+  const [hiddenExamples, setHiddenExamples] = useState<NonNullable<Profile["demonstrations"]>>([]);
   const [showChinese, setShowChinese] = useState(!!profile.bioZh);
   const [confirm, setConfirm] = useState(false);
   const [pending, setPending] = useState(false);
@@ -210,6 +213,14 @@ export function ApplicationForm({
       }
       if (profile.qualification.trim().length < 2) {
         flag("teacher-qualification", "Please add a teaching qualification.");
+        return;
+      }
+      const invalid = invalidExample(profile);
+      if (invalid) {
+        flag(
+          showInvalidExample(invalid),
+          "Complete or remove the unfinished teaching reply. Keep contact details and links out.",
+        );
         return;
       }
       changeStep(2);
@@ -556,8 +567,25 @@ export function ApplicationForm({
                   ? "按擅长程度排序。排在第一位的单项对匹配影响最大。"
                   : "Rank the skills you teach. Your strongest skill has the most influence on matches."}
               </p>
-              <TeachingOrder order={profile.skills} change={(next) => update({ skills: next })} />
+              <TeachingOrder
+                order={profile.skills}
+                change={(next) => {
+                  // Temporarily unticking and reticking a skill should not erase a reply.
+                  const replies = [...(profile.demonstrations ?? []), ...hiddenExamples];
+                  setHiddenExamples(replies.filter((e) => !next.includes(e.skill)));
+                  const included = replies.filter((e) => next.includes(e.skill));
+                  update({ skills: next, demonstrations: included.length ? included : undefined });
+                }}
+              />
+              {hiddenExamples.length > 0 && (
+                <p className="fine" role="status">
+                  {zh
+                    ? "已移除对应讲解。离开此页前重新勾选该单项即可恢复。"
+                    : "Associated replies removed. Reselect the skill before leaving this page to restore them."}
+                </p>
+              )}
             </fieldset>
+            <ReplyEditor profile={profile} change={(demonstrations) => update({ demonstrations })} />
             <div className="teaching-optional">
               <h2>
                 {zh ? "匹配偏好" : "Matching preferences"} <span>{zh ? "选填" : "Optional"}</span>
@@ -884,6 +912,16 @@ function ApplicationPanel({
           ) : (
             <p>{teacherBio(p)}</p>
           )}
+          {!!p.demonstrations?.length && (
+            <>
+              <p className="fine">
+                {zh
+                  ? "请检查讲解是否匿名、切题，教法是否与标注一致，并核对译文。"
+                  : "Check anonymity, accuracy, the declared approach and any translations before approving."}
+              </p>
+              <PublishedReplies profile={p} review />
+            </>
+          )}
           <div className="application-facts">
             {!!p.expertise?.length && (
               <span>
@@ -1120,16 +1158,18 @@ export function Teach() {
               <section className="panel join-panel">
                 <div>
                   <div className="small-label">{zh ? "入驻 Bandwise" : "Teach with Bandwise"}</div>
-                  <h1>{zh ? "找到需要你专长的学生" : "Meet students who need your skills"}</h1>
+                  <h1>{zh ? "让学生先看见你的教法" : "Let students see how you teach"}</h1>
                   <p>
                     {zh
-                      ? "自主定价，灵活安排一对一雅思课程。我们会根据学生的考试类别、备考重点和空闲时间为你匹配。"
-                      : "Set your own price and schedule for one-to-one IELTS lessons. We’ll match you with students based on their exam, priorities, and availability."}
+                      ? "用一道题展示你的讲解。学生可以先匿名对比教法，再根据自己的目标和时间选择老师。你可以自主定价和排课。"
+                      : "Show how you’d help with a single IELTS answer. Students can compare your feedback before they see your name and price. Set your own schedule and rate."}
                   </p>
                   <ul>
                     <li>
                       <CircleCheck />
-                      {zh ? "创建教师主页" : "Build your teaching profile"}
+                      {zh
+                        ? "创建主页，按需添加讲解示例"
+                        : "Build a profile with optional teaching examples"}
                     </li>
                     <li>
                       <CircleCheck />

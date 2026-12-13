@@ -1,4 +1,5 @@
 export const captions: Readonly<Record<string, string>> = {
+  "Compare IELTS teacher feedback": "对比雅思老师的讲解",
   "Tell us your goal": "告诉我们你的目标",
   "Enter your target and any section minimums. A quick, optional skill check adapts to your answers.":
     "填写目标总分和单项要求。可选的能力小测会根据你的回答调整题目。",
@@ -6,8 +7,8 @@ export const captions: Readonly<Record<string, string>> = {
   "See your route to the target, lesson by lesson. Compare the time and cost of different study routines.":
     "了解每节课练什么，对比不同备考安排需要的时间和费用。",
   "Choose your teacher": "选择适合的老师",
-  "See why each teacher fits your needs, from essay feedback to mock interviews. Start with one lesson or a course.":
-    "从作文批改到口语模考，看看哪位老师能帮你解决具体问题。可以先试一节课，也可以预约整期课程。",
+  "Compare two explanations of the same IELTS answer. Check your fit and price, then start with one lesson or a course.":
+    "对比两位老师对同一答案的讲解，查看匹配度和价格。可以先上一节课，也可以预约整期课程。",
   "Can I get matched without an IELTS score?": "没有雅思成绩，也能匹配老师吗？",
   "How are my teachers chosen?": "系统是怎样为我匹配老师的？",
   "What does the quick skill check tell me?": "能力小测能看出什么？",
@@ -110,7 +111,8 @@ export const captions: Readonly<Record<string, string>> = {
   "25 students": "25 位学生",
   "Weekly schedule": "每周时间安排",
   "Repeatable times": "可固定上课的时段",
-  "Days Maya can study": "Maya 每周能上课的日子",
+  "Schedule to test": "上课时间模拟",
+  "Week 5 off": "第五周休假",
   "One day": "仅周一",
   "Mon + Wed": "周一、周三",
   Weekends: "周末",

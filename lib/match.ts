@@ -1,4 +1,5 @@
 import { chinese as cn, spokenKeys } from "./i18n/labels";
+import { comparisonAuthors, sampleFor, styleName, type StylePreference } from "./teaching-samples";
 import { relevantHistory, type History } from "./feedback";
 import { recommend, type Recommendation } from "./course";
 import {
@@ -11,11 +12,14 @@ import {
 } from "./learning";
 import { firstName, type Catalog, type Goals, type Teacher, type Skill, type Profile } from "./model";
 import { baseline, total, clamp } from "./needs";
+import { feasibleStarts } from "./course-calendar";
+import { suggestedSlot } from "./schedule";
 import { courseStarts, matchingSlots, routineFor, type Routine } from "./routine";
 
 export { recommend, type Recommendation } from "./course";
 
-export const matchVersion = "2.3";
+export const matchVersion = "2.5";
+export const styleBonus = 6;
 const criteria = ["skills", "topics", "methods", "level", "time", "cost"] as const;
 export type Criterion = (typeof criteria)[number];
 export type Measures = Record<Criterion, number>;
@@ -41,9 +45,12 @@ export interface RankedTeacher {
   teacher: Teacher;
   score: number;
   precise: number;
+  beforeStyle: number;
   factors: Factor[];
   experience?: History;
   adjustment: number;
+  stylePoints: number;
+  styleMatch?: StylePreference;
   slots: number[];
   courseSlots: number[];
   routine: Routine;
@@ -104,11 +111,28 @@ export function factorWeights(
   return result;
 }
 
+// Keep the unclipped pre-preference value when the final total reaches 100.
+// Subtracting the displayed integer bonus would lose precision on a second choice.
+function styleScore(beforeStyle: number, styleMatch?: StylePreference) {
+  const precise = clamp(beforeStyle + (styleMatch ? styleBonus : 0), 0, 100);
+  const score = Math.round(precise);
+  return { beforeStyle, score, precise, styleMatch, stylePoints: score - Math.round(beforeStyle) };
+}
+function demonstrated(teacher: Teacher, plan: Recommendation, preference?: StylePreference) {
+  // A focused lesson has a one-unit distribution in just its requested skill.
+  return preference &&
+    plan.distribution[preference.skill] > 0 &&
+    sampleFor(teacher, preference.skill)?.style === preference.style
+    ? preference
+    : undefined;
+}
+
 export function reweight(
   input: Omit<Factor, "weight" | "earned">[],
   emphasis?: Emphasis,
   experience?: History,
   single = false,
+  styleMatch?: StylePreference,
 ) {
   const weights = factorWeights(
     input.map((f) => f.id),
@@ -129,13 +153,30 @@ export function reweight(
   for (const f of [...factors].sort((a, b) => rest(b) - rest(a)).slice(0, left)) f.earned++;
   const adjusted = clamp(precise + (experience?.points ?? 0), 0, 100);
   const display = Math.round(adjusted);
-  return { score: display, precise: adjusted, factors, experience, adjustment: display - score };
+  // Only reward an explicit preference backed by a published sample on this skill.
+  // Allocate points after lesson history so every visible contribution reconciles.
+  return {
+    ...styleScore(adjusted, styleMatch),
+    factors,
+    experience,
+    adjustment: display - score,
+  };
 }
 
 const teachingDepth = [1, 0.76, 0.64, 0.57];
 const skillDepth = (teacher: Profile, skill: Skill) => teachingDepth[teacher.skills.indexOf(skill)] ?? 0;
 export const skillsToTeach = (plan: Recommendation) =>
   plan.needs.filter((n) => plan.distribution[n.skill] > 0).map((n) => n.skill);
+// Compare within the highest available booking tier. A one-off alternative
+// can never be shown as a substitute for the same multi-lesson quote.
+export function comparisonRounds(report: MatchReport) {
+  const tier = report.matches[0]?.canCourse;
+  const teachers = report.matches.filter((m) => m.canCourse === tier).map((m) => m.teacher);
+  return skillsToTeach(report.plan)
+    .map((skill) => ({ skill, teachers: comparisonAuthors(teachers, skill) }))
+    .filter((round) => round.teachers.length > 1);
+}
+
 const list = (items: string[]) => items.join(", ");
 const noun = (n: number, singular: string, plural = singular + "s") =>
   n + " " + (n === 1 ? singular : plural);
@@ -152,6 +193,8 @@ function evaluate(
   routine: Routine,
   now: number,
   zh: boolean,
+  busy?: number[],
+  projections?: Map<string, number[]>,
 ): RankedTeacher {
   const { needs, lessons } = plan;
   const { skills: offered } = teacher;
@@ -386,21 +429,6 @@ function evaluate(
               ? "Daytime openings get preference."
               : "Your selected time window is required."),
     );
-    reasons.push(
-      zh
-        ? goals.when === "Flexible"
-          ? routine.repeated === perWeek
-            ? "每周有 " + perWeek + " 个固定时段"
-            : "接下来两周有 " + routine.achieved + " 天可上课"
-          : cn(goals.when) + "可上课"
-        : goals.when === "Flexible"
-          ? routine.repeated === perWeek
-            ? noun(perWeek, "repeatable time") + " each week"
-            : noun(routine.achieved, "available day") + " in the next two weeks"
-          : goals.when === "Weekends"
-            ? "Weekend availability"
-            : goals.when + " availability",
-    );
     if (!routine.canKeepPace)
       caveats.push(
         zh
@@ -435,7 +463,66 @@ function evaluate(
             : ". With no cap, $35 is the midpoint of the price scale.") +
           " Lower prices leave more room in your budget.",
   );
-  const courseSlots = goals.lessonFocus ? [] : courseStarts(slots, goals, plan.weeks, now);
+  const styleMatch = demonstrated(teacher, plan, goals.feedbackStyle);
+  if (styleMatch) {
+    const label = styleName(styleMatch.style, zh);
+    reasons.splice(
+      1,
+      0,
+      zh
+        ? cn(styleMatch.skill) + "讲解采用你选的「" + label + "」方式"
+        : styleMatch.skill + " sample uses your preferred approach · " + label,
+    );
+  }
+  const canStart = !goals.lessonFocus && !uncovered.length && routine.canKeepPace;
+  // Skill coverage is checked afresh for each plan. Only the time calculation
+  // can be shared across score changes with the same pace and duration.
+  const pattern = goals.pace + "/" + plan.weeks;
+  let courseSlots: number[] = [];
+  if (canStart) {
+    const cached = projections?.get(pattern);
+    courseSlots =
+      cached ??
+      feasibleStarts(
+        teacher,
+        goals,
+        now,
+        plan.weeks,
+        slots,
+        courseStarts(slots, goals, plan.weeks, now),
+        busy,
+      );
+    if (!cached) projections?.set(pattern, courseSlots);
+  }
+  if (courseSlots.length && goals.current !== null) {
+    reasons.push(
+      zh
+        ? "按当前课表可连续上 " + plan.weeks + " 周，每周 " + perWeek + " 节"
+        : "Timetable fits " + noun(perWeek, "lesson") + " a week for " + noun(plan.weeks, "week"),
+    );
+  } else if (!goals.lessonFocus) {
+    reasons.push(
+      zh
+        ? goals.when === "Flexible"
+          ? "接下来两周有 " + routine.achieved + " 天可上课"
+          : cn(goals.when) + "可上课"
+        : goals.when === "Flexible"
+          ? noun(routine.achieved, "available day") + " in the next two weeks"
+          : goals.when === "Weekends"
+            ? "Weekend availability"
+            : goals.when + " availability",
+    );
+  }
+  if (canStart && !courseSlots.length) {
+    caveats.unshift(
+      zh
+        ? "前两周有空，后续无法按计划每周上课。可先预约单节课。"
+        : "The first two weeks fit, but later weeks fall short. You can book a single lesson.",
+    );
+  }
+  if (courseSlots.length && !courseSlots.includes(routine.preferred)) {
+    routine = { ...routine, preferred: suggestedSlot(courseSlots, goals.zone)! };
+  }
   return {
     teacher,
     slots,
@@ -450,17 +537,19 @@ function evaluate(
     courseTotal,
     sessionCount: lessons,
     suggestedLessons: plan.suggested,
-    canCourse: !uncovered.length && routine.canKeepPace && courseSlots.length > 0,
+    canCourse: courseSlots.length > 0,
     ...reweight(
       factors,
       goals.emphasis,
       relevantHistory(teacher, goals, primary.skill),
       !!goals.lessonFocus,
+      styleMatch,
     ),
   };
 }
 
-function order(a: RankedTeacher, b: RankedTeacher) {
+type RankKey = Pick<RankedTeacher, "teacher" | "canCourse" | "precise">;
+function order(a: RankKey, b: RankKey) {
   return (
     Number(b.canCourse) - Number(a.canCourse) ||
     b.precise - a.precise ||
@@ -468,9 +557,25 @@ function order(a: RankedTeacher, b: RankedTeacher) {
     (a.teacher.id < b.teacher.id ? -1 : a.teacher.id > b.teacher.id ? 1 : 0)
   );
 }
+// No clock, catalog or constraints can change within a preview. Reuse the
+// evaluated offers and sort every eligible author. Return only the fields
+// needed for the preview, never stale explanations or bookable slots.
+export function previewStyle({ plan, matches }: MatchReport, preference?: StylePreference) {
+  const projected = matches.map(({ teacher, canCourse, courseTotal, beforeStyle }) => ({
+    teacher,
+    canCourse,
+    courseTotal,
+    ...styleScore(beforeStyle, demonstrated(teacher, plan, preference)),
+  }));
+  return { plan, matches: projected.sort(order) };
+}
+
 export function rankFor(matches: RankedTeacher[], emphasis: Emphasis) {
   return matches
-    .map((m) => ({ ...m, ...reweight(m.factors, emphasis, m.experience, m.sessionCount === 1) }))
+    .map((m) => ({
+      ...m,
+      ...reweight(m.factors, emphasis, m.experience, m.sessionCount === 1, m.styleMatch),
+    }))
     .sort(order);
 }
 
@@ -484,7 +589,11 @@ export function findMatches(
   return search(teachers, goals, now, busy, zh);
 }
 
-type CalendarEntry = { slots: number[]; routines: Map<number, Routine> };
+type CalendarEntry = {
+  slots: number[];
+  routines: Map<number, Routine>;
+  projections: Map<string, number[]>;
+};
 
 // A single synchronous comparison holds the same catalog, occupied times and
 // clock throughout. Discard the calendar when the comparison ends. Checkout
@@ -548,17 +657,21 @@ function search(
       excluded.skills++;
       continue;
     }
-    const entry = calendar?.get(teacher);
+    let entry = calendar?.get(teacher);
     const slots = entry?.slots ?? matchingSlots(teacher, goals, now, busy[teacher.id]);
+    if (calendar && !entry) {
+      entry = { slots, routines: new Map(), projections: new Map() };
+      calendar.set(teacher, entry);
+    }
     if (!slots.length) {
-      if (calendar && !entry) calendar.set(teacher, { slots, routines: new Map() });
       excluded.schedule++;
       continue;
     }
     const routine = entry?.routines.get(pace) ?? routineFor(slots, goals, now);
-    if (entry) entry.routines.set(pace, routine);
-    else if (calendar) calendar.set(teacher, { slots, routines: new Map([[pace, routine]]) });
-    matches.push(evaluate(teacher, goals, plan, slots, routine, now, zh));
+    entry?.routines.set(pace, routine);
+    matches.push(
+      evaluate(teacher, goals, plan, slots, routine, now, zh, busy[teacher.id], entry?.projections),
+    );
   }
   matches.sort(order);
   const reason = matches.length
@@ -600,6 +713,16 @@ export function contrast(winner: RankedTeacher, other: RankedTeacher, zh = false
   const difference = winner.teacher.rate - other.teacher.rate;
   const cost = Math.abs(difference) * (winner.canCourse ? winner.sessionCount : 1);
   const detail = () => {
+    if (
+      winner.styleMatch &&
+      winner.stylePoints > other.stylePoints &&
+      winner.beforeStyle <= other.beforeStyle
+    ) {
+      const skill = winner.styleMatch.skill;
+      return zh
+        ? pick + " 的" + cn(skill) + "讲解符合你的偏好，让这位老师排在前面。"
+        : pick + " takes the lead because the " + skill + " sample uses the teaching style you chose.";
+    }
     if (winner.adjustment - other.adjustment > edge.delta && winner.adjustment !== other.adjustment)
       return zh
         ? "同类课程的学生反馈让 " + pick + " 排名更高。"

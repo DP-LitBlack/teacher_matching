@@ -104,16 +104,57 @@ A student booking in Shanghai time on a Chicago laptop used to see a different c
 
 On a narrow phone the demo badge could cover part of the name. With enlarged desktop text the navigation could push the plan button past the right edge. The header now moves links to a separate line or keeps the logo icon alone when needed. Opening the mobile menu by keyboard takes focus to the first link. Escape closes the menu and restores focus to its button.
 
-**Repeat** — At 360 pixels wide, set the text size to 125%, focus **Open menu** and press Enter. Tab to the next link, press Escape and open the menu again. Select **Become a teacher**. Try both demo roles in each language.
+At 200% text size on a 320-pixel phone, the teacher’s **Save hours** action and the Chinese booking confirmation could extend past the screen. Fixed headers and footers also left little room for the form. At the largest text sizes these controls now stack and scroll with the fields. The score table keeps each skill’s current band, goal and lesson count together. The date picker uses two columns of dates when space is limited.
+
+**Repeat** — At 360 pixels wide, set the text size to 125%, focus **Open menu** and press Enter. Tab to the next link, press Escape and open the menu again. Select **Become a teacher**. Try both demo roles in each language. At 320 pixels and 200% text size, open **All 12 dates** with Enter, use Escape to return to the trigger, then open the dates again and choose a start. Check that inserting a draft puts the cursor in the message field on both sides.
+
+## 14. A learner choosing how they want an error explained
+
+A profile introduction and a score can both leave a learner guessing what a lesson will feel like. A student can now compare two explanations of a common IELTS answer, reveal the authors without voting, try a second question and open a named profile. On a personal shortlist, the comparison shows just one booking tier. It previews a replacement’s total and price difference before the decision. In the simulated replay, switches sometimes cost more.
+
+At 411 pixels both hero buttons initially wrapped. Around 741 pixels, the paper plane crowded the second button. The narrower controls preserve the illustration and keep the calls to action together. Check the 320-pixel, 390-pixel and small-tablet states in both languages. Use spoken labels that include the visible author or price.
+
+## 15. A teacher explaining their work
+
+Teachers can add a short example per skill and optionally a Chinese translation. A half-written example can stay in an application draft. Before continuing, the form opens the offending field and lets the teacher repair or remove it. Unticking and reselecting a skill within the form restores its reply. In practice mode the submitted profile affects the student simulation until exit or reset. The reviewer sees both texts. Only approved examples are available to visitors.
+
+## 16. A student deciding whether the whole course fits
+
+A student could receive a six-week price after a two-week timetable check. A fifth-week day off or a clock change could leave too few acceptable study days. Each possible start now needs enough days in every study week. **All 12 dates** shows Maya’s complete proposed timetable, the skill for each session and any change from the first week. The practice roadmap and booking preview use that same sequence. A new first date updates the remaining suggestions.
+
+**Repeat** — Open **Try demo → See Maya’s matches → All 12 dates**. Switch between clocks where available. Choose the start, change the date, select another opening and review the schedule. In the isolated marketplace test, the instructor closes a later date while a learner is reviewing a request. The student sees the new dates before sending, keeps their note and must confirm again. No request was recorded for the stale schedule.
+
+## 17. A teacher preparing a first lesson
+
+Both people had to write a message from a blank field. The first-lesson preview now divides the 50 minutes between a goal, guided review, practice and a check. The activity follows the recommended topic, the learner’s chosen feedback style and what the teacher offers. Each person can start from an optional English or Chinese draft, edit it, or remove it. A draft never replaces a typed message.
+
+**Repeat** — Add a Chinese draft at review and switch to English. Edit the last sentence, confirm the demo and check the teacher’s copy. Open **View learning brief → Suggested 50-minute lesson**. Choose **Accept request → Preparation for the student** and edit an English draft. Confirm, then check the reply and proposed schedule on the student side.
+
+## 18. A teacher taking a later day off
+
+Teachers could only close dates in the initial booking window. The calendar now covers the current month and seven more months. A filter shows first lessons and later proposals, with a warning about each kind before saving changes. Both parties retain the submitted schedule and can inspect a possible alternative for a conflict. The alternative is for discussion. It never moves or reserves a lesson.
+
+**Repeat** — In the teacher demo, open **Edit availability → Days off**. Choose **First and proposed lessons** and close the ninth date, in week five. Save, then compare the flagged lesson and replacement on both sides. Reopen it with **Selected days off**. Neither action cancels the request. The automated test repeats this on a 320-pixel phone and changes languages during editing.
+
+## 19. A presenter switching languages and reversing a decision
+
+The comparison was difficult to find on a phone and a change made on the opening screen lacked the undo control available in the plan. It is now the first action. The original match, quiz and lab are still accessible. **Try a blind comparison → I prefer B → Apply to my matches** shows the change from Ellie at $384 to Daniel at $300. Switching languages and choosing **Undo change** restores Ellie with the same goals.
+
+## 20. Explaining the course decision in the Match Lab
+
+A scorecard with a price could leave a presenter explaining why a lower scoring teacher was a better choice for the course. Select **Weekly schedule → Mon + Wed → Week 5 off**. The two sides keep the same weekday requirement, scores, course and budget. The leading teacher takes seven days off in the fifth week. The six weekly counts show where the original teacher falls short. Open the plan to confirm that the other teacher’s timetable works.
+
+A separate simulation checked 90 dates in each of 10 time zones. The original leader had openings for the first two weeks in all 900 cases. Every fifth week was short of the two required days. The number of available dates may vary by time zone. The teacher names come from recomputing the match.
 
 ## What the checks establish
 
 - `npm run verify` covers the model, production build, a temporary database, bookings, simulated payment events, browser journeys and accessibility scans.
-- `npm run evaluate` checks 4,096 synthetic learner profiles in 12 time zones. In this review, the late-day calendar fix increased the number with an eligible course or sprint from 3,126 to 3,153. All 646 previews for the optional question agreed with independent searches. The [matching specification](matching.md) explains the assumptions.
-- `npm run test:layout` checks 990 English and Chinese combinations of screen, control and viewport, including 320-pixel phones. It also exercises both headers at 36 widths, eight text sizes from 100% to 200% and two languages for 1,152 checks of visibility and reachability. These are emulated sizes in Chromium.
+- `npm run evaluate` checks 4,096 synthetic learner profiles in 12 time zones. The full calendar check found 3,145 eligible courses or sprints at the learner level, 627 learners with only single lessons and 324 with no match. All 640 previews for the optional tie question agreed with independent searches. A further 11,740 choices of teaching style preserved eligibility and individual quotes. The supply check varies who submits examples across all 256 groups of contributors. The [matching specification](matching.md) explains the assumptions.
+- We verified 51,778 proposed lessons in 6,751 teacher–student schedules. When we marked one later time in each schedule as occupied, the planner proposed an alternative in 6,486 cases and reported no option for the other 265. The exercise uses generated profiles and hours. It does not measure teacher acceptance or demand.
+- `npm run test:layout` checks 1,956 English and Chinese combinations of screen, control and viewport, including 320-pixel phones. Every screen receives a second pass at 125%, 150% and 200% text on 320, 390 and 800-pixel viewports for 828 additional checks. The script also exercises both headers at 36 widths, eight text sizes from 100% to 200% and two languages for 1,152 checks of visibility and reachability. The same checks passed in Chrome, WebKit and Firefox. Keyboard checks covered the dates dialog and draft messages. Print preview in each engine showed all twelve proposed lesson dates and the course total. The checks use emulated viewports, with Firefox using desktop rendering at the smaller widths.
 - A separate set of 756 explicit language searches and 672 teacher-calendar changes checks eligibility, 30,856 resulting starts and English/Chinese consistency. These cases include students in Shanghai and Hong Kong.
-- The bilingual browser suite checks the first HTML with JavaScript disabled, language-specific links and navigation, localized validation and saved progress. A separate local walkthrough applied automated accessibility rules to 46 interface states in each language. These checks still need to be complemented by native-speaker and assistive-technology testing.
-- `npm run benchmark` compares a single search, twelve study routines and eight score changes for 1,000 fictional listings. It checks for identical results across repetitions and reports median local computation times. Page loading and database latency are outside that measurement.
+- The bilingual browser suite checks the first HTML with JavaScript disabled, language-specific links and navigation, localized validation and saved progress. A separate local walkthrough applied automated accessibility rules to 66 interface states in each language, including schedule changes, starter drafts and the teacher editor. An isolated database with fictional account activity enabled 30 additional signed-in layout checks, including accessibility scans of 12 mobile views. These checks still need to be complemented by native-speaker and assistive-technology testing.
+- `npm run benchmark` times a single search, a preference preview, the corresponding fresh search, twelve study routines and eight score changes for 1,000 fictional listings. It checks for identical results across repetitions and reports median local computation times. Page loading and database latency are outside that measurement. In two paired local trials, using numeric minute keys within each time zone and skipping unnecessary flexible-hour conversions reduced median search time from 102.7–103.8 ms to 36.9–37.5 ms. The fixed-input digest and full synthetic evaluation stayed identical. These are machine-specific comparisons.
 - The unpacked presentation was exercised offline in both languages in Chicago, Kolkata, Dublin, Auckland, Shanghai and Hong Kong time zones. The local Mac launcher was checked separately with development sign-in.
 
 ## Next evidence to collect

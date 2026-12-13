@@ -1176,3 +1176,59 @@
     display: none;
   }
 }
+
+.lab-week-check {
+  container-type: inline-size;
+  margin-top: 16px;
+}
+.lab-week-check p {
+  color: var(--body);
+  font-size: 0.89rem;
+  font-weight: 650;
+  margin: 0 0 8px;
+}
+.lab-week-check ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.lab-week-check li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px 7px;
+  line-height: 1.3;
+  color: #215c4c;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: #e9f8f2;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 9px 4px;
+}
+.lab-week-check li b {
+  font-size: 0.96rem;
+  font-variant-numeric: tabular-nums;
+}
+.lab-week-check .falls-short {
+  color: #794909;
+  background: #fff5d7;
+  border-color: #dfa83e;
+}
+@container (max-width: 545px) {
+  .lab-week-check ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lab-week-check li {
+    padding: 6px 3px;
+  }
+}
+@container (max-width: 300px) {
+  .lab-week-check li {
+    flex-direction: column;
+  }
+}

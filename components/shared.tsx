@@ -43,7 +43,12 @@ export type Market = Catalog & {
   go: (page: string, replace?: boolean) => void;
   save: (teacher: Teacher) => void;
   view: (teacher: Teacher) => void;
-  book: (teacher: Teacher, goals?: Goals | null, separate?: SeparateLesson) => void;
+  book: (
+    teacher: Teacher,
+    goals?: Goals | null,
+    separate?: SeparateLesson,
+    courseStart?: number,
+  ) => void;
   refresh: () => Promise<void>;
   notify: (message: string) => void;
 };

@@ -42,12 +42,18 @@ export function describeChange(before: MatchReport, after: MatchReport, zh = fal
   const none = zh ? "暂无匹配" : "No match";
   if (a?.teacher.id !== b?.teacher.id)
     changes.push((a?.teacher.name ?? none) + " → " + (b?.teacher.name ?? none));
+  if (a && b && a.teacher.id === b.teacher.id && a.score !== b.score)
+    changes.push(a.teacher.name + (zh ? " 匹配度 " : " · Fit ") + a.score + " → " + b.score);
   if (before.plan.lessons !== after.plan.lessons)
     changes.push(before.plan.lessons + " → " + after.plan.lessons + (zh ? " 节课" : " lessons"));
   if (before.plan.weeks !== after.plan.weeks)
     changes.push(before.plan.weeks + " → " + after.plan.weeks + (zh ? " 周" : " weeks"));
   if (a?.canCourse && b?.canCourse && a.courseTotal !== b.courseTotal)
     changes.push((zh ? "总价 $" : "$") + a.courseTotal + " → $" + b.courseTotal + (zh ? "" : " total"));
+  if (a && b && !a.canCourse && !b.canCourse && a.teacher.rate !== b.teacher.rate)
+    changes.push(
+      (zh ? "每节 $" : "$") + a.teacher.rate + " → $" + b.teacher.rate + (zh ? "" : " per lesson"),
+    );
   if (a && b && a.canCourse !== b.canCourse)
     changes.push(
       zh

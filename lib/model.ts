@@ -1,3 +1,4 @@
+import type { TeachingExample, StylePreference } from "./teaching-samples";
 import type { History, Usefulness } from "./feedback";
 import type { Emphasis, Method, SectionBands, Signal, Stage, Topic } from "./learning";
 
@@ -26,6 +27,7 @@ export interface Goals {
   topics?: Topic[];
   methods?: Method[];
   methodPriority?: Method;
+  feedbackStyle?: StylePreference;
   evidence?: Signal[];
   studyDays?: number[];
   spoken?: string; // Explicit requirement, independent of the interface language.
@@ -44,6 +46,7 @@ export type Profile = {
   exams: Exam[];
   skills: Skill[];
   expertise?: Topic[];
+  demonstrations?: TeachingExample[];
   methods?: Method[];
   levels?: Stage[];
   rate: number;
@@ -90,6 +93,7 @@ export type Reservation = {
   starts: number;
   status: ReservationStatus;
   displayZone?: string;
+  proposedStarts?: number[];
   studentNote?: string;
   teacherNote?: string;
   rate: number;
@@ -183,6 +187,7 @@ export const zoneLabel = (zone: string) =>
 
 export type DemoLesson = {
   status: "requested" | "accepted" | "declined" | "cancelled";
+  proposedStarts?: number[];
   studentNote?: string;
   teacherNote?: string;
   created: number;

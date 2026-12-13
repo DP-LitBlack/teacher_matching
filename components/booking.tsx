@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import { singleLessonTitle, firstName, type DemoLesson, type Goals, type Teacher } from "@/lib/model";
 import { availableSlots, groupSlots, suggestedSlot } from "@/lib/schedule";
+import { dimensions } from "@/lib/learning";
+import { appointmentGoals } from "@/lib/lesson-prep";
+import { LessonOutline } from "./lesson-outline";
 import { findMatches } from "@/lib/match";
 import {
   type SeparateLesson,
@@ -27,6 +30,9 @@ import {
   StartLink,
   useMarket,
 } from "./shared";
+import { lessonCue, styleName } from "@/lib/teaching-samples";
+import { CourseDates } from "./course-dates";
+import { courseDates } from "@/lib/course-calendar";
 import { LessonNote } from "./lesson-note";
 import { hasContact } from "@/lib/lesson-note";
 import { TimeZone, windowLabel } from "./quiz";
@@ -35,6 +41,7 @@ export type BookingChoice = {
   teacher: Teacher;
   goals: Goals | null;
   separate?: SeparateLesson;
+  courseStart?: number;
   resume?: { kind: "course" | "lesson"; starts: number; zone?: string };
 };
 
@@ -51,16 +58,31 @@ export function BookingDialog({
 }) {
   const { courseLabel, localeDate, localeSlot, localeZone, problemText, tr, zh } = useLanguage();
 
-  const { demo, busy, account, zone: defaultZone, now, refresh, go } = useMarket();
-  const { teacher, goals, resume, separate } = choice;
-  const simulated = !!teacher.sample || demo;
+  const { demo, teachers, busy, account, zone: defaultZone, now, refresh, go } = useMarket();
+  const { teacher: selected, goals: original, resume, separate } = choice;
+  const simulated = !!selected.sample || demo;
+  const current = simulated ? selected : teachers.find((t) => t.id === selected.id && !t.sample);
+  const listingProblem = !current
+    ? "This teacher is no longer listed. Choose another teacher."
+    : current.rate !== selected.rate
+      ? "This teacher’s price has changed. Reopen their profile for the current price."
+      : "";
+  // Refresh teaching hours without silently substituting a new quote.
+  const teacher = current && !listingProblem ? current : selected;
+  const goals = useMemo(
+    () => (original ? appointmentGoals(original, teacher.skills) : null),
+    [original, teacher.skills],
+  );
   const report = useMemo(
-    () => (goals ? findMatches([teacher], goals, now, busy) : null),
-    [goals, teacher, now, busy],
+    () => (goals ? findMatches([teacher], goals, now, busy, zh) : null),
+    [goals, teacher, now, busy, zh],
   );
   const match = report?.matches[0];
   const [kind, setKind] = useState<"course" | "lesson">(
-    resume?.kind ?? (demo && match?.canCourse && goals?.current !== null ? "course" : "lesson"),
+    resume?.kind ??
+      ((demo || choice.courseStart) && match?.canCourse && goals?.current !== null
+        ? "course"
+        : "lesson"),
   );
   const [step, setStep] = useState<"time" | "review" | "done">(resume ? "review" : "time");
   const [submitting, setSubmitting] = useState(false);
@@ -69,6 +91,7 @@ export function BookingDialog({
   const [studentNote, setStudentNote] = useState("");
   const [consent, setConsent] = useState(false);
   const plan = report?.plan;
+  const firstTask = plan?.curriculum[0].units[0];
   const lessons = kind === "course" && plan ? plan.lessons : 1;
   const total = teacher.rate * lessons;
   const title = kind === "course" && plan ? plan.title : singleLessonTitle(goals);
@@ -86,7 +109,7 @@ export function BookingDialog({
     return groupSlots(slots, zone);
   }, [teacher, now, busy, zone, match, kind, goals]);
   const suggested = match?.routine.preferred ?? suggestedSlot(groups.flat(), zone) ?? 0;
-  const [slot, setSlot] = useState(resume?.starts ?? (demo ? suggested : 0));
+  const [slot, setSlot] = useState(resume?.starts ?? choice.courseStart ?? (demo ? suggested : 0));
   const [dateIndex, setDateIndex] = useState(
     Math.max(
       0,
@@ -94,6 +117,31 @@ export function BookingDialog({
     ),
   );
   const validSlot = groups.some((g) => g.includes(slot));
+  const proposedStarts = useMemo(
+    () =>
+      kind === "course" && goals && match && validSlot
+        ? courseDates(match, goals, now, slot, busy[teacher.id])
+        : undefined,
+    [kind, goals, match, validSlot, now, slot, busy, teacher.id],
+  );
+  const [reviewedDates, setReviewedDates] = useState(resume ? proposedStarts : undefined);
+  const datesChanged =
+    step === "review" &&
+    validSlot &&
+    kind === "course" &&
+    (reviewedDates?.length !== proposedStarts?.length ||
+      !!reviewedDates?.some((s, i) => s !== proposedStarts?.[i]));
+  const proposedSchedule =
+    proposedStarts?.length && goals ? (
+      <CourseDates
+        key={step}
+        dates={proposedStarts}
+        goals={goals}
+        zone={zone}
+        alternate={teacher.zone}
+        context="booking"
+      />
+    ) : null;
   const activeDate = validSlot
     ? groups.findIndex((g) => g.includes(slot))
     : Math.min(dateIndex, Math.max(0, groups.length - 1));
@@ -101,11 +149,28 @@ export function BookingDialog({
   const daySize = 4;
   const offset = Math.floor(activeDate / daySize) * daySize;
   const body = useRef<HTMLDivElement>(null);
+  const showUpdatedDates = useRef(false);
+  const backToTimes = () => {
+    showUpdatedDates.current = datesChanged;
+    setStep("time");
+    setConsent(false);
+    setError("");
+  };
   useEffect(() => {
     const dialog = body.current?.closest("dialog");
     if (dialog) {
       dialog.scrollTop = 0;
       dialog.focus({ preventScroll: true });
+      if (step === "time" && showUpdatedDates.current) {
+        showUpdatedDates.current = false;
+        const schedule = dialog.querySelector<HTMLDetailsElement>("details.course-dates");
+        if (schedule) {
+          schedule.open = true;
+          const heading = schedule.querySelector("summary");
+          heading?.focus({ preventScroll: true });
+          heading?.scrollIntoView({ block: "center" });
+        }
+      }
     }
   }, [step]);
   const pickDay = (i: number) => {
@@ -113,6 +178,7 @@ export function BookingDialog({
     setSlot(0);
   };
   const submit = async () => {
+    if (listingProblem || datesChanged || !validSlot || submitting) return;
     setSubmitting(true);
     setError("");
     try {
@@ -126,6 +192,7 @@ export function BookingDialog({
           displayZone: zone,
           studentNote: studentNote.trim() || undefined,
           expectedRate: teacher.rate,
+          proposedStarts: reviewedDates,
           consent,
         });
         await refresh();
@@ -138,6 +205,7 @@ export function BookingDialog({
           lessons,
           course: title,
           created: Date.now(),
+          proposedStarts: reviewedDates,
           displayZone: zone,
           studentNote: studentNote.trim() || undefined,
           status: "requested",
@@ -331,6 +399,11 @@ export function BookingDialog({
                 <strong>${teacher.rate}</strong> {zh ? "/ 节" : "/ lesson"}
               </span>
             </div>
+            {listingProblem && (
+              <p className="error" role="alert">
+                {problemText(listingProblem)}
+              </p>
+            )}
             {plan?.limited && kind === "course" && (
               <p className="level-check-note">
                 {zh ? (
@@ -423,6 +496,15 @@ export function BookingDialog({
                     </button>
                   </div>
                 )}
+                {goals && firstTask && teacher.skills.includes(firstTask.skill) && (
+                  <details className="lesson-preview">
+                    <summary>
+                      <span>{zh ? "首课练什么？" : "Inside your first lesson"}</span>
+                      {tr(dimensions[firstTask.topic].label)}
+                    </summary>
+                    <LessonOutline goals={goals} />
+                  </details>
+                )}
                 {validSlot ? (
                   <div role="status" className="booking-suggest chosen">
                     <CalendarDays size={18} />
@@ -505,6 +587,7 @@ export function BookingDialog({
                         </button>
                       ))}
                     </div>
+                    {proposedSchedule}
                     {kind === "course" && (
                       <p className="fine">
                         {zh ? (
@@ -552,7 +635,20 @@ export function BookingDialog({
                     </p>
                   )}
                 </div>
-                {!validSlot && (
+                {proposedSchedule}
+                {goals?.feedbackStyle &&
+                  plan &&
+                  plan.distribution[goals.feedbackStyle.skill] > 0 &&
+                  teacher.skills.includes(goals.feedbackStyle.skill) && (
+                    <div className="booking-style">
+                      <b>
+                        {zh ? "将分享的教法偏好" : "Preference to share"} ·{" "}
+                        {tr(goals.feedbackStyle.skill)} · {styleName(goals.feedbackStyle.style, zh)}
+                      </b>
+                      <p>{lessonCue(goals.feedbackStyle.style, zh)}</p>
+                    </div>
+                  )}
+                {!listingProblem && !validSlot && (
                   <p className="error" role="alert">
                     {zh
                       ? "所选时间已无法预约。请返回选择其他时间。"
@@ -569,6 +665,7 @@ export function BookingDialog({
                 )}
                 {(simulated || account) && (
                   <LessonNote
+                    goals={goals}
                     value={studentNote}
                     change={(v) => {
                       setStudentNote(v);
@@ -598,11 +695,12 @@ export function BookingDialog({
                       />
                       <span>
                         {zh ? (
-                          `我同意将我的姓名、预约时区${goals ? "、学习目标、各项成绩、个人偏好和小测结果" : ""}${studentNote.trim() ? "及课前留言" : ""}提供给这位老师，并在对方接受预约后分享我的邮箱（${account.email}）。我同意`
+                          `我同意将我的姓名、预约时区${goals ? "、学习目标、各项成绩、个人偏好和小测结果" : ""}${reviewedDates ? "、建议课表" : ""}${studentNote.trim() ? "及课前留言" : ""}提供给这位老师，并在对方接受预约后分享我的邮箱（${account.email}）。我同意`
                         ) : (
                           <>
                             I agree to share my name and selected time zone
                             {goals ? ", goals, score details, preferences and skill check results" : ""}
+                            {reviewedDates ? ", proposed schedule" : ""}
                             {studentNote.trim() ? " and my lesson note" : ""} with this teacher, and my
                             email ({account.email}) once they accept. I agree to the{" "}
                           </>
@@ -633,9 +731,13 @@ export function BookingDialog({
                             : "Once accepted, agree on payment directly with your teacher.")}
                   </span>
                 </div>
-                {error && (
+                {!listingProblem && validSlot && (datesChanged || error) && (
                   <p className="error" role="alert">
-                    {problemText(error)}
+                    {datesChanged
+                      ? zh
+                        ? "部分建议日期已变更，首课时间不变。请先核对更新后的课表。"
+                        : "Your first lesson is unchanged. Please check the new dates for later lessons before sending."
+                      : problemText(error)}
                   </p>
                 )}
               </>
@@ -659,20 +761,28 @@ export function BookingDialog({
           </span>
           <div className="row">
             {step === "review" && (
-              <button
-                disabled={submitting}
-                className="subtle"
-                onClick={() => {
-                  setStep("time");
-                  setError("");
-                }}
-              >
+              <button disabled={submitting} className="subtle" onClick={backToTimes}>
                 {zh ? "返回" : "Back"}
               </button>
             )}
             {step === "time" ? (
-              <button className="button primary" disabled={!validSlot} onClick={() => setStep("review")}>
+              <button
+                className="button primary"
+                disabled={!validSlot || !!listingProblem}
+                onClick={() => {
+                  setReviewedDates(proposedStarts);
+                  setStep("review");
+                }}
+              >
                 {zh ? "核对预约" : "Review booking"}
+              </button>
+            ) : listingProblem ? (
+              <button className="button primary" disabled={submitting} onClick={onClose}>
+                {zh ? "关闭" : "Close booking"}
+              </button>
+            ) : datesChanged ? (
+              <button className="button primary" disabled={submitting} onClick={backToTimes}>
+                {zh ? "核对新课表" : "Check new dates"}
               </button>
             ) : !simulated && !account ? (
               <a

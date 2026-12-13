@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 import { type Reservation, examLabel, focusLabel, bandLabel } from "@/lib/model";
 import { type Decision, expiresAt } from "@/lib/reservations";
+import { CourseDates } from "./course-dates";
 import { lessonTime } from "@/lib/schedule";
+import { reviewDates } from "@/lib/course-calendar";
 import { agendaFor, currentBooking, type AgendaFilter } from "@/lib/agenda";
 import { Practice } from "./practice";
 import { LessonNote } from "./lesson-note";
@@ -72,11 +74,25 @@ export function ReservationCard({
     zh,
   } = useLanguage();
 
-  const { zone: browserZone, account, now, refresh } = useMarket();
+  const { zone: browserZone, account, now, refresh, teachers, busy } = useMarket();
   const r = currentBooking(item, now);
   const studentZone = r.displayZone ?? r.goals?.zone;
   const zone = teaching ? browserZone : (studentZone ?? browserZone);
   const otherZone = teaching ? studentZone : browserZone;
+  const profile =
+    teaching && !practice ? account?.application?.profile : teachers.find((t) => t.id === r.teacherId);
+  const proposals = r.proposedStarts;
+  const activeCourse =
+    !!proposals &&
+    proposals.length === r.lessons &&
+    ["requested", "accepted", "checkout", "paid"].includes(r.status);
+  const conflicts = useMemo(
+    () =>
+      activeCourse && profile && proposals && r.goals
+        ? reviewDates(profile, r.goals, proposals, r.created, now, busy[r.teacherId])
+        : undefined,
+    [activeCourse, profile, proposals, r.goals, r.created, now, busy, r.teacherId],
+  );
   const [reply, setReply] = useState("");
   const confirmBox = useRef<HTMLDivElement>(null);
   const notice = useRef<HTMLSpanElement>(null);
@@ -239,6 +255,16 @@ export function ReservationCard({
           <p dir="auto">{r.teacherNote}</p>
         </div>
       )}
+      {r.goals && proposals && activeCourse && (
+        <CourseDates
+          dates={proposals}
+          goals={r.goals}
+          zone={zone}
+          alternate={teaching ? studentZone : profile?.zone}
+          context={teaching ? "teacher" : "student"}
+          conflicts={conflicts}
+        />
+      )}
       {teaching && r.goals && <LearningBrief goals={r.goals} lessons={r.lessons} />}
       {!teaching && !practice && <LessonFeedback r={r} />}
       {r.status === "requested" && (
@@ -344,7 +370,9 @@ export function ReservationCard({
                 ? "这个时间将重新开放给其他学生预约。"
                 : "This time will reopen for other students."}
           </p>
-          {confirm === "accept" && <LessonNote teacher value={reply} change={setReply} />}
+          {confirm === "accept" && (
+            <LessonNote teacher goals={r.goals} value={reply} change={setReply} />
+          )}
           <div className="row">
             <button
               className={"button compact " + (confirm === "accept" ? "primary" : "dark")}

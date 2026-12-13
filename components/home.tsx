@@ -6,7 +6,9 @@ import { switchGap } from "@/lib/advice";
 import { demoGoals } from "@/lib/model";
 import { examples } from "@/lib/examples";
 import { findMatches } from "@/lib/match";
-import { CircleCheck, Clock3, Play, Plus, Sparkles } from "lucide-react";
+import { Clock3, Play, Plus, Sparkles, MessagesSquare } from "lucide-react";
+import type { StylePreference } from "@/lib/teaching-samples";
+import { HomeComparison } from "./feedback-choice";
 import { Featured } from "./teachers";
 import { Spot, StartLink, Portrait, useMarket } from "./shared";
 
@@ -21,7 +23,7 @@ const steps = [
   ],
   [
     "Choose your teacher",
-    "See why each teacher fits your needs, from essay feedback to mock interviews. Start with one lesson or a course.",
+    "Compare two explanations of the same IELTS answer. Check your fit and price, then start with one lesson or a course.",
   ],
 ];
 
@@ -33,6 +35,12 @@ const faqAnswers = (zh: boolean) => [
         ? "可以。当前分数选择“我不确定”，我们会先提供初步计划，并安排老师在第一节课评估你的水平。问卷仅用于备考规划，正式雅思成绩以官方考试结果为准。"
         : "Yes. Choose “I’m not sure” for your current band. We’ll suggest a starting plan with a teacher-led level check in your first lesson. The quiz helps you plan. Only an official test can give you an IELTS result."}
     </>,
+  ],
+  [
+    zh ? "选了喜欢的讲解，会怎样影响推荐？" : "How does choosing a reply affect my matches?",
+    zh
+      ? "对比时先隐藏老师姓名和课价。确认应用后，我们只记录你选择的单项和教法。老师在计划内的该单项提供同类讲解示例，匹配度最多可增加 6 分。预算、时间、授课语言和课程要求始终不变。你可以随时清除偏好。"
+      : "Names and prices stay hidden until you choose or reveal both. Apply a choice to save the skill and teaching style. Teachers who demonstrate that approach for the skill in your plan can gain up to six fit points. Your budget, schedule, language and course requirements still apply. Clear your preference at any time.",
   ],
   [
     "How are my teachers chosen?",
@@ -176,7 +184,7 @@ function MatchExample() {
   );
 }
 
-export function Home() {
+export function Home({ onStyle }: { onStyle: (style: StylePreference) => void }) {
   const { tr, zh } = useLanguage();
 
   return (
@@ -191,11 +199,14 @@ export function Home() {
           fetchPriority="high"
         />
         <div className="wrap hero-content">
+          <div className="hero-topic">
+            {zh ? "雅思一对一 · 学术类与培训类" : "IELTS · Academic & General Training"}
+          </div>
           <h1>
-            {zh ? "找到适合你的" : "Find your perfect"}
+            {zh ? "先看怎么教" : "See how they teach."}
             <br />
             <span>
-              {zh ? "雅思老师" : "IELTS teacher"}
+              {zh ? "再选雅思老师" : "Find your match."}
               <svg viewBox="0 0 450 23" preserveAspectRatio="none" fill="none" aria-hidden="true">
                 <path
                   d="M3 18C116 0 324-9 446 15C450 16 449 20 444 20C317 7 130 10 6 23C1 24-2 20 3 18Z"
@@ -207,34 +218,48 @@ export function Home() {
           <p>
             {zh ? (
               <>
-                结合你的目标分数和薄弱项，
+                同一道题，先看两位老师的讲解。
                 <br />
-                为你推荐老师、课程和备考周期。
+                再按你的目标和预算制定备考计划。
               </>
             ) : (
-              "See which skills to work on, how long to study and why a teacher fits your target band."
+              "Compare two teachers’ feedback. Get a study plan with lessons, timing and cost for your target band."
             )}
           </p>
           <div className="hero-actions">
             <StartLink>{zh ? "开始匹配" : "Find my match"}</StartLink>
-            <a href="#demo" className="button try-demo">
-              <Play size={18} strokeWidth={2.3} fill="currentColor" />
-              {zh ? "查看演示" : "Try demo"}
-            </a>
+            <button
+              type="button"
+              className="button try-demo"
+              onClick={() => {
+                const section = document.getElementById("feedback");
+                section?.focus({ preventScroll: true });
+                section?.scrollIntoView({
+                  block: "start",
+                  behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                    ? "instant"
+                    : "smooth",
+                });
+              }}
+            >
+              <MessagesSquare size={19} />
+              {zh ? "对比讲解" : "Compare feedback"}
+            </button>
           </div>
           <div className="hero-facts">
             <span>
               <Clock3 />
-              {zh ? "2 分钟问卷" : "2-minute quiz"}
+              {zh ? "2 分钟 · 免费，无需注册" : "2 minutes · Free, no sign-up"}
             </span>
             <i aria-hidden="true" />
-            <span>
-              <CircleCheck />
-              {zh ? "免费，无需注册" : "Free, no sign-up"}
-            </span>
+            <a href="#demo" className="hero-demo-link">
+              <Play size={14} fill="currentColor" />
+              {zh ? "查看演示" : "Try demo"}
+            </a>
           </div>
         </div>
       </section>
+      <HomeComparison onApply={onStyle} />
       <Featured />
       <section className="how" id="how-it-works" aria-labelledby="how-heading">
         <div className="wrap">

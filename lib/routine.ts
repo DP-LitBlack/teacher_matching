@@ -28,7 +28,8 @@ function allowed(local: number, g: Goals) {
   const [start, end] = hours[g.when];
   return d.getUTCHours() >= start && d.getUTCHours() < end;
 }
-export const withinPreferences = (slot: number, g: Goals) => allowed(wallClock(slot, g.zone), g);
+export const withinPreferences = (slot: number, g: Goals) =>
+  (g.when === "Flexible" && !g.studyDays?.length) || allowed(wallClock(slot, g.zone), g);
 export const beforeDeadline = (slot: number, now: number, g: Goals) =>
   !g.deadline || slot + lessonTime <= now + g.deadline * 7 * day;
 
@@ -38,7 +39,7 @@ export function matchingSlots(t: Hours, g: Goals, now: number, busy: number[] = 
   );
 }
 
-function conveniences(clock: number, g: Goals) {
+export function conveniences(clock: number, g: Goals) {
   if (g.when !== "Flexible" && g.when !== "Weekends") return 1;
   const hour = clock / 60;
   return hour >= 8 && hour < 21 ? 1 : hour >= 6 && hour < 23 ? 0.68 : 0.08;

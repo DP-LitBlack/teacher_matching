@@ -1,0 +1,136 @@
+.lesson-note {
+  scroll-margin-block: 6rem 7rem;
+}
+.lesson-note textarea {
+  field-sizing: content;
+  min-height: 5rem;
+  max-height: 16rem;
+}
+.draft-choices {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block: 9px;
+}
+.draft-choices span {
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 0.86rem;
+  margin-right: 3px;
+}
+.draft-choices button {
+  background: white;
+  color: var(--deep);
+  border: 1px solid #bfd1ff;
+  min-height: 36px;
+  font-weight: 650;
+  padding: 5px 10px;
+  border-radius: 9px;
+  font-size: 0.85rem;
+}
+.draft-choices button:hover {
+  background: #edf4ff;
+}
+.draft-choices.inserted button {
+  font-size: 0.82rem;
+  color: var(--body);
+  border-color: var(--line);
+}
+.outline-label,
+.outline-toggle {
+  display: flex;
+  align-items: center;
+  color: var(--deep);
+  font-size: 0.9rem;
+  gap: 6px;
+  font-weight: 680;
+}
+.outline-toggle {
+  min-height: 40px;
+  text-align: left;
+}
+.outline-toggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.lesson-preview .session-outline {
+  padding: 0 16px 4px;
+}
+.outline-label {
+  color: var(--ink);
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  margin: 0 0 2px;
+}
+@media (max-width: 380px) {
+  .lesson-preview .session-outline {
+    padding-inline: 12px;
+  }
+}
+.session-outline ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.session-outline li {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  margin: 0;
+  padding: 10px 0;
+}
+.session-outline li + li {
+  border-top: 1px solid var(--line);
+}
+.session-outline li > span {
+  font-size: 0.81rem;
+  line-height: 1.35;
+  border-radius: 7px;
+  padding: 5px 2px;
+  text-align: center;
+  background: #eaf1ff;
+  color: var(--deep);
+  font-weight: 700;
+}
+.session-outline li b {
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.lesson-preview .session-outline li p,
+.learning-brief .session-outline li p {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--body);
+  margin: 3px 0 0;
+}
+@media (max-width: 480px) {
+  .draft-choices span {
+    flex-basis: 100%;
+  }
+  .draft-choices button {
+    min-height: 40px;
+  }
+  .session-outline li {
+    gap: 7px;
+    grid-template-columns: 3.2rem minmax(0, 1fr);
+  }
+  .session-outline li > span {
+    font-size: 0.77rem;
+  }
+}
+@media (max-width: 350px) {
+  .session-outline li {
+    display: block;
+  }
+  .session-outline li > span {
+    padding: 4px 7px;
+    float: left;
+    margin-right: 9px;
+  }
+  .session-outline li p {
+    clear: both;
+    padding-top: 4px;
+  }
+}

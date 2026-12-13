@@ -9,6 +9,7 @@ import {
   wallClock,
   bookingLead,
   bookingWindow,
+  maxDaysOff,
   hoursForDay,
   scheduleGroups,
   weekdaysInOrder,
@@ -41,9 +42,13 @@ export function ScheduleSummary({ profile }: { profile: TeachingSchedule }) {
 export function Availability({
   profile,
   update,
+  appointments = [],
+  suggestions = [],
 }: {
   profile: TeachingSchedule;
   update: (patch: Partial<TeachingSchedule>) => void;
+  appointments?: number[];
+  suggestions?: number[];
 }) {
   const { zh, tr } = useLanguage();
   const [editing, setEditing] = useState<number | null>(null);
@@ -78,8 +83,8 @@ export function Availability({
     <>
       <p className="form-intro">
         {zh
-          ? "按你的时区设置每周可约的首课。学生会看到换算后的当地时间。"
-          : "Set weekly openings for first lessons in your time zone. Students see them in their own time."}
+          ? "按你的时区设置每周授课时间。学生会看到换算后的当地时间。"
+          : "Set your weekly teaching hours. Students see them in their own time zone."}
       </p>
       <TimeZone value={profile.zone} onChange={(zone) => update({ zone })} />
       <fieldset className="field day-field" id="teaching-days">
@@ -211,7 +216,7 @@ export function Availability({
           </div>
         )}
       </fieldset>
-      <DaysOff profile={profile} update={update} />
+      <DaysOff profile={profile} update={update} appointments={appointments} suggestions={suggestions} />
     </>
   );
 }
@@ -219,21 +224,49 @@ export function Availability({
 function DaysOff({
   profile,
   update,
+  appointments,
+  suggestions,
 }: {
   profile: TeachingSchedule;
   update: (hours: Partial<TeachingSchedule>) => void;
+  appointments: number[];
+  suggestions: number[];
 }) {
   const { now } = useMarket();
   const { zh, localeDate, localeZone } = useLanguage();
-  const start = Math.floor(wallClock(now + bookingLead, profile.zone) / day) * day;
-  const end = wallClock(now + bookingWindow, profile.zone);
+  const [view, setView] = useState("near");
+  const localDate = (s: number) => Math.floor(wallClock(s, profile.zone) / day) * day;
+  const today = localDate(now);
+  const first = new Date(today);
+  // This month plus seven more cover a 24-week course starting near
+  // the end of the 15-day booking window, including over New Year.
+  const months = Array.from({ length: 9 }, (_, i) =>
+    Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + i, 1),
+  );
+  const held = new Set(appointments.map(localDate));
+  const proposed = new Set(suggestions.map(localDate));
+  const lessonDays = [...new Set([...held, ...proposed])]
+    .filter((d) => d >= today)
+    .sort((a, b) => a - b);
+  const off = (profile.closedDates ?? []).filter((v) => v >= dateKey(today));
+  const month = months.findIndex((d) => String(d) === view);
   const choices: number[] = [];
-  const off = (profile.closedDates ?? []).filter((v) => v >= dateKey(start));
-  for (let d = start; d <= end; d += day) {
-    if (hoursForDay(profile, new Date(d).getUTCDay()).length || off.includes(dateKey(d)))
-      choices.push(d);
+  if (view === "lessons") choices.push(...lessonDays);
+  else if (view === "off") choices.push(...off.map((k) => Date.parse(k)).sort((a, b) => a - b));
+  else {
+    const start = month < 0 ? localDate(now + bookingLead) : Math.max(today, months[month]);
+    const end = month < 0 ? localDate(now + bookingWindow) : months[month + 1] - day;
+    for (let d = start; d <= end; d += day) {
+      if (
+        hoursForDay(profile, new Date(d).getUTCDay()).length ||
+        off.includes(dateKey(d)) ||
+        held.has(d) ||
+        proposed.has(d)
+      )
+        choices.push(d);
+    }
   }
-  if (!choices.length) return null;
+  if (!profile.weekdays.length && !off.length && !lessonDays.length) return null;
   return (
     <details className="days-off">
       <summary>
@@ -252,10 +285,49 @@ function DaysOff({
       </summary>
       <p className="fine">
         {zh
-          ? "选择近期不接受新预约的日期，每周时间表保持不变。"
-          : "Select dates to close to new requests without changing your weekly hours."}{" "}
+          ? "停课日不接受新预约，也不会排入新的建议课表。现有预约不变。"
+          : "Days off are excluded from new bookings and course plans. Existing bookings stay in place."}{" "}
         {localeZone(profile.zone)}
       </p>
+      <label className="days-filter">
+        {zh ? "查看日期" : "Show dates"}
+        <Select value={view} onChange={(e) => setView(e.currentTarget.value)}>
+          <option value="near">{zh ? "近期可约日期" : "Booking window"}</option>
+          {!!lessonDays.length && (
+            <option value="lessons">{zh ? "首课与建议日期" : "First and proposed lessons"}</option>
+          )}
+          <option value="off">
+            {zh ? "已选停课日" : "Selected days off"} · {off.length}
+          </option>
+          {months.slice(0, -1).map((d) => {
+            const count = off.filter((v) => v.startsWith(dateKey(d).slice(0, 7))).length;
+            return (
+              <option key={d} value={d}>
+                {localeDate(d, "UTC", { month: "long", year: "numeric" })}
+                {count ? (zh ? " · 已选 " + count + " 天" : " · " + count + " off") : ""}
+              </option>
+            );
+          })}
+        </Select>
+      </label>
+      {!choices.length && (
+        <p className="fine" role="status">
+          {view === "off"
+            ? zh
+              ? "还没有设置停课日。"
+              : "No days off selected."
+            : zh
+              ? "此时间范围内没有授课日。"
+              : "No teaching days in this range."}
+        </p>
+      )}
+      {off.length >= maxDaysOff && (
+        <p className="fine" role="status">
+          {zh
+            ? "最多可设置 31 个停课日。如需添加，请先取消一天。"
+            : "You can close up to 31 dates. Reopen a day to add another."}
+        </p>
+      )}
       <div
         className="options"
         role="group"
@@ -268,13 +340,22 @@ function DaysOff({
             <button
               key={key}
               type="button"
+              data-date={key}
+              disabled={!closed && off.length >= maxDaysOff}
               aria-pressed={closed}
               onClick={() => {
                 const dates = closed ? off.filter((x) => x !== key) : [...off, key].sort();
                 update({ closedDates: dates.length ? dates : undefined });
               }}
             >
-              {localeDate(d, "UTC", { month: "short", day: "numeric", weekday: "short" })}
+              <time dateTime={key}>
+                {localeDate(d, "UTC", { month: "short", day: "numeric", weekday: "short" })}
+              </time>
+              {held.has(d) ? (
+                <small>{zh ? "首课预约" : "First lesson"}</small>
+              ) : proposed.has(d) ? (
+                <small>{zh ? "建议上课日" : "Proposed"}</small>
+              ) : null}
             </button>
           );
         })}

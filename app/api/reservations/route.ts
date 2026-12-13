@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { appointmentGoals } from "@/lib/lesson-prep";
+import { courseDates } from "@/lib/course-calendar";
 import { noteSchema } from "@/lib/lesson-note";
 import { singleLessonTitle } from "@/lib/model";
 import {
@@ -32,13 +34,26 @@ export const dynamic = "force-dynamic";
 
 export const POST = handle(async (req) => {
   const user = await identity();
-  const { teacherId, starts, goals, kind, studentName, studentNote, displayZone, expectedRate } =
-    bookingSchema.parse(await readBody(req));
+  const {
+    teacherId,
+    starts,
+    goals: requestedGoals,
+    kind,
+    studentName,
+    studentNote,
+    displayZone,
+    expectedRate,
+    proposedStarts,
+  } = bookingSchema.parse(await readBody(req));
   const t = await getTeacher(teacherId);
   if (!t || t.status !== "approved")
     throw new Problem(409, "This teacher is no longer listed. Choose another teacher.");
   if (user.userId === t.owner) throw new Problem(403, "You can’t book your own lesson.");
   const profile: Profile = JSON.parse(t.profile);
+  const goals =
+    requestedGoals && kind === "lesson"
+      ? appointmentGoals(requestedGoals, profile.skills)
+      : requestedGoals;
   const now = Date.now();
   if (profile.rate !== expectedRate)
     throw new Problem(
@@ -50,6 +65,7 @@ export const POST = handle(async (req) => {
   if (kind === "course" && !goals)
     throw new Problem(400, "Please get a study plan before booking a course.");
   let course: Recommendation | null = null;
+  let proposal: number[] | undefined;
   if (goals) {
     const holds = await db
       .prepare(
@@ -69,9 +85,8 @@ export const POST = handle(async (req) => {
         user.userId,
       )
       .all<{ starts: number }>();
-    const report = findMatches([{ ...profile, id: teacherId }], goals, now, {
-      [teacherId]: holds.results.map((c) => c.starts),
-    });
+    const busy = holds.results.map((c) => c.starts);
+    const report = findMatches([{ ...profile, id: teacherId }], goals, now, { [teacherId]: busy });
     const match = report.matches[0];
     if (!match || !match.slots.includes(starts))
       throw new Problem(
@@ -85,6 +100,17 @@ export const POST = handle(async (req) => {
           "This full course no longer fits the teacher’s skills, schedule or your deadline. Refresh the plan to see other options.",
         );
       course = report.plan;
+      // Compute the private snapshot from the current calendars. The optional
+      // client copy detects changes since review and is never trusted as input.
+      proposal = courseDates(match, goals, now, starts, busy);
+      if (
+        proposal.length !== course.lessons ||
+        (proposedStarts &&
+          (proposedStarts.length !== proposal.length ||
+            proposal.some((s, i) => proposedStarts[i] !== s)))
+      ) {
+        throw new Problem(409, "The proposed dates changed. Go back and review the updated schedule.");
+      }
     }
   }
   const id = crypto.randomUUID();
@@ -107,6 +133,15 @@ export const POST = handle(async (req) => {
   const [, result] = await db.batch([
     db.prepare(expireSql).bind(...expiryParams(now)),
     db.prepare(holdSql).bind(...params),
+    ...(proposal
+      ? [
+          db
+            .prepare(
+              "INSERT INTO course_proposals (booking,starts_json) SELECT id,? FROM reservations WHERE id=? AND student=?",
+            )
+            .bind(JSON.stringify(proposal), id, user.userId),
+        ]
+      : []),
     ...(displayZone
       ? [
           db

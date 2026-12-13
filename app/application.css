@@ -457,11 +457,54 @@
   min-height: 43px;
   padding-inline: 4px;
 }
+.teach-form .days-off .days-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 0.92rem;
+  font-weight: 630;
+}
+.days-filter .select-wrap {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  flex: 1 1 235px;
+}
+.days-filter select {
+  min-height: 42px;
+}
+.teach-form .days-off .options button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+}
+.teach-form .days-off small {
+  font-size: 0.78rem;
+  color: var(--deep);
+}
 .teach-form .days-off .options button[aria-pressed="true"] {
   background: #fff5ed;
   border-color: #a0471b;
   color: #893500;
+}
+.days-off .options button[aria-pressed="true"] time {
   text-decoration: line-through;
+}
+.days-off .options button[aria-pressed="true"] small {
+  color: inherit;
+}
+.days-off .options button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+@media (max-width: 540px) {
+  .days-filter .select-wrap {
+    flex-basis: 100%;
+  }
 }
 @media (max-width: 540px) {
   .teach-form.edit-hours {

@@ -53,6 +53,7 @@ test("student requests and teacher replies use the right schedule and keep notes
     zone: "UTC",
     when: "Flexible",
     spoken: "Mandarin",
+    feedbackStyle: { skill: "Writing", style: "guide" },
   };
   const studentNote = "我想练习用具体的例子支持自己的观点。";
   const teacherNote = "Bring a paragraph with two examples.";
@@ -74,6 +75,14 @@ test("student requests and teacher replies use the right schedule and keep notes
   assert.equal((await book("student", { studentNote: "Call 5551234567." })).status, 400);
   assert.equal((await book("student", { studentNote: "x".repeat(281) })).status, 400);
   assert.equal((await book("student", { displayZone: "Asia/Unknown" })).status, 400);
+  assert.equal(
+    (
+      await book("student", {
+        goals: { ...goals, feedbackStyle: { ...goals.feedbackStyle, teacherId } },
+      })
+    ).status,
+    400,
+  );
   const saved = await book("student");
   assert.equal(saved.status, 201);
   const { id } = await saved.json();
@@ -86,6 +95,7 @@ test("student requests and teacher replies use the right schedule and keep notes
   assert.equal(pending.goals.zone, "UTC");
   assert.equal(pending.displayZone, "Asia/Hong_Kong");
   assert.equal(pending.goals.spoken, "Mandarin");
+  assert.deepEqual(pending.goals.feedbackStyle, goals.feedbackStyle);
   assert.equal(pending.goals.budget, 0);
   assert.equal(pending.goals.courseBudget, undefined);
   assert.equal((await account("student")).bookings[0].contact, null);

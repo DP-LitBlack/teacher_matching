@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Language } from "@/lib/i18n/locale";
 import { LanguageProvider, useLanguage } from "./language";
 import { Check, X } from "lucide-react";
+import type { StylePreference } from "@/lib/teaching-samples";
 import type { PracticeDraft } from "@/lib/teacher-draft";
 import { readDraft, storeDraft, type QuizDraft } from "@/lib/quiz-draft";
 import { validZone, goalSchema } from "@/lib/validation";
@@ -36,6 +37,7 @@ const isTour = (page: string) => page === "demo" || page === "lab" || page === "
 const titles: Record<string, string> = {
   home: "Find your IELTS teacher",
   teachers: "Find teachers",
+  feedback: "Compare IELTS teacher feedback",
   quiz: "Matching quiz",
   saved: "Saved teachers",
   plan: "My study plan",
@@ -99,6 +101,7 @@ function MarketplaceSurface({
   const [completed, setCompleted] = useState<string[]>([]);
   const [trialProgress, setTrialProgress] = useState<string[]>([]);
   const [plan, setPlan] = useState<Goals | null>(null);
+  const [startStyle, setStartStyle] = useState<StylePreference>();
   const [draft, setDraft] = useState<QuizDraft | null>(null);
   const updateDraft = useCallback((next: QuizDraft | null) => {
     setDraft(next);
@@ -180,6 +183,7 @@ function MarketplaceSurface({
       setProfile(null);
       setBooking(null);
       setPage(route);
+      if (route !== "quiz") setStartStyle(undefined);
       if (!isTour(route)) {
         setApplicationDemo(null);
         setSample(null);
@@ -230,7 +234,7 @@ function MarketplaceSurface({
     document.title = "Bandwise | " + tr(titles[page] ?? titles.home);
   }, [page, tr]);
   useEffect(() => {
-    if (page === "how-it-works" || page === "faq") {
+    if (page === "how-it-works" || page === "faq" || page === "feedback") {
       const target = document.getElementById(page);
       if (target) {
         target.tabIndex = -1;
@@ -333,9 +337,9 @@ function MarketplaceSurface({
     go,
     save,
     view: setProfile,
-    book: (teacher, goals = null, separate) => {
+    book: (teacher, goals = null, separate, courseStart) => {
       setProfile(null);
-      setBooking({ teacher, goals, separate });
+      setBooking({ teacher, goals, separate, courseStart });
     },
   };
   const finishQuiz = (value: Goals) => {
@@ -372,6 +376,7 @@ function MarketplaceSurface({
         ) : page === "quiz" ? (
           <Quiz
             initial={plan}
+            startStyle={startStyle}
             draft={draft}
             persist={updateDraft}
             onComplete={finishQuiz}
@@ -404,8 +409,8 @@ function MarketplaceSurface({
             key={replay}
             draft={applicationDemo}
             onDraft={setApplicationDemo}
-            changeHours={(id, schedule) =>
-              setSimulation((entries) => entries.map((t) => (t.id === id ? { ...t, ...schedule } : t)))
+            updateTeacher={(id, changes) =>
+              setSimulation((entries) => entries.map((t) => (t.id === id ? { ...t, ...changes } : t)))
             }
             booking={preview}
             update={(lesson) => {
@@ -441,7 +446,12 @@ function MarketplaceSurface({
             <Reservations />
           </StudyPlan>
         ) : (
-          <Home />
+          <Home
+            onStyle={(style) => {
+              setStartStyle(style);
+              go("quiz");
+            }}
+          />
         )}
       </main>
       <Footer />

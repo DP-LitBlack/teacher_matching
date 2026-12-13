@@ -67,7 +67,7 @@ html[lang="zh-CN"]:root {
 }
 :lang(zh) :is(.button, .subtle, .nav a, .text-link) {
   word-break: keep-all;
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
 }
 :lang(zh) :is(.nav a, .saved-link, .header-actions .button) {
   white-space: nowrap;

@@ -1,10 +1,12 @@
 "use client";
+import { LessonOutline } from "./lesson-outline";
 import { useLanguage } from "./language";
 
 import { useState } from "react";
 import { Check, ChevronDown, NotebookPen } from "lucide-react";
 import { canRespond, responseLabels, type Usefulness } from "@/lib/feedback";
 import { dimensions, teacherMethods } from "@/lib/learning";
+import { lessonCue, styleName } from "@/lib/teaching-samples";
 import { recommend } from "@/lib/course";
 import { bandLabel, type Goals, type Reservation } from "@/lib/model";
 import { Busy, requestJson, useMarket } from "./shared";
@@ -31,6 +33,16 @@ export function LearningBrief({ goals, lessons }: { goals: Goals; lessons: numbe
           <b>{zh ? `${tr(dimensions[first.topic].label)}。` : <>{dimensions[first.topic].label}.</>}</b>{" "}
           {first.task}
         </p>
+        {goals.feedbackStyle && plan.distribution[goals.feedbackStyle.skill] > 0 && (
+          <div className="brief-style">
+            <b>
+              {zh ? "学生偏好的教法" : "Preferred teaching style"} · {tr(goals.feedbackStyle.skill)} ·{" "}
+              {styleName(goals.feedbackStyle.style, zh)}
+            </b>
+            <p>{lessonCue(goals.feedbackStyle.style, zh)}</p>
+          </div>
+        )}
+        <LessonOutline goals={goals} collapsible />
         <div className="brief-allocation">
           {needs.map((n) => (
             <div key={n.skill}>

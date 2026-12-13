@@ -1,3 +1,4 @@
+import { sampleReplies } from "./sample-replies";
 import { type Teacher, exams } from "./model";
 
 // Illustrative data is deliberately separate from the approved teacher directory.
@@ -6,7 +7,8 @@ export const examples: Teacher[] = [
   {
     id: "ellie",
     portrait: 0,
-    bioZh: "带一篇你写起来吃力的作文来吧。我们会一起梳理论点，改写一个段落，再练习用英语说清楚你的想法。下次写作时，你就知道具体该改哪里了。",
+    bioZh:
+      "带一篇你写起来吃力的作文来吧。我们会一起梳理论点，改写一个段落，再练习用英语说清楚你的想法。下次写作时，你就知道具体该改哪里了。",
     expertise: ["argument", "accuracy", "precision"],
     methods: ["marking", "homework", "live"],
     levels: ["foundation", "development"],
@@ -26,7 +28,8 @@ export const examples: Teacher[] = [
   {
     id: "james",
     portrait: 1,
-    bioZh: "遇到陌生问题时大脑一片空白？我们从调整呼吸和组织回答开始。通过录音和回听，一起找出最影响表达的停顿和发音问题。",
+    bioZh:
+      "遇到陌生问题时大脑一片空白？我们从调整呼吸和组织回答开始。通过录音和回听，一起找出最影响表达的停顿和发音问题。",
     expertise: ["pronunciation", "fluency", "corrections", "signposts"],
     methods: ["mock", "live", "homework"],
     levels: ["foundation", "development", "advanced"],
@@ -46,7 +49,8 @@ export const examples: Teacher[] = [
   {
     id: "sophia",
     portrait: 2,
-    bioZh: "如果你在长篇阅读和图表写作中常常时间不够，我会带你做限时练习，标出解题线索，把图表的主要特征写成清晰的概述。",
+    bioZh:
+      "如果你在长篇阅读和图表写作中常常时间不够，我会带你做限时练习，标出解题线索，把图表的主要特征写成清晰的概述。",
     expertise: ["paraphrase", "headings", "evidence", "overview"],
     methods: ["timed", "marking", "homework"],
     levels: ["development", "advanced"],
@@ -66,7 +70,8 @@ export const examples: Teacher[] = [
   {
     id: "daniel",
     portrait: 3,
-    bioZh: "我会带你把简短、保守的回答扩展成自然流畅的故事。我们先练陌生话题，再把同样的想法写成短文。课后你还会得到一份专属表达清单。",
+    bioZh:
+      "我会带你把简短、保守的回答扩展成自然流畅的故事。我们先练陌生话题，再把同样的想法写成短文。课后你还会得到一份专属表达清单。",
     expertise: ["fluency", "precision", "tone"],
     methods: ["mock", "conversation", "live"],
     levels: ["foundation", "development"],
@@ -86,7 +91,8 @@ export const examples: Teacher[] = [
   {
     id: "anika",
     portrait: 4,
-    bioZh: "我们会从你的错题中找规律。问题在于拼写、干扰信息，还是没识别出同义替换？我会据此设计小练习，帮你抓住容易忽略的细节。",
+    bioZh:
+      "我们会从你的错题中找规律。问题在于拼写、干扰信息，还是没识别出同义替换？我会据此设计小练习，帮你抓住容易忽略的细节。",
     expertise: ["details", "corrections", "paraphrase", "accuracy", "evidence"],
     methods: ["homework", "timed", "marking"],
     levels: ["foundation", "development"],
@@ -106,7 +112,8 @@ export const examples: Teacher[] = [
   {
     id: "oliver",
     portrait: 5,
-    bioZh: "我的课从日常情境入手，比如给房东写信，或在工作中与同事交流。我们会练习调整语气、组织内容，确保回答覆盖题目的每项要求。",
+    bioZh:
+      "我的课从日常情境入手，比如给房东写信，或在工作中与同事交流。我们会练习调整语气、组织内容，确保回答覆盖题目的每项要求。",
     expertise: ["tone", "argument", "headings", "precision", "accuracy"],
     methods: ["marking", "mock", "homework"],
     levels: ["development", "advanced"],
@@ -126,7 +133,8 @@ export const examples: Teacher[] = [
   {
     id: "zoe",
     portrait: 6,
-    bioZh: "我们会把一段录音变成口语练习。先听出说话人的观点，再用自己的话复述并举例，最后把笔记整理成一段英文。",
+    bioZh:
+      "我们会把一段录音变成口语练习。先听出说话人的观点，再用自己的话复述并举例，最后把笔记整理成一段英文。",
     expertise: ["precision", "fluency", "signposts", "headings"],
     methods: ["conversation", "live", "timed"],
     levels: ["foundation", "development"],
@@ -146,7 +154,8 @@ export const examples: Teacher[] = [
   {
     id: "nora",
     portrait: 7,
-    bioZh: "英语表达已经比较自如，却在限时练习中容易出错？我们会比较不同版本的答案，挑出最重要的细节，并建立一套考场上也能用的检查流程。",
+    bioZh:
+      "英语表达已经比较自如，却在限时练习中容易出错？我们会比较不同版本的答案，挑出最重要的细节，并建立一套考场上也能用的检查流程。",
     expertise: ["accuracy", "overview", "argument", "signposts", "evidence"],
     methods: ["timed", "marking", "live"],
     levels: ["development", "advanced"],
@@ -163,7 +172,7 @@ export const examples: Teacher[] = [
     hours: [7, 11, 13, 16, 19],
     bio: "Already comfortable in English but losing precision under pressure? We’ll compare two versions of your writing, identify which details are essential and build an editing routine that fits inside the time limit.",
   },
-].map((teacher) => ({ ...teacher, sample: true }) as Teacher);
+].map((teacher) => ({ ...teacher, sample: true, demonstrations: sampleReplies[teacher.id] }) as Teacher);
 
 export const flags: Record<string, string> = {
   "United Kingdom": "🇬🇧",

@@ -59,6 +59,13 @@ try {
     await page.goto(pageUrl.href);
     await page.locator(".hero").waitFor();
     await capture("01-Home");
+    await choose("Compare feedback");
+    await page.setViewportSize({
+      width: 1440,
+      height: await page.locator("#feedback").evaluate((el) => el.offsetHeight),
+    });
+    await page.locator("#feedback").evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await capture("23-Feedback-comparison");
     const dismiss = async () => {
       await page.keyboard.press("Escape");
       await page.locator("dialog[open]").waitFor({ state: "detached" });
@@ -67,6 +74,12 @@ try {
     await page.locator(".lab-result.changed").waitFor();
     await page.setViewportSize({ width: 1440, height: 1030 });
     await capture("07-Match-lab");
+    await page.getByRole("button", { name: l(/Weekly schedule/) }).click();
+    await choose("Week 5 off");
+    await page.locator(".lab-week-check .falls-short").waitFor();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await capture("35-Week-five");
+    await page.getByRole("button", { name: l(/Section scores/) }).click();
     await choose("Reading 5.0");
     await choose("Explore this plan");
     await page.locator(".try-focus").click();
@@ -79,10 +92,33 @@ try {
       .getByRole("link", { name: l("Try demo") })
       .first()
       .click();
-    await choose("See Maya’s matches");
+    await page.locator(".demo-intro").waitFor();
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await capture("27-Student-demo");
+    await choose("Try a blind comparison");
+    await choose("I prefer B");
+    await page.locator(".choice-impact").waitFor();
+    await page.setViewportSize({ width: 1440, height: 1020 });
+    await page.locator("dialog").evaluate((el) => (el.scrollTop = 0));
+    await capture("24-Price-preview");
+    await page.setViewportSize({ width: 390, height: 940 });
+    await page.locator(".reply-reveal").evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await capture("25-Mobile-choice");
+    await page.setViewportSize({ width: 1440, height: 1120 });
+    await choose("Apply to my matches");
+    await page.locator(".undo-plan").waitFor();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await capture("28-Updated-match");
+    await choose("Undo change");
+    await page.locator(".undo-plan").waitFor({ state: "detached" });
     await page.locator(".top-match").waitFor();
     await page.setViewportSize({ width: 1440, height: 1120 });
+    await page.evaluate(() => window.scrollTo(0, 0));
     await capture("02-Study-plan");
+    await page.locator(".plan-dates-link").click();
+    await page.locator(".dates-dialog .date-row").last().waitFor();
+    await capture("29-Course-calendar");
+    await dismiss();
     await choose("Help me choose");
     await page.getByRole("button", { name: l(/Mock interviews/) }).click();
     await page.locator(".decision-pair").waitFor();
@@ -125,6 +161,9 @@ try {
     await choose("Try booking with Ellie");
     await page.locator(".booking-kind").waitFor();
     await capture("04-Choose-a-lesson");
+    await page.locator(".lesson-preview summary").click();
+    await page.locator(".session-outline").evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await capture("30-Lesson-outline");
     await choose("Review booking");
     await page.getByRole("button", { name: l(/Note to your teacher/) }).click();
     await page
@@ -148,8 +187,20 @@ try {
     await page.evaluate(() => window.scrollTo(0, 0));
     await capture("05-Teacher-view");
     await page.getByText(l("View learning brief")).click();
+    await page.locator(".reservation .course-dates summary").click();
+    await page.locator(".reservation .date-row").first().waitFor();
+    await page
+      .locator(".reservation .course-dates")
+      .evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await capture("31-Teacher-schedule");
+    await page.locator(".reservation .course-dates summary").click();
     await choose("Accept request");
     await page.getByRole("button", { name: l(/Preparation for the student/) }).click();
+    await choose(zh ? "Chinese draft" : "English draft");
+    await page.locator(".decision-confirm .inserted").waitFor();
+    await page.locator(".decision-confirm textarea").blur();
+    await page.locator(".decision-confirm").evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await capture("32-Preparation-draft");
     await page
       .locator(".decision-confirm textarea")
       .fill(
@@ -178,8 +229,32 @@ try {
     await capture("21-Teacher-hours");
     await page.keyboard.press("Escape");
     await page.locator(".unsaved-hours .danger").click();
+    await choose("Edit availability");
+    const off = page.locator("dialog .days-off");
+    await off.locator("summary").click();
+    await off.locator("select").selectOption("lessons");
+    await off.locator(".options button").nth(8).click();
+    await off.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await page.locator(".changed-hours").waitFor();
+    await capture("33-Check-a-day-off");
+    await choose("Save hours");
+    const proposal = page.locator(".reservation .review-dates");
+    await proposal.locator("summary").click();
+    await proposal.locator(".date-alternative").waitFor();
+    await proposal.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await capture("34-Suggest-another-time");
+    await choose("Edit availability");
+    await off.locator("summary").click();
+    await off.locator("select").selectOption("off");
+    await off.locator(".options button").click();
+    await choose("Save hours");
     await choose("Preview application");
     await choose("Continue");
+    await page.locator(".example-editor>summary").click();
+    await page.locator("#example-Writing>summary").click();
+    await page.setViewportSize({ width: 1440, height: 1200 });
+    await page.locator(".example-editor").evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await capture("26-Teacher-example");
     await choose("Continue");
     await choose("Test a match");
     await page.locator(".test-result").waitFor();
@@ -217,9 +292,16 @@ try {
     const titles = zh
       ? [
           "首页",
+          "讲解盲选",
           "匹配实验室",
+          "第五周休假会怎样？",
           "单项专练",
+          "认识 Maya",
+          "匹配与费用预览",
+          "手机端查看结果",
+          "更新推荐与撤销",
           "学习计划",
+          "整期建议课表",
           "帮我选择",
           "教师对比",
           "课程方案",
@@ -229,21 +311,34 @@ try {
           "每周练习进度",
           "成绩更新",
           "预约课程",
+          "50 分钟首课安排",
           "学生留言",
           "教师工作台",
+          "老师核对课表",
+          "课前准备草稿",
           "老师回复",
           "学生端结果",
           "首课前练习",
           "编辑授课时间",
+          "查看停课影响",
+          "建议替代时段",
+          "老师撰写讲解",
           "教师主页预览",
           "手机首页",
           "手机找老师",
         ]
       : [
           "Homepage",
+          "Blind feedback comparison",
           "Match lab",
+          "A teacher takes week five off",
           "Focused lesson",
+          "Meet Maya",
+          "Fit and price preview",
+          "Mobile feedback choice",
+          "Updated match and undo",
           "Study plan",
+          "Proposed course calendar",
           "Help me choose",
           "Teacher comparison",
           "Course options",
@@ -253,12 +348,18 @@ try {
           "Weekly progress",
           "Updated scores",
           "Booking",
+          "First 50 minutes",
           "Student note",
           "Teacher workspace",
+          "Schedule for the teacher",
+          "Preparation draft",
           "Teacher reply",
           "Student update",
           "Lesson warm-up",
           "Teaching hours",
+          "Check a day off",
+          "Another time in the same week",
+          "Teacher writing a reply",
           "Teacher preview",
           "Mobile home",
           "Mobile directory",
@@ -279,6 +380,7 @@ try {
     const fields = {
       title: l("Presenting Bandwise"),
       lab: l("Open match lab"),
+      feedback: zh ? "打开讲解对比" : "Compare feedback",
       student: l("Start student demo"),
       report: l("Matching review"),
       teacher: zh ? "打开教师端演示" : "Start teacher demo",
@@ -323,15 +425,27 @@ try {
     ]);
     await opened.getByRole("button", { name: l("See Maya’s matches") }).waitFor();
     for (const [label, selector] of [
+      [fields.feedback, "#feedback"],
       ["Open match lab", ".lab-board"],
       [fields.teacher, ".teacher-demo-head"],
       ["Matching review", ".summary"],
     ]) {
       const [target] = await Promise.all([
         context.waitForEvent("page"),
-        page.getByRole("link", { name: label === fields.teacher ? label : l(label) }).click(),
+        page
+          .getByRole("link", {
+            name: label === fields.teacher || label === fields.feedback ? label : l(label),
+          })
+          .click(),
       ]);
       await target.locator(selector).waitFor();
+      if (selector === "#feedback") {
+        await target.waitForFunction(() => document.activeElement?.id === "feedback");
+        if (
+          Math.abs(await target.locator(selector).evaluate((el) => el.getBoundingClientRect().top)) > 5
+        )
+          throw Error("Feedback deep link missed the comparison");
+      }
       await target.locator('html[lang="' + fields.lang + '"]').waitFor();
       for (const width of [320, 390, 768, 1440]) {
         await target.setViewportSize({ width, height: 900 });

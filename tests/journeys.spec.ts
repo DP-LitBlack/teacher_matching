@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { examples } from "../lib/examples";
 import { demoGoals, type Account, type Reservation } from "../lib/model";
-import { day } from "../lib/schedule";
+import { dateKey, day, wallClock } from "../lib/schedule";
 
 const file = pathToFileURL(resolve("outputs/Bandwise-Demo.html")).href;
 const button = (page: Page, name: string | RegExp) =>
@@ -507,4 +507,76 @@ test("a minute tick does not replace a teacher's draft reply", async ({ page }) 
   await page.clock.fastForward(61000);
   await expect(page.locator(".decision-confirm textarea")).toHaveValue("Bring a speaking task.");
   await expect(page.locator(".reply-due")).toHaveText(deadline);
+});
+
+test("a teacher can review a later proposed lesson, take that day off and undo it in another language", async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true);
+  await page.setViewportSize({ width: 320, height: 660 });
+  await page.goto(file + "?lang=en#teacher-demo");
+  const meta = page.locator(".lesson-metadata");
+  const first = await meta.innerText();
+  const proposal = page.locator(".reservation .course-dates");
+  await proposal.locator("summary").click();
+  await expect(proposal.locator("time")).toHaveCount(12);
+  const dates = await proposal
+    .locator("time")
+    .evaluateAll((rows) => rows.map((t) => t.getAttribute("datetime")!));
+  const zone = examples.find((t) => t.name === "Ellie Parker")!.zone;
+  const later = dateKey(wallClock(Date.parse(dates[8]), zone));
+  await button(page, "Edit availability").click();
+  const days = page.locator("dialog .days-off");
+  await days.locator("summary").click();
+  const next = days.locator('[data-date="' + later + '"]');
+  await expect(next).toHaveCount(0);
+  const menu = days.getByRole("combobox");
+  await menu.selectOption("lessons");
+  await expect(next).toContainText("Proposed");
+  await expect(days.locator("button")).toHaveCount(12);
+  await next.click();
+  await expect(page.locator(".changed-hours")).toContainText("1 proposed lesson to revisit");
+  await expect(page.locator(".changed-hours")).not.toContainText("Existing commitments");
+  await page.locator("dialog .language-switch").click();
+  await expect(menu).toHaveValue("lessons");
+  await expect(next).toHaveAttribute("aria-pressed", "true");
+  const month = Date.parse(later.slice(0, 7) + "-01");
+  await menu.selectOption(String(month));
+  await expect(next).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".changed-hours")).toContainText("需与学生协调");
+  await audit(page);
+  expect(await page.locator("dialog").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await button(page, "保存时间").click();
+  await expect(proposal.locator("summary")).toContainText("1 节待核对");
+  if (!(await proposal.evaluate((el) => (el as HTMLDetailsElement).open)))
+    await proposal.locator("summary").click();
+  await expect(proposal.locator(".date-row").nth(8)).toContainText("待核对");
+  await expect(proposal.locator(".date-row").nth(8).locator("time")).toHaveAttribute(
+    "datetime",
+    dates[8],
+  );
+  await expect(proposal.locator(".date-alternative")).toContainText("建议改为");
+  const alternative = await proposal.locator(".date-alternative").getAttribute("data-slot");
+  expect(Number(alternative)).toBeGreaterThan(Date.parse(dates[7]));
+  expect(Number(alternative)).toBeLessThan(Date.parse(dates[9]));
+  await toggle(page);
+  await expect(meta).toHaveText(first, { useInnerText: true });
+  await page.getByRole("link", { name: "Student", exact: true }).click();
+  const student = page.locator("#lessons .course-dates");
+  await expect(student.locator("summary")).toContainText("1 to check");
+  await student.locator("summary").click();
+  await expect(student.locator(".date-alternative")).toHaveAttribute("data-slot", alternative!);
+  await expect(student.locator(".date-alternative")).toContainText("Possible alternative");
+  await audit(page);
+  await page.getByRole("link", { name: "Teacher", exact: true }).click();
+  await button(page, "Edit availability").click();
+  await days.locator("summary").click();
+  await menu.selectOption("off");
+  await expect(next).toHaveAttribute("aria-pressed", "true");
+  await next.click();
+  await expect(days).toContainText("No days off selected");
+  await button(page, "Save hours").click();
+  await expect(proposal.locator("summary")).not.toContainText("to check");
+  await expect(meta).toHaveText(first, { useInnerText: true });
 });

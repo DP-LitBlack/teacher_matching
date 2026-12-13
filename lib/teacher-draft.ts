@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Account, Profile } from "./model";
 import { exams, skills } from "./model";
-import { profileFields } from "./validation";
+import { profileFields, teachingDraft } from "./validation";
 import { spokenKeys } from "./i18n/labels";
 
 // Drafts can contain unfinished fields. Keep exactly the same bounds and
@@ -13,6 +13,7 @@ const draftProfile = profileFields.extend({
   bio: z.string().max(800),
   bioZh: z.string().max(800).optional(),
   qualification: z.string().max(85),
+  demonstrations: z.array(teachingDraft).max(skills.length).optional(),
   years: z.number().finite().nullable(),
   rate: z.number().finite().nullable(),
   skills: z.array(z.enum(skills)).max(4),
@@ -91,7 +92,14 @@ const about = profileFields
   .pick({ name: true, country: true, languages: true, bio: true, bioZh: true })
   .strip();
 const teaching = profileFields
-  .pick({ qualification: true, years: true, rate: true, exams: true, skills: true })
+  .pick({
+    qualification: true,
+    years: true,
+    rate: true,
+    exams: true,
+    skills: true,
+    demonstrations: true,
+  })
   .strip();
 
 export function firstIncomplete(p: Profile) {

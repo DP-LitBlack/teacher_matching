@@ -6,11 +6,12 @@ export const pageCopy = {
   en: {
     title: "Bandwise | Find your IELTS teacher",
     description:
-      "Get a personalized IELTS study plan and find a one-to-one teacher who fits your goals, schedule and budget.",
+      "Compare how two IELTS teachers explain the same answer. Match with a teacher and see your lesson plan, timeline and total cost.",
   },
   zh: {
     title: "Bandwise | 找到适合你的雅思老师",
-    description: "根据你的目标分数、备考时间和预算，定制雅思学习计划，匹配合适的一对一老师。",
+    description:
+      "先对比两位雅思老师对同一答案的讲解，再匹配适合你的老师，查看学习计划、备考周期和课程总价。",
   },
 };
 

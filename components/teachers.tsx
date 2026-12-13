@@ -1,4 +1,5 @@
 "use client";
+import { PublishedReplies } from "./teaching-task";
 import { useLanguage } from "./language";
 
 import { useMemo, useRef, useState } from "react";
@@ -110,6 +111,14 @@ export function TeacherCard({
             <span key={skill}>{tr(skill)}</span>
           ))}
         </div>
+        {fit?.styleMatch && (
+          <div className="card-style">
+            <Check size={14} />
+            {zh
+              ? tr(fit.styleMatch.skill) + "教法符合偏好"
+              : "Preferred " + fit.styleMatch.skill + " style"}
+          </div>
+        )}
         <div className="card-price">
           <span>
             <strong>${teacher.rate}</strong> {zh ? "/ 50 分钟" : "/ 50 min"}
@@ -704,6 +713,7 @@ export function ProfileDialog({
           {zh ? `跟 ${firstName(teacher.name)} 上课` : <>Lessons with {firstName(teacher.name)}</>}
         </h3>
         <p>{teacherBio(teacher)}</p>
+        <PublishedReplies profile={teacher} />
         {teacher.expertise?.length || teacher.methods?.length || teacher.levels?.length ? (
           <dl className="approach-list">
             {!!teacher.expertise?.length && (

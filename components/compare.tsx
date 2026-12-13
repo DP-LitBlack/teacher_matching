@@ -4,7 +4,9 @@ import { useLanguage } from "./language";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, Scale, X } from "lucide-react";
 import { languageList } from "@/lib/i18n/labels";
-import { type Teacher } from "@/lib/model";
+import { type Teacher, type Skill } from "@/lib/model";
+import { sampleFor, styleName } from "@/lib/teaching-samples";
+import { TeachingPrompt } from "./teaching-task";
 import { dimensions, stageLabels, teacherMethods } from "@/lib/learning";
 import { packageLabel } from "@/lib/match";
 import { compareOffers, teacherOffer, type TeacherOffer } from "@/lib/offers";
@@ -112,6 +114,7 @@ export function ComparePair({ listing, rank, close }: Props) {
       <p role="status" className="pair-conclusion">
         {compareOffers(offers, goals, rank, zh)}
       </p>
+      <PairExamples first={first} second={second} key={first.id + ":" + second.id} />
       <dl>
         {goals &&
           row("Fit for your plan", (o) => (
@@ -201,5 +204,45 @@ export function ComparePair({ listing, rank, close }: Props) {
         </a>
       </div>
     </section>
+  );
+}
+
+function PairExamples({ first, second }: { first: Teacher; second: Teacher }) {
+  const { zh, tr } = useLanguage();
+  const { view } = useMarket();
+  const [selected, pick] = useState<Skill>();
+  const shared = first.skills.filter((s) => sampleFor(first, s) && sampleFor(second, s));
+  const skill = selected && shared.includes(selected) ? selected : shared[0];
+  if (!skill) return null;
+  const replies = [first, second].map((t) => ({ t, sample: sampleFor(t, skill)! }));
+  const translated = zh && replies.every(({ sample }) => sample.replyZh);
+  return (
+    <details className="pair-examples">
+      <summary>{zh ? "对比两位老师对同一道题的讲解" : "Read their feedback on the same answer"}</summary>
+      {shared.length > 1 && (
+        <div role="group" className="example-method" aria-label={zh ? "讲解示例单项" : "Example skill"}>
+          {shared.map((s) => (
+            <button type="button" key={s} aria-pressed={s === skill} onClick={() => pick(s)}>
+              {tr(s)}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="pair-explanations">
+        <TeachingPrompt skill={skill} />
+        {replies.map(({ t, sample }) => (
+          <div key={t.id}>
+            <b>{t.name}</b>
+            <small>{styleName(sample.style, zh)}</small>
+            <p lang={translated ? "zh-Hans" : "en"}>{translated ? sample.replyZh : sample.reply}</p>
+            <button type="button" className="text-link" onClick={() => view(t)}>
+              {zh ? "查看时间" : "See times"} · ${t.rate} {zh ? "/ 50 分钟" : "/ 50 min"}{" "}
+              <ChevronRight size={15} aria-hidden="true" />
+              <span className="visually-hidden">{t.name}</span>
+            </button>
+          </div>
+        ))}
+      </div>
+    </details>
   );
 }

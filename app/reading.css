@@ -1,0 +1,277 @@
+/* Reflow by available text space, including when people enlarge text independently of page zoom. */
+@container masthead (width < 17rem) {
+  .tour-header nav {
+    flex-wrap: wrap;
+    border-radius: 20px;
+  }
+  .tour-header nav a {
+    flex: 1 0 auto;
+    white-space: nowrap;
+  }
+}
+@container masthead (width < 13rem) {
+  .site-header.tour-header .bar {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .tour-header .tour-actions .subtle {
+    white-space: normal;
+    line-height: 1.15;
+    max-width: 3.4em;
+    text-align: center;
+    word-break: normal;
+  }
+  .site-header .tour-actions .subtle svg {
+    display: none;
+  }
+}
+
+.dialog-box {
+  container: modal / inline-size;
+}
+@container modal (width < 19rem) {
+  /* Scroll long headers and action groups with the form so the fields stay reachable. */
+  .dialog-box .dialog-bar,
+  .dialog-box .dialog-bottom {
+    position: static;
+  }
+  .dialog-box .dialog-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .dialog-box .dialog-bar h2 {
+    flex-basis: 100%;
+    order: 1;
+    font-size: 1.06rem;
+  }
+  .dialog-box .dialog-bar .language-switch {
+    margin-left: auto;
+  }
+  .dialog-box .booking-bottom,
+  .dialog-box .booking-bottom .row,
+  .dialog-box .hours-row,
+  .dialog-box .hours-row .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .dialog-box .booking-bottom .price {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0 12px;
+  }
+  .dialog-box :is(.booking-bottom, .schedule-save) .button {
+    min-width: 0;
+    padding-inline: 10px;
+    white-space: normal;
+    word-break: normal;
+  }
+  .dialog-box .booking-kind {
+    grid-template-columns: 1fr;
+  }
+  .dialog-box .date-picker > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dialog-box .date-picker > div > button {
+    max-width: none;
+  }
+  .dialog-box .time-options {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+  }
+}
+
+.session-outline {
+  container: outline / inline-size;
+}
+.session-outline button.outline-toggle {
+  max-width: 100%;
+  white-space: normal;
+  word-break: normal;
+}
+@container outline (width < 13rem) {
+  .session-outline li {
+    display: block;
+  }
+  .session-outline li > span {
+    display: inline-block;
+    float: none;
+    padding-inline: 6px;
+    margin-bottom: 4px;
+  }
+}
+
+.demo-intro {
+  container: introduction / inline-size;
+}
+@container introduction (width < 15.5rem) {
+  .demo-intro .demo-bands {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 10px;
+  }
+  .demo-bands > div:nth-child(odd) {
+    border-left: 0;
+  }
+  .demo-intro .demo-goals {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lab-bg {
+  container: lab / inline-size;
+}
+@container lab (width < 19rem) {
+  .lab-board .lab-cases {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.8rem), 1fr));
+  }
+  .lab-panel .lab-pair {
+    grid-template-columns: 1fr;
+  }
+  .lab-panel .lab-pair > svg {
+    transform: rotate(90deg);
+    justify-self: center;
+  }
+}
+@container (width < 13rem) {
+  .lab-week-check ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Keep content actions readable when the available line is a few words wide. */
+.footer .logo {
+  font-size: min(1.8rem, 14vw);
+}
+.example-story [role="group"] {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+.example-story button {
+  flex-grow: 1;
+}
+.directory-row {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.directory-row .sort {
+  margin-left: auto;
+}
+.choice-confirm {
+  grid-template-columns: minmax(0, 1fr);
+}
+.choice-confirm button,
+.plan-comparison .reply-tools {
+  max-width: 100%;
+}
+
+.quiz-card {
+  container: quiz / inline-size;
+}
+@container quiz (width < 14rem) {
+  .quiz-card .quiz-actions {
+    position: static;
+  }
+  .quiz-card .quiz-nav {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .quiz-card .quiz-nav .button {
+    max-width: none;
+    padding-inline: 10px;
+  }
+}
+
+/* Retain the column headings for screen readers. With limited width each skill
+   gets its own row of visibly labelled values below its progress bar. */
+.report.study-page {
+  container: report / inline-size;
+}
+@container report (width < 17rem) {
+  .plan-navigation:lang(en) {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.path-panel,
+.top-match {
+  container: report-card / inline-size;
+}
+.path-table .cell-label {
+  display: none;
+}
+.path-table .cell-label::before {
+  content: attr(data-label);
+}
+.demo-compare,
+.shortlist {
+  container: choice / inline-size;
+}
+@container choice (width < 18rem) {
+  .demo-compare .case-picker {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+  .demo-compare .case-picker > span {
+    max-width: none;
+  }
+  .demo-compare .case-picker > div {
+    flex-wrap: wrap;
+    border-radius: 15px;
+  }
+  .demo-compare .case-picker button {
+    flex: 1 0 auto;
+  }
+  .shortlist-title .emphasis-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container report-card (width < 15.5rem) {
+  .top-match button.plan-dates-link {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .top-match .plan-dates-link > svg {
+    display: none;
+  }
+  .top-match .plan-dates-link strong {
+    grid-column: 1;
+  }
+  .top-match .plan-dates-link .open-all-dates {
+    order: 1;
+  }
+  .path-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .path-table,
+  .path-table tbody {
+    display: block;
+  }
+  .path-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding-block: 5px;
+  }
+  .report .path-table tbody :is(th, td) {
+    padding: 4px 0;
+    width: auto;
+    text-align: left;
+    white-space: normal;
+  }
+  .path-table tbody :is(th, td:nth-child(2)) {
+    flex-basis: 100%;
+  }
+  .path-table .cell-label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 550;
+  }
+}

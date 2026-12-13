@@ -228,13 +228,11 @@ test.describe("Bilingual marketplace", () => {
       });
     });
     await page.goto("/?lang=en#teach");
-    await expect(
-      page.getByRole("heading", { name: "Meet students who need your skills" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Let students see how you teach" })).toBeVisible();
     await toggle(page);
     await expect(page).toHaveURL(/lang=zh#teach/);
     await page.reload();
-    await expect(page.getByRole("heading", { name: "找到需要你专长的学生" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "让学生先看见你的教法" })).toBeVisible();
   });
 });
 test("the first HTML, title and sign-in handoff all honor the chosen language", async ({

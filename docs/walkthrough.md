@@ -1,6 +1,12 @@
 # Presenting Bandwise
 
-Allow two minutes for the main story. Open **Match lab** first. Keep the guide in a second tab. The examples use fictional students, instructors and rates. The entire presentation works offline.
+Allow two minutes for the main story. Open **Start student demo** first. Keep the guide in a second tab. The examples use fictional students, instructors and rates. The entire presentation works offline.
+
+## Start with a blind comparison
+
+In **Start student demo**, choose **Try a blind comparison**. Read the student’s vague reason for building cycle lanes. Ask which explanation would help the audience write a better answer. Choose **I prefer B**. Daniel asks who benefits and why. Ellie gives a worked example. Daniel moves from 81 to 87 fit points and the new projected price is $300, down $84. The 12 lessons and six weeks are unchanged.
+
+Open **Try it on a new question** to see whether the advice transfers. Choose **Apply to my matches** to see Daniel first. Then select **Undo change** to restore Ellie and the $384 quote. For a shorter route, use **Keep current results → See Maya’s matches**. Maya’s demo leaves a visitor’s own answers untouched.
 
 ## 1. Change one score
 
@@ -14,11 +20,13 @@ Choose **Compare teachers**. Expand **Teaching approach** to see the points behi
 
 ## 3. Try a booking
 
-Select **Try booking with Ellie**. Compare the $32 single lesson and the $384 full course. Choose the course and select **Review booking**. Open **Note to your teacher** and enter “I need better examples to support my argument.” Choose **Confirm demo**. Only the first appointment would be scheduled. The teacher and student arrange the other dates.
+Open **All 12 dates** under Ellie’s price. Show the six weeks and the Writing and Speaking lessons. Switch to **Teacher time** if the time zones differ. Choose **Use this start time**. Compare the $32 single lesson and the $384 course. Open **Inside your first lesson** to show how the 50 minutes are divided. Changing the first date recalculates the rest.
+
+Choose **Review booking → Note to your teacher → English draft**. Edit the draft to say “I need better examples to support my argument.” Choose **Confirm demo**. A live request holds only the first appointment. Both people can see the proposed dates for the other lessons and agree on them separately.
 
 ## 4. Close the loop
 
-Choose **See the teacher side → View learning brief**. Show Maya’s note, section goals and first exercise. Choose **Accept request → Preparation for the student**, type “Bring a recent essay” and choose **Confirm lesson**. Select **See student update**, then **Writing warm-up**. The exercise covers the same topic that Ellie saw in her brief. In a live booking, acceptance makes contact details available to both people.
+Choose **See the teacher side**. Open **Proposed schedule**, then **View learning brief → Suggested 50-minute lesson**. Show Maya’s note, goals and first activity. Choose **Accept request → Preparation for the student → Chinese draft**. Edit the text before choosing **Confirm lesson**. Select **See student update → Writing warm-up**. The practice topic matches the teacher’s brief. In a live booking, acceptance makes contact emails available to both people.
 
 ## More ways to test the match
 
@@ -28,16 +36,18 @@ Choose **See the teacher side → View learning brief**. Show Maya’s note, sec
 
 **Affordability.** Open **Match lab → Course budget → $210 → Explore this plan**. No twelve-lesson course fits. See a $20 Writing lesson with Zoe or choose **Compare changes**. **Try one lesson a week** offers eight lessons for $200 before Maya’s deadline. Use **Undo change** to compare that shorter sprint with the $240 course. A budget increase requires the learner’s choice.
 
-**Availability and feedback.** In **Weekly schedule**, compare **One day** with **Mon + Wed**. Two lessons a week need two different days. In **Teaching style**, try the two feedback methods. In **Lesson feedback**, compare four and 25 simulated responses. Groups smaller than five stay private. A larger group can change a close ranking.
+**Check all six weeks.** Open **Match lab → Weekly schedule**. Compare **One day** and **Mon + Wed**, then choose **Week 5 off**. Maya keeps her two study days. Her first teacher has to miss at least one lesson in week five. Point to the highlighted week and the new course price. **Explore this plan** shows the replacement teacher’s proposed dates.
+
+**Teaching and feedback.** In **Teaching style**, try the two feedback methods. In **Lesson feedback**, compare four and 25 simulated responses. Groups smaller than five stay private. A larger group can change a close ranking.
 
 **Specialization.** In **Section scores**, select **Reading 5.0 → Explore this plan → Start with one skill**. Anika covers the course. Sophia leads for one Reading lesson. Try **Headings & main ideas** to see the first exercise.
 
 **Progress.** In Maya’s original plan, mark the two activities in week one and choose **Continue week 2**. Open **Update scores after practice** and change Writing to 6.0. Preview the switch from twelve lessons with Ellie to eight with Daniel for $200. Practice marks alone never change a score.
 
-**Teacher scheduling.** Choose **Teacher → Edit availability**. In **Set hours for**, choose **Sat** and remove **8 am**. Only Saturday changes. Open **Days off**, select a date and choose **Save hours**. A change affects new openings. Existing appointments keep their time. Use **Preview profile** to see the listing as a student would. The teacher demo uses the sample calendar only.
+**What if a date changes?** After the booking, open **Teacher → Edit availability → Days off**. Set **Show dates** to **First and proposed lessons** and select a proposed day in week five. Point out the warning before choosing **Save hours**. Open **Proposed schedule** and look for an alternative in the same study week. The original request stays intact. If nothing fits the student’s preferences, the calendar says so. To undo the day off, select **Selected days off**, reopen the day and save.
 
-**Teacher onboarding.** Choose **Teacher → Preview application**. In step one, preview the optional Chinese introduction alongside the main introduction. In step two, move a skill up to change the teacher’s main specialty. Continue to **Test a match** to see which sample students fit the draft. **Preview profile** shows the student’s view. Choose **Exit** and then **Resume application** to pick up at the same step. The practice application stays in the demo.
+**Teacher onboarding.** Choose **Teacher → Preview application**. In step one, preview the optional Chinese introduction alongside the main introduction. In step two, open **Show how you teach → Writing**. Edit the English reply, its optional translation and the approach it demonstrates. Reorder skills to change the primary specialty. Continue to **Test a match** to see how a learner’s preference can affect the draft’s score. **Preview profile** shows the student’s view. Choose **Exit** and then **Resume application** to pick up at the same step. After practice submission the revised profile appears in the student demo. Exit or reset to restore the original examples.
 
 ## Start again
 
-**Reset demo** clears the sample request, notes, practice marks, calendar edits and teacher draft. In **Student**, it returns to **Meet Maya**. **Exit demo** goes back to the homepage. Both leave the visitor’s own plan alone. Open **Matching review** for the synthetic checks and questions for a real student pilot.
+**Reset demo** clears the sample request, notes, saved teaching style, practice marks, calendar edits and teacher edits. In **Student**, it returns to **Meet Maya**. **Exit demo** goes back to the homepage. Both leave the visitor’s own plan alone. Open **Matching review** for the synthetic checks and questions for a real student pilot.

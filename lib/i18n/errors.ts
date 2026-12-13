@@ -1,4 +1,7 @@
 export const errors: Readonly<Record<string, string>> = {
+  "Complete or remove the unfinished teaching reply. Keep contact details and links out.":
+    "请补全或移除未完成的讲解，删除联系方式和链接。",
+  "Include examples only for skills you teach.": "请仅为已选择的教学单项添加讲解。",
   "Please choose a valid time zone.": "请选择有效的时区。",
   "Choose a lesson topic that fits the skill and test.": "请选择符合考试类别和单项的课程主题。",
   "Choose a topic for your test type.": "请选择适合该考试类别的主题。",
@@ -20,6 +23,7 @@ export const errors: Readonly<Record<string, string>> = {
   "Select at least one start time.": "请至少选择一个上课时间。",
   "Each specialty must match a skill and test type that you teach.":
     "每项专长都需要与所教单项和考试类别对应。",
+  "Suggested dates can only be included with a course.": "只有预约整期课程时才能提交建议课表。",
   "A focused lesson cannot be submitted as a course.": "单项练习课只能按单节预约。",
   "Please submit from Bandwise.": "请从 Bandwise 网站提交。",
   "Please send a JSON request.": "请求格式有误，请刷新后重试。",
@@ -35,6 +39,8 @@ export const errors: Readonly<Record<string, string>> = {
     "老师已调整课价，请重新打开教师主页查看最新价格。",
   "That time is no longer available. Please choose a different time.":
     "这个时段已无法预约，请另选时间。",
+  "The proposed dates changed. Go back and review the updated schedule.":
+    "建议课表已更新。请返回查看新课表，再确认预约。",
   "Please get a study plan before booking a course.": "请先生成学习计划，再预约整期课程。",
   "This time or teacher no longer matches your preferences. Review your plan.":
     "此时间或老师已不符合你的偏好，请检查学习计划。",

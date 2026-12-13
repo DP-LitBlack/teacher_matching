@@ -23,12 +23,14 @@ export function jumpToTask(number: number) {
 export function Roadmap({
   goals,
   report,
+  itinerary,
   progress,
   activeLesson,
   editScores,
 }: {
   goals: Goals;
   report: MatchReport;
+  itinerary: number[];
   progress: PracticeProgress;
   activeLesson: boolean;
   editScores: () => void;
@@ -70,14 +72,15 @@ export function Roadmap({
             : "Use these activities for practice. Your lesson time is in the booking above."}
         </p>
       ) : (
-        top?.canCourse && (
+        !!itinerary.length &&
+        top && (
           <p className="fine">
             {zh ? (
-              `前两周列出了 ${top.teacher.name} 可授课的时间。线上只预约第一节课，其余时间请与老师直接确认。`
+              `下方为你与 ${top.teacher.name} 的建议课表。仅预约首节课，其余时间请与老师确认。`
             ) : (
               <>
-                The first two weeks show possible times with {top.teacher.name}. Only the first lesson is
-                requested online. Confirm the remaining dates directly.
+                These are suggested times with {top.teacher.name}. Only the first lesson is requested
+                online. Confirm the later dates together.
               </>
             )}
           </p>
@@ -148,14 +151,7 @@ export function Roadmap({
       </div>
       <div className="week-list">
         {plan.curriculum.map((week, i) => {
-          const times =
-            !activeLesson && top?.canCourse
-              ? i === 0
-                ? top.routine.firstWeek
-                : i === 1
-                  ? top.routine.secondWeek
-                  : []
-              : [];
+          const times = activeLesson ? [] : itinerary.slice(i * goals.pace, (i + 1) * goals.pace);
           const practiced = week.units.filter((unit) => items[unit.number - 1].done).length;
           return (
             <details key={i} className="week" open={week.number === initialWeek}>
@@ -205,7 +201,9 @@ export function Roadmap({
                         </span>
                         <h4>{tr(dimensions[u.topic].label)}</h4>
                         {times[j] !== undefined && (
-                          <span className="possible-time">{localeSlot(times[j], goals.zone)}</span>
+                          <time className="possible-time" dateTime={new Date(times[j]).toISOString()}>
+                            {localeSlot(times[j], goals.zone)}
+                          </time>
                         )}
                         <p>
                           <strong>{zh ? `${tr(u.title)}。` : <>{u.title}.</>}</strong> {u.task}

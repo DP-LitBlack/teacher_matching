@@ -33,6 +33,7 @@ import {
   Caps,
 } from "./preferences";
 import { dimensions, topicFits } from "@/lib/learning";
+import { styleName, type StylePreference } from "@/lib/teaching-samples";
 import { goalSchema } from "@/lib/validation";
 import { lowestPrice } from "@/lib/offers";
 import { findMatches } from "@/lib/match";
@@ -239,12 +240,14 @@ export function FocusChooser({ value, set }: { value: Skill[]; set: (skills: Ski
 export function Quiz({
   initial,
   draft,
+  startStyle,
   persist,
   onComplete,
   onExit,
 }: {
   initial: Goals | null;
   draft?: QuizDraft | null;
+  startStyle?: StylePreference;
   persist?: (draft: QuizDraft | null) => boolean;
   onComplete: (goals: Goals) => void;
   onExit: () => void;
@@ -256,7 +259,7 @@ export function Quiz({
   const [stored, setStored] = useState(true);
   const [step, setStep] = useState(draft?.step ?? 0);
   const [reached, setReached] = useState(initial ? names.length - 1 : (draft?.reached ?? 0));
-  const [dirty, setDirty] = useState(!!draft);
+  const [dirty, setDirty] = useState(!!draft || !!startStyle);
   const selectStep = (next: number) => {
     if (next === step) return;
     setStep(next);
@@ -278,7 +281,10 @@ export function Quiz({
     budget: 0,
     zone,
   };
-  const [answers, setAnswers] = useState<Goals>(draft?.answers ?? start);
+  const [answers, setAnswers] = useState<Goals>(() => {
+    const base = draft?.answers ?? start;
+    return startStyle ? { ...base, feedbackStyle: startStyle } : base;
+  });
   const [examSelected, setExamSelected] = useState(!!initial || !!draft);
   const discard = () => {
     setAnswers(start);
@@ -369,6 +375,22 @@ export function Quiz({
             </span>
             <button type="button" className="text-link" onClick={discard}>
               {zh ? (initial ? "放弃修改" : "重新开始") : initial ? "Discard edits" : "Start over"}
+            </button>
+          </div>
+        )}
+        {answers.feedbackStyle && (
+          <div className="quiz-style">
+            <span>
+              <Check size={16} />
+              {zh ? "教法偏好" : "Preferred feedback"} · {tr(answers.feedbackStyle.skill)} ·{" "}
+              {styleName(answers.feedbackStyle.style, zh)}
+            </span>
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => change({ feedbackStyle: undefined })}
+            >
+              {zh ? "清除偏好" : "Clear preference"}
             </button>
           </div>
         )}

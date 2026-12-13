@@ -18,10 +18,12 @@ export function TeacherWorkspace({
   notice,
   saveHours,
   exampleStart,
+  exampleDates,
 }: {
   teacher: Teacher;
   saveHours?: UpdateSchedule;
   exampleStart?: number;
+  exampleDates?: number[];
   children: ReactNode;
   sidebar?: ReactNode;
   notice?: ReactNode;
@@ -107,6 +109,7 @@ export function TeacherWorkspace({
           teacher={teacher}
           hasDraft={!!notice}
           exampleStart={exampleStart}
+          exampleDates={exampleDates}
           close={() => edit(false)}
           save={async (schedule) => {
             await saveHours(schedule);

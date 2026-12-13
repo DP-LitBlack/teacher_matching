@@ -1,17 +1,20 @@
 // Exercise each view at common device widths and at either side of layout changes.
 import { demoLabels } from "./demo-labels.mjs";
-import { existsSync } from "node:fs";
-import { chromium } from "@playwright/test";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { chromium, firefox, webkit } from "@playwright/test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 const app = pathToFileURL(resolve("outputs/Bandwise-Demo.html")).href;
-const browser = await chromium.launch({
-  channel:
-    process.env.PLAYWRIGHT_CHANNEL ||
-    (existsSync("/Applications/Google Chrome.app") ? "chrome" : undefined),
-  headless: true,
-});
+const engine = process.env.PLAYWRIGHT_BROWSER || "chromium";
+const browsers = { chromium, webkit, firefox };
+assert(Object.hasOwn(browsers, engine), "Use chromium, webkit or firefox for PLAYWRIGHT_BROWSER");
+// Keep temporary Firefox tests separate from the macOS user's application data.
+// https://bugzilla.mozilla.org/show_bug.cgi?id=2068208
+const isolateFirefox = engine === "firefox" && process.platform === "darwin";
+const scratch = isolateFirefox ? mkdtempSync(resolve(tmpdir(), "bandwise-layout-")) : undefined;
+let browser;
 const issues = [];
 const widths = [
   320, 340, 350, 351, 360, 375, 390, 405, 420, 520, 700, 741, 751, 768, 828, 950, 980, 1024, 1180, 1190,
@@ -25,9 +28,23 @@ const headerWidths = [
   920, 921, 948, 970, 997, 1024, 1061, 1080, 1101, 1201, 1240, 1280, 1366, 1440, 1600, 1920,
 ];
 const textScales = [100, 110, 125, 140, 150, 160, 175, 200];
+const enlargedScales = [125, 150, 200];
 let headers = 0;
 let layouts = 0;
+let enlarged = 0;
 try {
+  const launch = { headless: true };
+  if (engine === "chromium") {
+    launch.channel =
+      process.env.PLAYWRIGHT_CHANNEL ||
+      (existsSync("/Applications/Google Chrome.app") ? "chrome" : undefined);
+  }
+  if (scratch) {
+    const cache = resolve(scratch, "cache");
+    mkdirSync(cache);
+    launch.env = { ...process.env, MOZ_APP_DATA: scratch, MOZ_LOCAL_APP_DATA: cache };
+  }
+  browser = await browsers[engine].launch(launch);
   for (const zh of [false, true]) {
     const l = demoLabels(zh);
     const context = await browser.newContext({
@@ -37,10 +54,10 @@ try {
       timezoneId: "Asia/Kolkata",
       reducedMotion: "reduce",
       hasTouch: true,
-      isMobile: true,
+      isMobile: engine !== "firefox",
     });
     const page = await context.newPage();
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(15000);
     page.on("pageerror", (e) => issues.push(e.message));
     const click = (name) =>
       page
@@ -59,7 +76,7 @@ try {
           if (document.body.scrollWidth > innerWidth || safe.scrollWidth > safe.clientWidth + 1)
             offenses.push("width " + document.body.scrollWidth + "/" + innerWidth);
           for (const el of safe.querySelectorAll(
-            ".progress button,.lab-cases button b, .tour-header nav a, .case-picker button, .quiz-nav button, .mark-task, .page-heading button,.plan-navigation button,.teach-days button,.teach-hours button,.desk-tools button,.days-off button,.hours-row button,.booking-kind button b,.lab-options button,.demo-goals strong",
+            ".progress button,.lab-cases button b, .tour-header nav a, .case-picker button, .quiz-nav button, .mark-task, .page-heading button,.plan-navigation button,.teach-days button,.teach-hours button,.desk-tools button,.days-off button,.hours-row button,.booking-kind button b,.lab-options button,.demo-goals strong,.reply-skills button,.teacher-reply button,.choice-confirm button,.example-method button,.reply-profile,.reply-tools button,.hero-actions .button,.demo-options button,.open-all-dates,.date-row,.dates-zones button,.course-dates summary,.draft-choices button,.booking-bottom .button,.outline-toggle,.session-outline li b,.lesson-preview summary,.lab-week-check li",
           )) {
             if (!el.getClientRects().length) continue;
             const y = document.createRange();
@@ -86,8 +103,45 @@ try {
             path: resolve("test-results/layout-" + (zh ? "zh-" : "en-") + view + "-" + width + ".png"),
           });
       }
+      for (const width of [320, 390, 800]) {
+        await page.setViewportSize({ width, height: 740 });
+        const problems = await page.evaluate(async (scales) => {
+          await document.fonts.ready;
+          const root = document.documentElement;
+          const panel = document.querySelector("dialog[open]") ?? document.body;
+          const boxes = [
+            panel,
+            ...panel.querySelectorAll(
+              ".plan-navigation,.demo-bands,.path-table,.path-table tbody tr,.lab-week-check,.lab-week-check li,.lesson-note,.booking-kind,.date-row,.session-outline,.outline-toggle,.dates-dialog,.dialog-bottom,.dialog-bar,.days-filter,.days-off,.date-alternative,.course-dates,.draft-choices,.demo-options,.lab-cases,.booking-bottom .row,.hours-row,.date-picker,.time-options",
+            ),
+          ];
+          const errors = [];
+          for (const scale of scales) {
+            root.style.fontSize = scale + "%";
+            for (const el of boxes) {
+              if (el.clientWidth && el.scrollWidth > el.clientWidth + 2)
+                errors.push({
+                  scale,
+                  box: el.className || el.tagName,
+                  excess: el.scrollWidth - el.clientWidth,
+                });
+            }
+          }
+          root.style.removeProperty("font-size");
+          return errors;
+        }, enlargedScales);
+        enlarged += enlargedScales.length;
+        if (problems.length) issues.push({ zh, view, width, problems });
+      }
       await page.setViewportSize({ width: 320, height: 568 });
     }
+    await page.goto(app + "#home");
+    await page.locator("#feedback").waitFor();
+    await audit("home-comparison");
+    await click("I prefer B");
+    await page.locator(".try-transfer summary").click();
+    await page.locator(".try-transfer button").last().click();
+    await audit("home-reveal");
     await page.goto(app + "#quiz");
     await click(/IELTS Academic/);
     await audit("step1");
@@ -102,28 +156,95 @@ try {
     await page.locator(".no-match").waitFor();
     await audit("low-budget");
     await page.goto(app + "#demo");
+    await page.locator(".demo-intro").waitFor();
+    await audit("intro");
+    await click("Try a blind comparison");
+    await audit("compare-replies");
+    await click("I prefer B");
+    await audit("compare-prices");
+    await click("Keep current results");
     await click("See Maya’s matches");
     await audit("plan");
+
+    // A collapsed week can still give its hidden children a nonzero rectangle.
+    // Check the printed date sits inside the week, below its summary.
+    await page.setViewportSize({ width: 794, height: 1123 });
+    await page.emulateMedia({ media: "print" });
+    const datesOnPaper = await page.locator(".week .possible-time").evaluateAll(
+      (dates) =>
+        dates.filter((date) => {
+          const week = date.closest("details");
+          const box = date.getBoundingClientRect();
+          return (
+            date.checkVisibility() &&
+            box.height > 0 &&
+            box.top >= week.querySelector("summary").getBoundingClientRect().bottom - 1 &&
+            box.bottom <= week.getBoundingClientRect().bottom + 1
+          );
+        }).length,
+    );
+    assert.equal(datesOnPaper, 12, "The printable plan should show all twelve proposed dates");
+    assert.ok(await page.locator(".top-match .quote").isVisible(), "The printed plan needs its price");
+    await page.emulateMedia({ media: "screen" });
+    await page.setViewportSize({ width: 320, height: 568 });
+
+    await page.locator(".plan-dates-link").press("Enter");
+    await page.locator(".dates-dialog time").first().waitFor();
+    await audit("proposed-dates");
+    await click("Teacher time");
+    await audit("other-clock");
+    await page.keyboard.press("Escape");
+    await page.locator(".plan-dates-link:focus").waitFor();
     await click("Help me choose");
     await click(/Mock interviews/);
     await audit("decision");
     await page.keyboard.press("Escape");
     await click("Try booking with Ellie");
     await audit("time");
+    await page.locator(".lesson-preview summary").click();
+    await audit("first-lesson-preview");
+    await page.locator("dialog .course-dates summary").click();
+    await page.locator("dialog .date-row").first().waitFor();
+    await audit("schedule-picker");
     await click("Review booking");
+    await page.locator("dialog .course-dates summary").click();
+    await page.locator("dialog .date-row").first().waitFor();
+    await audit("schedule-review");
+    await page.locator("dialog .course-dates summary").click();
     await click(/Note to your teacher/);
+    await audit("note-options");
+    await click("Chinese draft");
+    await audit("student-draft");
     await page.locator("dialog textarea").fill("我想练习用例子支持论点。");
     await audit("student-note");
     await click("Confirm demo");
     await click("See the teacher side");
     await page.locator(".desk-inbox").waitFor();
     await audit("teacher-inbox");
+    await page.locator(".reservation .course-dates summary").click();
+    await page.locator(".reservation .date-row").first().waitFor();
+    await audit("teacher-calendar");
+    await page.locator(".reservation .course-dates summary").click();
+    await page.locator(".learning-brief summary").click();
+    await click("Suggested 50-minute lesson");
+    await audit("teacher-lesson");
+    await page.locator(".learning-brief summary").click();
     await click("Edit availability");
     await page.locator("dialog .days-off summary").click();
     await audit("edit-hours");
-    await page.keyboard.press("Escape");
+    const days = page.locator("dialog .days-off");
+    await days.locator("select").selectOption("lessons");
+    await days.locator("button").nth(8).click();
+    await audit("later-day-off");
+    await click("Save hours");
+    await page.locator(".reservation .review-dates summary").click();
+    await page.locator(".date-alternative").waitFor();
+    await audit("proposed-replacement");
+    await page.locator(".reservation .review-dates summary").click();
     await click("Accept request");
     await click(/Preparation for the student/);
+    await click("English draft");
+    await audit("teacher-draft");
     await page.locator(".decision-confirm textarea").fill("Bring a paragraph with examples.");
     await audit("teacher-reply");
     await click("Confirm lesson");
@@ -131,6 +252,9 @@ try {
     await audit("application-profile");
     await click("Continue");
     await audit("application-teaching");
+    await page.locator(".example-editor>summary").click();
+    await page.locator("#example-Writing>summary").click();
+    await audit("example-editor");
     await click("Continue");
     await audit("application-hours");
     await page.getByLabel(l("Set hours for")).selectOption("6");
@@ -139,6 +263,9 @@ try {
     await page.getByRole("link", { name: l("Student"), exact: true }).click();
     await page.locator(".demo-request .status-accepted").waitFor();
     await audit("booked");
+    await page.locator("#lessons .course-dates summary").click();
+    await page.locator("#lessons .date-row").first().waitFor();
+    await audit("saved-dates");
     await page.getByRole("link", { name: l("Match lab"), exact: true }).click();
     await page.locator(".lab-board").waitFor();
     await audit("lab");
@@ -151,10 +278,18 @@ try {
     ]) {
       await click(new RegExp(name));
       await audit(name, [320, 360, 390, 600, 748, 768, 1280]);
+      if (name === "Weekly schedule") {
+        await click("Week 5 off");
+        await page.locator(".lab-week-check .falls-short").waitFor();
+        await audit("week-five");
+      }
     }
     await page.goto(app + "#teachers");
     await page.locator(".teacher-card").first().waitFor();
     await audit("directory");
+    await click("Compare teachers");
+    await page.locator(".pair-examples>summary").click();
+    await audit("directory-comparison");
     for (const screen of ["teach", "demo"]) {
       await page.goto(app + "#" + screen);
       await page.locator(screen === "demo" ? ".demo-intro" : ".join-panel").waitFor();
@@ -193,11 +328,18 @@ try {
     await context.close();
   }
   console.log(
-    layouts + " layouts and " + headers + " header checks across English and Chinese",
+    engine,
+    layouts +
+      " layouts, " +
+      enlarged +
+      " enlarged text checks and " +
+      headers +
+      " header checks across English and Chinese",
     issues.length + " issues",
   );
-  if (issues.length) console.error(issues);
+  if (issues.length) console.error(JSON.stringify(issues, null, 2));
   assert.equal(issues.length, 0);
 } finally {
-  await browser.close();
+  await browser?.close();
+  if (scratch) rmSync(scratch, { recursive: true, force: true });
 }

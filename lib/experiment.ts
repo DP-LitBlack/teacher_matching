@@ -8,6 +8,8 @@ import { dimensions, type Signal } from "./learning";
 import { findMatches } from "./match";
 import { demoGoals, firstName, type Goals } from "./model";
 import { concepts, nextItem } from "./needs";
+import { dateKey, day, openingsBetween, wallClock } from "./schedule";
+import { beforeDeadline, withinPreferences } from "./routine";
 
 export const scenarios = [
   {
@@ -41,8 +43,8 @@ export const scenarios = [
   {
     title: "Weekly schedule",
     short: "Repeatable times",
-    choice: "Days Maya can study",
-    options: ["One day", "Mon + Wed", "Weekends", "Any day"],
+    choice: "Schedule to test",
+    options: ["One day", "Mon + Wed", "Weekends", "Any day", "Week 5 off"],
     default: 0,
   },
   {
@@ -68,7 +70,12 @@ function simulateCheck(g: Goals, now: number, fluency: boolean) {
 }
 
 export function experiment(zone: string, now: number, index: number, option: number, zh = false) {
-  const before = { ...demoGoals, zone };
+  const absence = index === 4 && option === 4;
+  const before: Goals = { ...demoGoals, zone };
+  // In this comparison the student's days are identical on both sides.
+  // Only the leading teacher's local holiday changes.
+  if (absence) before.studyDays = [1, 3];
+  let weeklyDays: number[] | undefined;
   const original = findMatches(examples, before, now, {}, zh);
   const leader = original.matches[0];
   const rival = original.matches[1];
@@ -180,6 +187,28 @@ export function experiment(zone: string, now: number, index: number, option: num
         "至少要有 5 位不同学生的反馈才会计分。样本较小时，反馈的影响也较小。每位学生只计入过去一年中最近的一次反馈，最多调整 4 分。";
       emphasis = "模拟反馈";
     }
+  } else if (absence) {
+    const first = leader.routine.preferred;
+    const home = wallClock(first, leader.teacher.zone);
+    const holiday = Array.from({ length: 7 }, (_, i) => dateKey(home + (28 + i) * day));
+    const closed = {
+      ...leader.teacher,
+      closedDates: [...(leader.teacher.closedDates ?? []), ...holiday],
+    };
+    teachers = examples.map((t) => (t.id === closed.id ? closed : t));
+    const weeks = original.plan.weeks;
+    const dates = Array.from({ length: weeks }, () => new Set<number>());
+    const local = (s: number) => Math.floor(wallClock(s, zone) / day);
+    for (const s of openingsBetween(closed, first, first + (weeks * 7 + 1) * day, [])) {
+      if (!withinPreferences(s, before) || !beforeDeadline(s, now, before)) continue;
+      const offset = local(s) - local(first);
+      dates[Math.floor(offset / 7)]?.add(offset);
+    }
+    weeklyDays = dates.map((d) => d.size);
+    intro = zh
+      ? `Maya 仍在周一和周三上课。假设 ${name} 第五周休假，其他条件不变。`
+      : `Maya studies on Mondays and Wednesdays. ${name} takes week 5 off.`;
+    emphasis = zh ? "第五周休假" : "Week 5 off";
   } else if (index === 4) {
     after.studyDays = [[1], [1, 3], [6, 0], []][option];
     intro = "Maya needs two lessons on separate days each week. The times follow her local calendar.";
@@ -198,19 +227,23 @@ export function experiment(zone: string, now: number, index: number, option: num
   }
   const result = findMatches(teachers, after, now, {}, zh);
   const next = result.matches[0];
-  if (index === 4) {
+  if (absence) {
+    const replacement = next?.canCourse ? firstName(next.teacher.name) : "";
+    title = zh
+      ? `${name} 的前两周合适，但第五周排不满`
+      : `${name}’s first two weeks fit. Week 5 falls short.`;
+    lesson = zh
+      ? `${name} 仍可教单节课。${replacement ? replacement + " 能在六周内排满 12 节课，学习目标和预算都不变。" : "目前无法按计划排满六周。"}`
+      : `${name} can still teach individual lessons. ${replacement ? replacement + " can teach all 12 lessons within Maya’s budget." : "No full six-week schedule fits."}`;
+  } else if (index === 4) {
     title = next?.canCourse
       ? firstName(next.teacher.name) + " can keep this pace"
       : next
         ? "One lesson fits, but the course needs more days"
         : "No opening fits those days";
     lesson = next?.canCourse
-      ? "We found " +
-        next.routine.achieved +
-        " separate lesson days over the next two weeks. " +
-        next.routine.repeated +
-        " weekly times repeat at the same local hour."
-      : "For two lessons a week, a teacher needs two distinct days in each of the next two weeks. A student can try one lesson or choose a lighter weekly pace.";
+      ? `We found two separate days in each of the ${result.plan.weeks} study weeks. Open the plan to see every proposed date.`
+      : "Two lessons a week need two distinct days in every study week. Try one lesson or choose a lighter pace.";
     if (zh) {
       intro = "Maya 每周需要分两天上两节课。日期和时段按她所在的时区计算。";
       title = next?.canCourse
@@ -219,8 +252,8 @@ export function experiment(zone: string, now: number, index: number, option: num
           ? "只能约单节课，整期课程需要更多上课日"
           : "所选日期暂无空位";
       lesson = next?.canCourse
-        ? `未来两周有 ${next.routine.achieved} 天可以上课，其中 ${next.routine.repeated} 个时段每周都能在当地同一时间上课。`
-        : "要保证每周两节课，老师在未来两周内每周都要有两天可约。学生也可以先约单节课，或降低每周的上课频率。";
+        ? `${result.plan.weeks} 周内每周都有两个不同的日期可排课。打开计划，即可查看所有建议日期。`
+        : "每周两节课需要每周分两天上课。学生也可以先约单节课，或降低上课频率。";
       emphasis = cn(emphasis);
     }
   } else if (index === 5) {
@@ -248,5 +281,5 @@ export function experiment(zone: string, now: number, index: number, option: num
       emphasis = cn(emphasis);
     }
   }
-  return { before, after, original, result, title, intro, lesson, emphasis, teachers };
+  return { before, after, original, result, title, intro, lesson, emphasis, teachers, weeklyDays };
 }

@@ -26,6 +26,12 @@ export function Information({ privacy, payments }: { privacy: boolean; payments:
               ? "浏览器会记住你选择的界面语言。在网站上手动切换后，我们还会用一个有效期为一年的第一方 Cookie 保存语言选项，方便下次直接显示对应语言。切换语言不会更改匹配结果或翻译你自己填写的内容。"
               : "This browser remembers your language selection. On the hosted site, switching languages also sets a first-party cookie containing only that preference for up to one year. Switching language keeps your matches intact and leaves text you entered in its original language."}
           </p>
+          <h2>{zh ? "对比讲解" : "Comparing replies"}</h2>
+          <p>
+            {zh
+              ? "对比讲解时，只有你确认采用偏好后，所选单项和教法才会进入问卷或计划。我们不记录你选了哪位老师，也不会保存随堂小练习的答案。你可以在问卷或计划中清除教法偏好。预约时，偏好会随学习目标一同分享。"
+              : "Applying a feedback choice adds the skill and teaching style to your quiz or plan. We don’t record which teacher you picked or your answer to the unscored practice question. Clear the style preference in the quiz or plan. Your preferences are shared with the teacher when you request a lesson with your study goals."}
+          </p>
           <h2>{zh ? "示例内容" : "Sample content"}</h2>
           <p>
             {zh
@@ -40,13 +46,13 @@ export function Information({ privacy, payments }: { privacy: boolean; payments:
           </p>
           <p>
             {zh
-              ? "申请入驻时，我们会保存你的账号编号、邮箱、个人资料、授课时间、选填的照片和审核状态。网站审核员可以查看这些信息。审核通过后，访客可以查看教师资料、每周授课时间以及暂停接受预约的日期。教师名录不会显示邮箱。"
-              : "For a teacher application we store your account ID, email, profile, availability, optional photo, and review status. A site reviewer can view this information. Visitors see approved profiles, recurring lesson times and dates closed to new requests. Your email is excluded from the directory."}
+              ? "申请入驻时，我们会保存你的账号编号、邮箱、个人资料、授课时间、选填的照片和审核状态。网站审核员可以查看这些信息。审核通过后，访客可以查看教师资料、每周授课时间以及暂停接受预约的日期。提交的讲解示例和译文也将公开，可用于对比。教师名录不会显示邮箱。"
+              : "For a teacher application we store your account ID, email, profile, availability, optional photo, and review status. A site reviewer can view this information. Visitors see approved profiles, recurring lesson times and dates closed to new requests. Submitted teaching examples and translations appear publicly on approval and may be used for comparisons. Your email is excluded from the directory."}
           </p>
           <p>
             {zh
-              ? "预约时，我们会保存账号编号、姓名、邮箱、课程、时间、选定的时区、价格，以及随预约提交的学习目标。其中可能包括单项成绩、最低分要求、教学偏好、预算和小测结果。老师可以看到学习情况、预约时区和约定价格，无法看到你的预算上限。接受预约后，双方可以查看彼此的邮箱以安排课程。"
-              : "For a lesson request we store your account ID, name, email, course, time, selected time zone, price, and any study goals included with the request. These can include your section results, minimums, coaching preferences, budget and skill check results. The teacher sees your study details, lesson time zone and agreed price. Your spending limits stay private. Both people see each other’s email after acceptance to arrange the lesson."}
+              ? "预约时，我们会保存账号编号、姓名、邮箱、课程、时间、建议课表、选定的时区、价格，以及随预约提交的学习目标。其中可能包括单项成绩、最低分要求、教学偏好、预算和小测结果。老师可以看到学习情况、建议课表、预约时区和约定价格，无法看到你的预算上限。接受预约后，双方可以查看彼此的邮箱以安排课程。"
+              : "For a lesson request we store your account ID, name, email, course, time, proposed dates, selected time zone, price, and any study goals included with the request. These can include your section results, minimums, coaching preferences, budget and skill check results. The teacher sees your study details, proposed dates, lesson time zone and agreed price. Your spending limits stay private. Both people see each other’s email after acceptance to arrange the lesson."}
           </p>
           <p>
             {zh
@@ -109,8 +115,8 @@ export function Information({ privacy, payments }: { privacy: boolean; payments:
           <h2>{zh ? "预约与价格" : "Requests and prices"}</h2>
           <p>
             {zh
-              ? "每节在线课程为 50 分钟，以美元计价。课程总价为老师的单节价格乘以页面显示的节数。网站只预约首节课的时间，其余上课时间和视频链接请与老师直接商定。"
-              : "Each online lesson lasts 50 minutes. Prices are in US dollars. A course is priced at the teacher’s lesson rate multiplied by the number of lessons shown. Only the first time is requested online. Agree on the other times and a video link directly with your teacher."}
+              ? "每节在线课程为 50 分钟，以美元计价。课程总价为老师的单节价格乘以页面显示的节数。网站只预约首节课的时间，其余建议日期不会占用老师的时间。请与老师商定后续时间和上课链接。"
+              : "Each online lesson lasts 50 minutes. Prices are in US dollars. A course is priced at the teacher’s lesson rate multiplied by the number of lessons shown. Only the first time is requested online. Later proposed dates remain open to other bookings. Agree on the remaining times and a video link directly with your teacher."}
           </p>
           <p>
             {zh

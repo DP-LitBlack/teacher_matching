@@ -38,6 +38,9 @@ export function ScorePath({
     (n) => !distribution[n.skill] && (n.shortfall || n.gain || n.topics.length),
   );
   const specific = needs.flatMap((n) => n.topics).filter((t) => t.weight > 0);
+  const nowLabel = zh ? "目前" : "Now";
+  const aimLabel = zh ? "目标" : "Aim";
+  const lessonsLabel = zh ? "课时" : "Lessons";
   return (
     <article className="panel path-panel" id="course-path">
       <div className="outline-title">
@@ -98,13 +101,13 @@ export function ScorePath({
             </th>
             {route ? (
               <>
-                <th scope="col">{zh ? "目前" : "Now"}</th>
-                <th scope="col">{zh ? "目标" : "Aim"}</th>
+                <th scope="col">{nowLabel}</th>
+                <th scope="col">{aimLabel}</th>
               </>
             ) : count ? (
-              <th scope="col">{zh ? "目前" : "Now"}</th>
+              <th scope="col">{nowLabel}</th>
             ) : null}
-            <th scope="col">{zh ? "课时" : "Lessons"}</th>
+            <th scope="col">{lessonsLabel}</th>
           </tr>
         </thead>
         <tbody>
@@ -124,17 +127,20 @@ export function ScorePath({
                     {route && n.minimum > 0 && <b style={{ left: (n.minimum / 9) * 100 + "%" }} />}
                   </div>
                 </td>
-                {route ? (
-                  <>
-                    <td>{bandLabel(n.current)}</td>
-                    <td>
-                      <strong>{bandLabel(n.route)}</strong>
-                    </td>
-                  </>
-                ) : count ? (
-                  <td>{n.current === null ? "–" : bandLabel(n.current)}</td>
+                {route || count ? (
+                  <td>
+                    <span className="cell-label" aria-hidden="true" data-label={nowLabel} />
+                    {n.current === null ? "–" : bandLabel(n.current)}
+                  </td>
                 ) : null}
+                {route && (
+                  <td>
+                    <span className="cell-label" aria-hidden="true" data-label={aimLabel} />
+                    <strong>{bandLabel(n.route)}</strong>
+                  </td>
+                )}
                 <td>
+                  <span className="cell-label" aria-hidden="true" data-label={lessonsLabel} />
                   <b>{active}</b>
                 </td>
               </tr>

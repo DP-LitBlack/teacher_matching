@@ -6,24 +6,30 @@ export const day = 24 * hour;
 export const lessonTime = 50 * minute;
 export const bookingLead = 12 * hour;
 export const bookingWindow = 15 * day;
+export const maxDaysOff = 31;
 
 // All bookings are stored as UTC milliseconds. A teacher sets recurring hours
 // in their own civil time. Convert each calendar day independently across DST.
-const formats = new Map<string, Intl.DateTimeFormat>();
-// Memoize only civil-time conversions. The same minute occurs across many
-// teachers and what-if scenarios. Never cache a person's goals or availability.
-const civilMinutes = new Map<string, number>();
-export function wallClock(instant: number, zone: string) {
-  const key = zone + "|" + Math.floor(instant / minute);
-  const hit = civilMinutes.get(key);
-  if (hit !== undefined) return hit;
-  if (!formats.has(zone)) {
-    if (formats.size >= 96) formats.clear();
-    formats.set(
-      zone,
-      new Intl.DateTimeFormat("en-CA", {
+// Keep only date conversions in this bounded cache, never individual schedules.
+// Numeric minute keys let recurring hours be reused across teachers without
+// allocating a new string for every opening in a full-course comparison.
+type ZoneClock = {
+  format: Intl.DateTimeFormat;
+  minutes: Map<number, number>;
+};
+const clocks = new Map<string, ZoneClock>();
+let cachedMinutes = 0;
+function zoneClock(zone: string) {
+  let clock = clocks.get(zone);
+  if (!clock) {
+    if (clocks.size >= 96) {
+      clocks.clear();
+      cachedMinutes = 0;
+    }
+    clock = {
+      minutes: new Map(),
+      format: new Intl.DateTimeFormat("en-CA", {
         timeZone: zone,
-        weekday: "short",
         year: "numeric",
         month: "numeric",
         day: "numeric",
@@ -31,16 +37,27 @@ export function wallClock(instant: number, zone: string) {
         minute: "numeric",
         hourCycle: "h23",
       }),
-    );
+    };
+    clocks.set(zone, clock);
   }
-  const parts = formats.get(zone)!.formatToParts(instant);
+  return clock;
+}
+export function wallClock(instant: number, zone: string) {
+  const key = Math.floor(instant / minute);
+  const clock = zoneClock(zone);
+  const hit = clock.minutes.get(key);
+  if (hit !== undefined) return hit;
   const values: Record<string, number> = {};
-  for (const part of parts) {
-    if (part.type !== "literal" && part.type !== "weekday") values[part.type] = Number(part.value);
+  for (const part of clock.format.formatToParts(instant)) {
+    if (part.type !== "literal") values[part.type] = Number(part.value);
   }
   const result = Date.UTC(values.year, values.month - 1, values.day, values.hour, values.minute);
-  if (civilMinutes.size >= 8192) civilMinutes.clear();
-  civilMinutes.set(key, result);
+  if (cachedMinutes >= 8192) {
+    for (const c of clocks.values()) c.minutes.clear();
+    cachedMinutes = 0;
+  }
+  cachedMinutes++;
+  clock.minutes.set(key, result);
   return result;
 }
 function toInstant(local: number, zone: string) {
@@ -102,11 +119,21 @@ export function inTeachingHours(profile: TeachingSchedule, instant: number) {
   );
 }
 export function availableSlots(profile: TeachingSchedule, now: number, busy: number[] = []) {
-  const earliest = now + bookingLead;
-  const end = now + bookingWindow;
+  return openingsBetween(profile, now + bookingLead, now + bookingWindow, busy);
+}
+
+// Beyond the booking window these are estimates from recurring hours, never holds.
+export function openingsBetween(
+  profile: TeachingSchedule,
+  earliest: number,
+  end: number,
+  busy: number[],
+) {
+  if (end <= earliest) return [];
+  const localEnd = Math.floor(wallClock(end, profile.zone) / day) * day;
   const localStart = Math.floor(wallClock(earliest, profile.zone) / day) * day;
   const slots: number[] = [];
-  for (let date = localStart; date <= localStart + 16 * day; date += day) {
+  for (let date = localStart; date <= localEnd; date += day) {
     if (profile.closedDates?.length && profile.closedDates.includes(dateKey(date))) continue;
     for (const h of hoursForDay(profile, new Date(date).getUTCDay())) {
       const slot = toInstant(date + h * hour, profile.zone);
