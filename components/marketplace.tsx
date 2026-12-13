@@ -1,0 +1,472 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Language } from "@/lib/i18n/locale";
+import { LanguageProvider, useLanguage } from "./language";
+import { Check, X } from "lucide-react";
+import type { PracticeDraft } from "@/lib/teacher-draft";
+import { readDraft, storeDraft, type QuizDraft } from "@/lib/quiz-draft";
+import { validZone, goalSchema } from "@/lib/validation";
+import { BookingDialog, type BookingChoice } from "@/components/booking";
+import { Quiz } from "@/components/quiz";
+import { Demo, StudyPlan } from "@/components/study";
+import { TeacherDemo, DemoRequest } from "./teacher-demo";
+import { Teach, Review } from "@/components/teaching";
+import { Information } from "@/components/information";
+import { Reservations } from "@/components/reservations";
+import { Lab } from "./lab";
+import { Home } from "@/components/home";
+import { Directory, ProfileDialog } from "@/components/teachers";
+import { Footer, Header, MarketContext, requestJson, type Market } from "@/components/shared";
+import { firstCase } from "@/lib/experiment";
+import { examples } from "@/lib/examples";
+import { agendaGroup } from "@/lib/agenda";
+import {
+  browserZone,
+  demoGoals,
+  generalZone,
+  type Account,
+  type DemoLesson,
+  type Catalog,
+  type Goals,
+  type Teacher,
+} from "@/lib/model";
+
+const isTour = (page: string) => page === "demo" || page === "lab" || page === "teacher-demo";
+const titles: Record<string, string> = {
+  home: "Find your IELTS teacher",
+  teachers: "Find teachers",
+  quiz: "Matching quiz",
+  saved: "Saved teachers",
+  plan: "My study plan",
+  demo: "Student demo",
+  lab: "Match lab",
+  "teacher-demo": "Teacher demo",
+  review: "Teacher applications",
+  teach: "Teach with Bandwise",
+  privacy: "Your privacy",
+  terms: "Lessons and booking terms",
+};
+
+function read<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem("bw." + key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function write(key: string, data: unknown) {
+  try {
+    window.localStorage.setItem("bw." + key, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export default function Marketplace({
+  initialLanguage,
+  ...props
+}: {
+  offline?: boolean;
+  initial?: Catalog | null;
+  initialLanguage?: Language;
+}) {
+  return (
+    <LanguageProvider initial={initialLanguage}>
+      <MarketplaceSurface {...props} />
+    </LanguageProvider>
+  );
+}
+function MarketplaceSurface({
+  offline = false,
+  initial = null,
+}: {
+  offline?: boolean;
+  initial?: Catalog | null;
+}) {
+  const { problemText, tr, zh } = useLanguage();
+
+  const [page, setPage] = useState("home");
+  const [catalog, setCatalog] = useState<Catalog>(initial ?? { teachers: [], busy: {} });
+  const [account, setAccount] = useState<Account | null>(null);
+  const [loading, setLoading] = useState(!offline);
+  const [preview, setPreview] = useState<DemoLesson | null>(null);
+  const [applicationDemo, setApplicationDemo] = useState<PracticeDraft | null>(null);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState<string[]>([]);
+  const [completed, setCompleted] = useState<string[]>([]);
+  const [trialProgress, setTrialProgress] = useState<string[]>([]);
+  const [plan, setPlan] = useState<Goals | null>(null);
+  const [draft, setDraft] = useState<QuizDraft | null>(null);
+  const updateDraft = useCallback((next: QuizDraft | null) => {
+    setDraft(next);
+    return storeDraft(next);
+  }, []);
+  const [zone, setZone] = useState(generalZone);
+  const [now, setNow] = useState(0);
+  const [labChoice, setLabChoice] = useState(firstCase);
+  const [simulation, setSimulation] = useState<Teacher[]>(examples);
+  const [sample, setSample] = useState<Goals | null>(null);
+  const [profile, setProfile] = useState<Teacher | null>(null);
+  const [booking, setBooking] = useState<BookingChoice | null>(null);
+  const [replay, setReplay] = useState(0);
+  const [message, setMessage] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const version = useRef(0);
+  const demo = isTour(page);
+  const resetTour = useCallback(() => {
+    setLabChoice(firstCase);
+    setSimulation(examples);
+    setSample(null);
+    setApplicationDemo(null);
+    setPreview(null);
+    setTrialProgress([]);
+    setReplay((r) => r + 1);
+  }, []);
+  const go = useCallback((next: string, replace = false) => {
+    if (replace) {
+      window.history.replaceState(null, "", "#" + next);
+      window.dispatchEvent(new Event("hashchange"));
+    } else if (window.location.hash === "#" + next) window.dispatchEvent(new Event("hashchange"));
+    else window.location.hash = next;
+  }, []);
+  const notify = useCallback((text: string) => {
+    clearTimeout(timer.current);
+    setMessage(text);
+    timer.current = setTimeout(() => setMessage(""), 2900);
+  }, []);
+  const synchronize = useCallback(
+    async (initialCatalog?: Catalog | null) => {
+      if (offline) return;
+      const id = ++version.current;
+      try {
+        const [c, a] = await Promise.all([
+          initialCatalog ?? requestJson<Catalog>("/api/catalog"),
+          requestJson<{ account: Account | null }>("/api/account"),
+        ]);
+        if (id === version.current) {
+          setCatalog(c);
+          setAccount(a.account);
+          setError("");
+        }
+      } catch (e) {
+        if (id === version.current) setError((e as Error).message);
+      } finally {
+        if (id === version.current) setLoading(false);
+      }
+    },
+    [offline],
+  );
+  const refresh = useCallback(() => synchronize(), [synchronize]);
+  useEffect(() => {
+    setZone(browserZone());
+    setNow(Date.now());
+    const saved = read<unknown>("saved", []);
+    if (Array.isArray(saved)) setSaved(saved.filter((v) => typeof v === "string"));
+    const last = read<Goals | null>("plan", null);
+    const parsed = goalSchema.safeParse(last);
+    const active = parsed.success && !parsed.data.lessonFocus ? parsed.data : null;
+    setPlan(active);
+    setDraft(readDraft(active));
+    const marks = read<unknown>("practice", []);
+    if (active && Array.isArray(marks))
+      setCompleted(marks.filter((id) => typeof id === "string" && id.length <= 160).slice(-256));
+    const navigate = () => {
+      const route = window.location.hash.substring(1) || "home";
+      clearTimeout(timer.current);
+      setMessage("");
+      setProfile(null);
+      setBooking(null);
+      setPage(route);
+      if (!isTour(route)) {
+        setApplicationDemo(null);
+        setSample(null);
+        setPreview(null);
+        setLabChoice(firstCase);
+        setTrialProgress([]);
+        setSimulation(examples);
+      }
+      setNow(Date.now());
+      if (route !== "main") window.scrollTo(0, 0);
+    };
+    navigate();
+    const updateNow = setInterval(() => setNow(Date.now()), 60000);
+    window.addEventListener("hashchange", navigate);
+    void synchronize(initial);
+    return () => {
+      window.removeEventListener("hashchange", navigate);
+      clearTimeout(timer.current);
+      clearInterval(updateNow);
+    };
+  }, [synchronize, initial]);
+
+  // Refresh status after a learner or teacher returns from another tab.
+  // Never interrupt a form, confirmation or the stand-alone walkthrough.
+  useEffect(() => {
+    if (offline || demo || !account || loading) return;
+    let hiddenAt = 0;
+    const visibility = () => {
+      if (document.hidden) {
+        hiddenAt = Date.now();
+        return;
+      }
+      if (
+        hiddenAt &&
+        Date.now() - hiddenAt >= 30000 &&
+        !document.querySelector("dialog[open],.teach-form,.decision-confirm,.quiz-card")
+      ) {
+        setNow(Date.now());
+        void refresh();
+      }
+      hiddenAt = 0;
+    };
+    document.addEventListener("visibilitychange", visibility);
+    return () => document.removeEventListener("visibilitychange", visibility);
+  }, [account, offline, demo, loading, refresh]);
+
+  useEffect(() => {
+    document.title = "Bandwise | " + tr(titles[page] ?? titles.home);
+  }, [page, tr]);
+  useEffect(() => {
+    if (page === "how-it-works" || page === "faq") {
+      const target = document.getElementById(page);
+      if (target) {
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView();
+      }
+    } else if (page !== "quiz" && page !== "home") {
+      document.querySelector("main")?.focus({ preventScroll: true });
+    }
+  }, [page]);
+
+  useEffect(() => {
+    if (!account || demo || loading) return;
+    try {
+      const raw = sessionStorage.getItem("bw.booking");
+      if (!raw) return;
+      sessionStorage.removeItem("bw.booking");
+      const draft = JSON.parse(raw);
+      const teacher = catalog.teachers.find((t) => t.id === draft.id);
+      if (!teacher || !Number.isSafeInteger(draft.starts) || !["course", "lesson"].includes(draft.kind))
+        return;
+      const parsed =
+        draft.withPlan && plan
+          ? goalSchema.safeParse({
+              ...plan,
+              lessonFocus: draft.lessonFocus,
+              lessonTopic: draft.lessonTopic,
+            })
+          : null;
+      if (draft.withPlan && (!parsed?.success || (draft.kind === "course" && parsed.data.lessonFocus)))
+        return;
+      setBooking({
+        teacher,
+        goals: parsed?.success ? parsed.data : null,
+        separate:
+          !draft.withPlan && draft.separate && validZone.safeParse(draft.zone).success
+            ? {
+                zone: draft.zone,
+                reason: "You chose an independent lesson before signing in.",
+                reasonZh: "你在登录前选择了单独预约。",
+              }
+            : undefined,
+        resume: {
+          kind: draft.kind,
+          starts: draft.starts,
+          zone: validZone.safeParse(draft.zone).success ? draft.zone : undefined,
+        },
+      });
+    } catch {}
+  }, [account, demo, loading, catalog, plan]);
+  const teachers = demo ? simulation : !catalog.teachers.length ? examples : catalog.teachers;
+  const visibleSaved = saved.filter((id) => teachers.some((t) => t.id === id));
+  const save = (teacher: Teacher) => {
+    const removing = saved.includes(teacher.id);
+    const updated = removing ? saved.filter((t) => t !== teacher.id) : [...saved, teacher.id];
+    setSaved(updated);
+    const ok = write("saved", updated);
+    notify(
+      !ok
+        ? "Saved for this visit only"
+        : removing
+          ? "Removed from saved teachers"
+          : "Added to saved teachers",
+    );
+  };
+  const busy = useMemo(() => {
+    if (demo || offline || !catalog.teachers.length) return {};
+    if (!account) return catalog.busy;
+    const own = [...account.bookings, ...account.teaching]
+      .filter((r) => agendaGroup(r, now) !== "history")
+      .map((r) => r.starts);
+    if (!own.length) return catalog.busy;
+    return Object.fromEntries(
+      catalog.teachers.map((t) => [t.id, [...own, ...(catalog.busy[t.id] ?? [])]]),
+    );
+  }, [account, demo, offline, catalog, now]);
+  const market: Market = {
+    teachers,
+    busy,
+    account,
+    loading,
+    saved: demo ? [] : visibleSaved,
+    resuming: !!draft && !demo,
+    completed: demo ? trialProgress : completed,
+    savePractice: (ids) => {
+      const next = [...new Set(ids)].slice(-256);
+      if (demo) setTrialProgress(next);
+      else {
+        setCompleted(next);
+        if (!write("practice", next)) notify("Practice saved for this visit only.");
+      }
+    },
+    zone,
+    now,
+    demo,
+    offline,
+    goals: demo ? (sample ?? { ...demoGoals, zone }) : plan,
+    notify,
+    refresh,
+    go,
+    save,
+    view: setProfile,
+    book: (teacher, goals = null, separate) => {
+      setProfile(null);
+      setBooking({ teacher, goals, separate });
+    },
+  };
+  const finishQuiz = (value: Goals) => {
+    updateDraft(null);
+    setPlan(value);
+    const stored = write("plan", value);
+    go("plan", true);
+    if (!stored) notify("This plan is only available during this visit.");
+  };
+  return (
+    <MarketContext.Provider value={market}>
+      <a
+        href="#main"
+        className="skip"
+        onClick={(e) => {
+          e.preventDefault();
+          document.querySelector("main")?.focus();
+        }}
+      >
+        {zh ? "跳到主要内容" : "Skip to content"}
+      </a>
+      <Header page={page} reset={resetTour} />
+      {error && !demo && (
+        <div className="error-bar" role="alert">
+          {problemText(error) + " "}
+          <button className="text-link" onClick={refresh}>
+            {zh ? "重试" : "Retry"}
+          </button>
+        </div>
+      )}
+      <main id="main" tabIndex={-1}>
+        {page === "teachers" || page === "saved" ? (
+          <Directory key={page} favorites={page === "saved"} />
+        ) : page === "quiz" ? (
+          <Quiz
+            initial={plan}
+            draft={draft}
+            persist={updateDraft}
+            onComplete={finishQuiz}
+            onExit={() => go(plan ? "plan" : "home", true)}
+          />
+        ) : page === "lab" ? (
+          <Lab
+            selection={labChoice}
+            change={setLabChoice}
+            open={(goal, teachers) => {
+              setSimulation(teachers);
+              setPreview(null);
+              setSample(goal);
+              go("demo");
+            }}
+          />
+        ) : page === "demo" ? (
+          <Demo
+            key={replay}
+            startWithPlan={!!sample}
+            goals={market.goals!}
+            onChange={setSample}
+            booked={!!preview}
+            activeLesson={preview?.status === "accepted" || preview?.status === "requested"}
+          >
+            {preview && <DemoRequest booking={preview} update={setPreview} />}
+          </Demo>
+        ) : page === "teacher-demo" ? (
+          <TeacherDemo
+            key={replay}
+            draft={applicationDemo}
+            onDraft={setApplicationDemo}
+            changeHours={(id, schedule) =>
+              setSimulation((entries) => entries.map((t) => (t.id === id ? { ...t, ...schedule } : t)))
+            }
+            booking={preview}
+            update={(lesson) => {
+              if (!sample) setSample(market.goals!);
+              setPreview(lesson);
+            }}
+          />
+        ) : page === "teach" ? (
+          <Teach />
+        ) : page === "review" ? (
+          <Review />
+        ) : page === "privacy" || page === "terms" ? (
+          <Information privacy={page === "privacy"} payments={!!account?.payments} />
+        ) : page === "plan" ? (
+          <StudyPlan
+            goals={plan}
+            activeLesson={account?.bookings.some((r) => agendaGroup(r, now) !== "history")}
+            change={(value) => {
+              updateDraft(null);
+              setPlan(value);
+              if (!write("plan", value)) notify("This plan is only available during this visit.");
+            }}
+            edit={() => go("quiz")}
+            clear={() => {
+              updateDraft(null);
+              setPlan(null);
+              setCompleted([]);
+              write("practice", []);
+              write("plan", null);
+              go("plan", true);
+            }}
+          >
+            <Reservations />
+          </StudyPlan>
+        ) : (
+          <Home />
+        )}
+      </main>
+      <Footer />
+      {profile && <ProfileDialog teacher={profile} onClose={() => setProfile(null)} />}
+      {booking && (
+        <BookingDialog
+          onPracticeBooking={setPreview}
+          choice={booking}
+          onClose={() => setBooking(null)}
+          replay={() => {
+            setBooking(null);
+            resetTour();
+            window.scrollTo(0, 0);
+          }}
+        />
+      )}
+      {message && (
+        <div className="toast" role="status">
+          <Check size={18} />
+          {tr(message)}
+          <button aria-label={zh ? "关闭提示" : "Dismiss"} onClick={() => setMessage("")}>
+            <X size={16} />
+          </button>
+        </div>
+      )}
+    </MarketContext.Provider>
+  );
+}

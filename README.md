@@ -1,0 +1,133 @@
+# Bandwise
+
+Bandwise matches IELTS students with one-to-one teachers and suggests a course, study schedule and cost. The five-step intake works without a score or account. Students can add section requirements and a four-question adaptive check to improve the shortlist.
+
+## English and 简体中文
+
+Choose **中文** or **English** (**EN** on phones) from the header or an open dialog. The same control works for students, teachers, reviewers and both sides of the demo. Switching keeps the current question, filter, plan, comparison, practice marks, booking and application draft in place. The exercise passages, answer choices and transcript excerpts stay in English. The directions, feedback and next steps follow the interface. Rates stay in USD.
+
+在网页顶部或弹窗中点击**中文**，即可切换为简体中文。首页选择**查看演示 → 进入匹配实验室**，或从**成为老师 → 体验教师端演示**进入教师工作台。切换语言会保留学习计划、答题进度和预约信息。英文题目材料和选项保留原文，操作说明与解析使用中文。详见[中文演示指南](docs/walkthrough.zh.md)。
+
+- To share a language-specific link, add `?lang=zh` or `?lang=en` before the fragment, for example `/?lang=zh#teach`, `/?lang=en#demo` or `Bandwise-Demo.html?lang=zh#lab`. Shared links take priority over saved choices. Otherwise Bandwise follows the browser’s supported language preferences, with English as the fallback. Chinese variants use Simplified Chinese.
+- A manual choice is stored in this browser. The hosted app also uses a first-party `bw.language` cookie for the initial HTML and page metadata. It contains only the language code. The standalone file works offline without cookies or a translation service.
+- Teachers may supply a second, Chinese introduction. When both are supplied, use English in the main field. If the second field is blank the main introduction appears in both languages. A reviewer sees both texts. Existing biographies need no conversion. Apply the additive lesson notes and booking time zone migrations before opening the account area with an existing database. Running `npm run db:local` updates a local database.
+- **Teacher speaks** in the last quiz step or **Refine match** sets a language requirement for a plan. The directory starts with that language selected. Changing the directory filter leaves the plan untouched. Search accepts English and Chinese skills, known language names and aliases such as **Mandarin** and **普通话**. The teacher’s own list determines language support.
+- [Localization resources](lib/i18n) are bundled with the app. Keep evaluation IDs, skill keys, prices, time zones and database fields stable. [Language checks](tests/bilingual.test.ts) cover assessment, lesson progress, descriptions, profiles and lab scenarios. [Browser checks](tests/bilingual.spec.ts) exercise live switching, form validation, storage, presentation and server rendering.
+
+## Present the product
+
+Open **outputs/Bandwise-Demo.html** and choose **Try demo → Explore the match lab**. Try the six experiments for section scores, skill-check responses, the total budget, simulated student feedback, weekly availability and teaching style. **Explore this plan** takes the chosen example into the student view. The sample data stays in memory. Switch between **Student**, **Match lab** and **Teacher** to follow one request through acceptance. **Reset demo** starts over without changing your personal plan.
+
+For the shortest demonstration, choose **Try demo → See Maya’s matches → Help me choose → Mock interviews**. The preview changes the recommended teacher from Ellie to Daniel, keeps the 12 lessons, and takes the course price from $384 to $300. Choose **Use my answer** or **Keep my match**.
+
+For the full walkthrough, extract **outputs/Bandwise-Presentation.zip** and open **Presenter-Guide.html** or **Presenter-Guide.zh.html**. The package contains the bilingual website, both guides, 44 screenshots, matching reviews in English and Chinese, and the synthetic evaluation results. Keep the files together when sharing a guide. **Bandwise-Demo.html** also works on its own without a network connection. See the [English notes](docs/walkthrough.md) or [中文讲解稿](docs/walkthrough.zh.md) for repeatable demonstrations.
+
+Use `npm run demo` to rebuild the standalone website or `npm run kit` to regenerate and check the complete presentation with Chrome and the `zip` utility. The kit contains no production records, account secrets or source archive.
+
+Eight fictional teachers in [lib/examples.ts](lib/examples.ts) fill the directory until the first real profile is approved. The student demo, teacher demo, match lab and homepage example always use the sample catalog. Demonstrations never request live bookings, post lesson feedback or collect money.
+
+Read the [usability review](docs/review.md) for the student, teacher and presenter walkthroughs, the issues found and the checks that cover them.
+
+## Review a lesson from both sides
+
+On the student’s booking review screen, **Note to your teacher** adds an optional question. In **Teacher space**, open **View learning brief**, choose **Accept request**, include **Preparation for the student** and select **Confirm lesson**. Students can see the reply in **My plan** and open a short warm-up on the same topic. Edited preferences and practice answers leave their booked terms intact.
+
+The inbox shows unanswered requests in deadline order for a teacher. Students see upcoming lessons first. Their chosen time zone follows the appointment, with device time underneath when different. Teachers see their device time first. Both views support status filters, refresh and confirmation before cancellation. Active requests and lessons take priority over history in the account response. After thirty seconds away from the tab, signed-in visits refresh on return when there is no open form or decision. There is no automated email.
+
+Unsubmitted teacher drafts, including the processed photo, are kept in session storage for the same signed-in email and profile revision. Consent is never restored. The owner can discard a draft. Submitting or signing out clears it. A demo draft lives only in memory. Real booking notes use [0002_lesson_notes.sql](drizzle/0002_lesson_notes.sql). The selected appointment time zone uses [0003_booking_zones.sql](drizzle/0003_booking_zones.sql). Both fields stay out of the public and reviewer views. Common contact details and links are rejected as input guidance. Users should leave personal details out of free text.
+
+## Run locally
+
+On the prepared Mac, double-click **Start Bandwise.command** in the project folder. Keep the Terminal window open while using the local site and press Control-C to stop it. This launcher binds to the Mac’s loopback address. It uses installed dependencies and applies the local schema on launch. For a demo without a server, double-click the offline HTML file instead.
+
+For a clean checkout, use Node.js 22.13+ and npm. The local server uses the Cloudflare runtime and SQLite-backed D1 emulator.
+
+```sh
+npm ci
+npm run setup
+npm run dev
+```
+
+Open [the local preview](http://127.0.0.1:5173/). The setup command builds the app and applies the schema to `.wrangler/state`. The schema files are idempotent. After adding migrations, run `npm run setup` again. For subsequent edits run `npm run dev`. Use `npm start` for a local preview of the last production build. Local sign-in simulation is available on the development server only.
+
+For local reviewer testing, add the following line to an untracked `.dev.vars` file before starting the development server.
+
+```dotenv
+BANDWISE_REVIEWER_EMAIL=seedy@sites.test
+```
+
+Choose **Become a teacher**, then **Sign in to apply** to use the development identity. The reviewer can reach **Review applications** in the footer. To exercise the full booking lifecycle across separate identities use the automated suite. Teachers cannot book their own lessons.
+
+## Verify changes
+
+```sh
+npx playwright install chromium
+npm run verify
+```
+
+The browser suite uses installed Chrome on macOS when present. You can omit the Chromium installation in that case. Set `PLAYWRIGHT_CHANNEL` to override the browser channel. Tests bind to loopback and create isolated, in-memory databases. The development server and hosted database are untouched.
+
+| Command | Coverage |
+| --- | --- |
+| `npm run check` | TypeScript checks |
+| `npm test` | Planning rules, time windows, daylight saving, input schemas and booking transitions |
+| `npm run evaluate` | 4,096 profiles in both languages, 72 controlled score swaps, 756 explicit language searches and 672 changed calendars. Produces `outputs/Matching-Review.html`, `outputs/Matching-Review.zh.html` and `outputs/Matching-evaluation.json` |
+| `npm run benchmark` | Optional local timing for a synthetic directory of 1,000 teachers and a repeatability check |
+| `npm run test:layout` | Offline checks of 990 English and Chinese layouts from 320 to 1,600 pixels and 1,152 header checks at multiple text sizes up to 200% |
+| `npm run build` | Production Worker, static assets and D1 migration package |
+| `npm run test:integration` | Built Worker with schedule editing, booking notes, booking-linked feedback, privacy checks, group thresholds and simulated Stripe events, invalid amounts, retries and expiry |
+| `npm run test:e2e` | Offline bundle, browser flows, accessibility scans, public and private profile access, simultaneous requests and multi-role acceptance |
+
+Build before running the integration suites. The full verification command covers type checking, unit tests, evaluation, production build, integration tests and browser tests. Run the optional timing and layout checks separately.
+
+## Operate the site
+
+| Location | Behavior |
+| --- | --- |
+| `/#quiz` and `/#plan` | A five-step quiz with same-tab resume, a printable plan and weekly practice tracking. The latest plan, practice marks and saved teacher IDs live in the current browser. Sign-in is required to request a live lesson. |
+| `/#teachers` and `/#saved` | Filter by plan fit and compare two teachers by lesson type, cost, upcoming times and expertise. See when an option exceeds your limits. |
+| `/#teach` | Resume a same-tab draft, rank strengths, test example matches, preview the listing, apply and manage requests. Listed teachers can update hours and close dates directly. Other profile edits, including rates, go through another review. |
+| `/#review` | Reviewer-only queue. Check identity, qualifications, pricing, biography, photo and schedule before approving. The product does not verify credentials automatically. |
+| `/#lab` | Live side-by-side experiments with fictional inputs and a direct link to the resulting student plan. |
+| `/#demo` and `/#teacher-demo` | Repeatable walkthroughs with no real bookings, charges or applications. |
+
+The app uses Vinext, React, TypeScript and a Cloudflare Worker with D1 binding `DB`. Fresh clones build with [.openai/hosting.example.json](.openai/hosting.example.json). A linked hosting project can supply its own `.openai/hosting.json`, which takes precedence and stays out of Git. Ordered schema files live in [drizzle](drizzle/). Append migrations for subsequent changes.
+
+The hosted identity layer handles sign-in. It supplies the authenticated ID and email used by server routes. Keep the Worker behind the Sites identity boundary. For other hosts, provide a trusted equivalent that authenticates users, strips client-supplied identity headers and injects server-verified values. Never expose the test fixture publicly.
+
+Configure `BANDWISE_REVIEWER_EMAIL` as a server secret matching the authorized reviewer's signed-in email. Missing configuration disables review. Local and hosted accounts, files and databases are separate.
+
+## How recommendations work
+
+[The matching specification](docs/matching.md) explains the inputs, optimization, weights, assumptions and evaluation. [lib/needs.ts](lib/needs.ts) searches for a low-effort allocation of section targets that satisfies the overall goal and each stated minimum. It never fills in missing test results. [lib/course.ts](lib/course.ts) uses the size of the gap, independent practice, deadline and pace to construct a one-to-one course and weekly tasks.
+
+The optional check selects four original items from [lib/questions.ts](lib/questions.ts). It updates the shortlist between answers, follows up a miss with a different example when possible and lets the student apply or discard the result. A separate 30-second practice exercise on the roadmap offers feedback without modifying the plan. Listening uses text transcripts. Spoken production and pronunciation need human assessment.
+
+[lib/match.ts](lib/match.ts) enforces test type, any required spoken language, budgets and time preferences before scoring. It prioritizes tutors who cover every assigned skill and can sustain the selected weekly pace in the first two weeks. Students can inspect all fit points, compare alternatives, change priorities and explore [other feasible schedules](lib/alternatives.ts). **Start with one skill** runs a separate search for one 50-minute lesson. The per-lesson price and total cap both apply to that purchase.
+
+[Help me choose](lib/decision.ts) asks one additional question when the two leading teachers are close and the answers can change who comes first. Both previews use the full catalog. A shortened sprint is labeled separately from the full suggested block throughout the booking flow. [Practice progress](lib/progress.ts) follows the activity across changes in teacher and price. Updating self-reported scores shows the effect before the student applies it. Existing reservations keep their agreed terms.
+
+Optional [post-lesson feedback](lib/feedback.ts) contributes only a small, bounded adjustment after five different learners with accepted or paid bookings report on the same teacher, test and main skill. The measure captures whether students knew what to practice next. No outcome data is fabricated or seeded into the real database.
+
+All course durations and weights are planning hypotheses. Calibrate them with academic reviewers and real outcomes before making performance claims. The [official scoring guide](https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail) explains the overall-band calculation.
+
+[lib/schedule.ts](lib/schedule.ts) converts teacher-local hours into UTC instants and then into student-local dates. A custom weekday replaces the regular hours on that day. Days off close the teacher’s local date. [The availability endpoint](app/api/availability/route.ts) validates the listed owner and current revision. It updates only schedule fields. Accepted lessons and unanswered requests keep their original times. Openings start at least 12 hours ahead and cover the next 15 days. The database rejects overlapping active slots and self-bookings. A pending request expires after 48 hours or four hours before the lesson, whichever is sooner. Acceptance reveals contact details to the two participants. They arrange the video link and remaining course sessions directly. There is no automated email or video provider.
+
+## Optional payments
+
+Online card collection is disabled by default. Without an online checkout provider, accepted students and teachers discuss payment directly. The site never asks for a card number itself.
+
+To configure Stripe, set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` as secrets and `BANDWISE_ORIGIN` to the canonical HTTPS origin. Configure a reachable `/api/stripe/webhook` endpoint for `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.expired`. A private site behind a sign-in gate cannot receive a normal Stripe callback. Keep payments disabled until the hosting setup allows signed callbacks.
+
+Only the student can open checkout for an accepted request. The Worker calculates the total from the saved order, uses a repeatable key for each attempt and verifies the session ID, metadata, amount, currency and payment status before fulfillment. The checkout opens on Stripe. A successful browser return also triggers server verification. See [Stripe Checkout fulfillment](https://docs.stripe.com/checkout/fulfillment) and [idempotent requests](https://docs.stripe.com/api/idempotent_requests).
+
+## Before selling live courses
+
+- Replace illustrative inventory by approving real teachers. Confirm their authorization to use public profile details.
+- Decide on the merchant of record, teacher payouts, refund and cancellation terms, tax treatment, support contact and record retention. The current checkout collects for one merchant. It does not split payouts or issue refunds.
+- Update the editable [privacy and booking information](components/information.tsx) for your operator, policies and launch market. The current copy describes the implemented workflow.
+- Confirm teacher contact exchange, hosting audience and access roles. Configure external notifications if students and teachers should receive email reminders.
+- Validate the checkout in a provider test account with reachable callbacks before enabling charges. A local simulated provider is included in the test suite.
+- Back up D1 and monitor requests, conflicts and application approvals as the directory grows.
+
+Original visual assets and their generation prompts are listed in [docs/artwork.md](docs/artwork.md).

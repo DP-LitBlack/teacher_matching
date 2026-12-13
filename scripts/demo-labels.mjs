@@ -1,0 +1,66 @@
+// Independent expectations used by both the offline presentation and layout tests.
+// Match accessible names so a missing translation or an inaccessible control fails the build.
+const names = {
+  "IELTS Academic": "雅思学术类",
+  Continue: "下一步",
+  Speaking: "口语",
+  "Set exact price limits": "设置具体预算上限",
+  "Whole course": "整期课程",
+  "See my matches": "查看匹配结果",
+  "Explore the match lab": "进入匹配实验室",
+  "Reading 5.0": "阅读 5.0",
+  "Explore this plan": "查看这份学习计划",
+  "Practice topic": "练习主题",
+  "Exit demo": "退出演示",
+  "Try demo": "查看演示",
+  "See Maya’s matches": "查看 Maya 的匹配结果",
+  "Help me choose": "帮我选择",
+  "Mock interviews": "口语模考",
+  "Keep my match": "保留原推荐",
+  "Compare teachers": "对比老师",
+  "Back to plan": "返回计划",
+  "Compare course options": "对比课程方案",
+  "Keep my plan": "保留原计划",
+  "Review results": "查看结果",
+  "Next question": "下一题",
+  "Try a 30-second exercise": "试做一道 30 秒练习",
+  "Update scores after practice": "练习后更新成绩",
+  "Writing last score": "写作最近成绩",
+  "Try booking with Ellie": "体验预约 Ellie 的课",
+  "Review booking": "核对预约",
+  "Confirm demo": "确认演示预约",
+  "See the teacher side": "体验教师端",
+  "View learning brief": "查看学情摘要",
+  "Accept request": "接受预约",
+  "Confirm lesson": "确认接受",
+  "Edit availability": "编辑授课时间",
+  "Save hours": "保存时间",
+  "Set hours for": "要设置的日期",
+  "8 am": "08:00",
+  "Note to your teacher": "给老师的留言",
+  "Preparation for the student": "首课准备建议",
+  "See student update": "查看学生端结果",
+  "Preview profile": "预览主页",
+  "Preview application": "体验入驻申请",
+  "Test a match": "测试匹配",
+  "Bandwise home": "Bandwise 首页",
+  Student: "学生端",
+  "Match lab": "匹配实验室",
+  "Course budget": "课程预算",
+  "Weekly schedule": "每周时间安排",
+  "Teaching style": "教学方式",
+  "Lesson feedback": "课后反馈",
+  "Skill check": "能力小测",
+  "Presenting Bandwise": "Bandwise 演示指南",
+  "Start student demo": "开始学生端演示",
+  "Open match lab": "打开匹配实验室",
+  "Matching review": "匹配评估报告",
+};
+export function demoLabels(zh) {
+  return (name) => {
+    if (!zh) return name;
+    const key = typeof name === "string" ? name : name.source;
+    if (!Object.hasOwn(names, key)) throw Error("Missing expected Chinese label for " + key);
+    return typeof name === "string" ? names[key] : new RegExp(names[key]);
+  };
+}

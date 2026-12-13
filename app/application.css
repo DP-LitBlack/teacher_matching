@@ -1,0 +1,496 @@
+.account-page:has(.application-grid) {
+  padding-block: clamp(18px, 3vw, 42px) 60px;
+}
+.application-grid .teach-form {
+  --form-pad: clamp(1.5rem, 2.7vw, 2.15rem);
+  padding: var(--form-pad);
+  min-width: 0;
+}
+.teach-form h1 {
+  margin-bottom: 14px;
+}
+.teach-form h1:focus {
+  outline: none;
+}
+.teacher-steps {
+  margin-block: 6px 14px;
+}
+.teacher-steps button {
+  font-size: 0.89rem;
+  min-height: 41px;
+}
+.teach-form .teacher-steps button:disabled {
+  opacity: 1 !important;
+  cursor: default;
+}
+.teach-form .teacher-steps button[aria-current] {
+  color: var(--deep);
+}
+.teach-form .quiz-top {
+  gap: 8px;
+}
+.teach-form .quiz-top button {
+  min-height: 40px;
+}
+.teach-form .draft-note,
+.draft-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  font-size: 0.87rem;
+  font-weight: 630;
+}
+.teach-form .draft-note {
+  margin: 0 0 9px;
+}
+.draft-indicator.warning {
+  color: var(--red);
+}
+.teach-form .leave-application {
+  background: #fff6d9;
+  border-radius: 15px;
+  padding: 14px;
+  margin: 14px 0;
+}
+.leave-application .text-link {
+  margin-right: 15px;
+  margin-top: 8px;
+}
+.teach-form :is(button, input, textarea, summary, select, fieldset) {
+  scroll-margin-block: 56px 135px;
+}
+.teacher-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: 22px calc(-1 * var(--form-pad)) calc(-1 * var(--form-pad));
+  padding: 14px var(--form-pad) max(16px, env(safe-area-inset-bottom));
+  background: white;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 24px 24px;
+  box-shadow: 0 -5px 15px #1a397006;
+}
+.teach-form .teacher-actions .quiz-nav {
+  margin: 0;
+}
+.teach-form .teacher-actions .error {
+  margin: 0 0 10px;
+}
+.teach-form .credential-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 1.55fr);
+  align-items: end;
+  gap: 12px;
+}
+.credential-fields .field {
+  margin-top: 6px;
+  font-size: 0.93rem;
+}
+.credential-fields input {
+  width: 100%;
+}
+.teach-form .field small {
+  font-size: 0.86rem;
+}
+.teach-form .form-intro {
+  font-size: 0.97rem;
+}
+.teach-form .teaching-optional {
+  border-top: 1px solid var(--line);
+  margin-top: 21px;
+  padding-top: 20px;
+}
+.teaching-optional h2 {
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.teaching-optional h2 span {
+  color: var(--muted);
+  font: 550 0.87rem var(--text);
+  letter-spacing: 0;
+}
+.teaching-optional .refine-field {
+  margin-top: 16px;
+}
+.teach-form .field legend svg {
+  vertical-align: -3px;
+  color: var(--blue);
+  margin-right: 7px;
+}
+.teach-form .options.teach-days,
+.teach-form .options.teach-hours {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+}
+.teach-form .options.teach-hours {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.teach-form .field .options:is(.teach-days, .teach-hours) button {
+  width: auto;
+  min-width: 0;
+  min-height: 43px;
+  padding: 7px 2px;
+  font-variant-numeric: tabular-nums;
+}
+.hour-selector {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 10px 0;
+}
+.hour-selector .select-wrap {
+  min-width: 41%;
+  max-width: 100%;
+}
+.hour-selector .select-wrap select {
+  padding-block: 8px;
+  font-size: 0.95rem;
+  min-height: 43px;
+}
+.hour-selector .text-link,
+.hour-selector .fine {
+  font-size: 0.88rem;
+}
+.teach-form .hour-field > .fine {
+  margin-top: 3px;
+}
+.hours-footer,
+.week-summary > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hours-footer .text-link,
+.week-summary button {
+  font-size: 0.9rem;
+  min-height: 40px;
+}
+.hours-footer button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.week-summary {
+  padding: 12px 16px;
+  background: #f7f9fc;
+  border-radius: 15px;
+  margin-top: 10px;
+}
+.week-summary > div {
+  margin-bottom: 6px;
+  font-size: 0.96rem;
+}
+.schedule-summary {
+  display: grid;
+  gap: 7px;
+  font-size: 0.91rem;
+  color: var(--body);
+  font-weight: 450;
+}
+.schedule-summary b {
+  display: block;
+  font-weight: 680;
+  color: var(--ink);
+}
+.week-summary .schedule-summary {
+  max-height: 250px;
+  overflow: auto;
+}
+.teach-form .listing-review {
+  margin-top: 10px;
+}
+.resume-application {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border: 1px solid #cbdcfa;
+  border-radius: 18px;
+  padding: 18px 22px;
+  margin-block: 18px;
+  gap: 14px;
+}
+.resume-application > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.resume-application svg {
+  color: var(--blue);
+}
+.resume-application .row {
+  flex-wrap: wrap;
+  gap: 15px;
+}
+.resume-application p {
+  font-size: 0.91rem;
+  color: var(--muted);
+}
+.resume-application .text-link {
+  min-height: 40px;
+  font-size: 0.91rem;
+}
+.join-panel .resume-application {
+  background: var(--wash);
+  padding: 14px;
+}
+.teach-preview {
+  min-width: 0;
+}
+.teach-preview .tags {
+  margin-block: 10px;
+}
+.teach-preview p {
+  line-height: 1.55;
+}
+.teach-form .consent {
+  align-items: flex-start;
+}
+@media (max-width: 740px) {
+  .application-grid .teach-form {
+    --form-pad: 1.05rem;
+  }
+  .account-page:has(.application-grid) {
+    width: calc(100% - 24px);
+  }
+  .teach-form .options.teach-hours {
+    gap: 6px;
+  }
+  .teach-form .options.teach-days {
+    gap: 5px;
+  }
+  .teacher-actions {
+    padding-block: 12px max(12px, env(safe-area-inset-bottom));
+  }
+  .teach-form .field {
+    margin-top: 16px;
+  }
+  .teacher-steps button {
+    font-size: 0.85rem;
+  }
+  .teach-form .quiz-top > span,
+  .teach-form .quiz-top > button {
+    font-size: 0.86rem;
+  }
+  .teach-form .quiz-top button {
+    gap: 3px;
+  }
+  .teach-form .credential-fields {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+    gap: 0 10px;
+  }
+  .credential-fields .field:first-child {
+    grid-column: 1/-1;
+    margin-top: 0;
+  }
+  .teach-form .credential-fields .field {
+    font-size: 0.91rem;
+  }
+  .teach-form .field .options:is(.teach-days, .teach-hours) button {
+    font-size: 0.84rem;
+  }
+  .teach-form .options.teach-hours {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .hour-selector {
+    flex-wrap: wrap;
+    gap: 5px 10px;
+  }
+  .hour-selector .select-wrap {
+    min-width: 52%;
+  }
+  .hour-selector .text-link {
+    min-height: 36px;
+  }
+  .resume-application {
+    padding: 16px;
+  }
+  .resume-application .row {
+    gap: 6px 13px;
+  }
+  .draft-indicator {
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 370px) {
+  .application-grid .teach-form {
+    --form-pad: 0.85rem;
+  }
+  .teacher-steps button {
+    font-size: 0.8rem;
+  }
+  .teach-form .quiz-top button svg,
+  .draft-indicator svg {
+    display: none;
+  }
+  .teach-form .quiz-top button,
+  .teach-form .quiz-top > span {
+    font-size: 0.79rem;
+  }
+  .teach-form .quiz-top {
+    gap: 4px;
+  }
+  .teach-form .options.teach-days {
+    gap: 3px;
+  }
+  .teach-form .field .options.teach-days button {
+    font-size: 0.77rem;
+  }
+  .teach-form .teacher-actions .quiz-nav {
+    gap: 7px;
+  }
+  .teach-form .teacher-actions .primary {
+    font-size: 0.91rem;
+  }
+}
+@media (max-height: 460px) {
+  .teacher-actions {
+    position: static;
+  }
+}
+
+.credential-fields input[type="number"] {
+  appearance: textfield;
+}
+.credential-fields input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.teach-form.edit-hours {
+  padding: 20px 30px;
+}
+.schedule-policy {
+  background: var(--wash);
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 0.91rem;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.edit-hours .timezone {
+  margin-top: 6px;
+}
+.dialog-bottom.schedule-save {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-block: 13px;
+}
+.schedule-save p {
+  margin: 0;
+}
+.hours-row,
+.unsaved-hours .row,
+.hours-row .row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.hours-row .row {
+  flex-shrink: 0;
+}
+.unsaved-hours .row {
+  justify-content: flex-start;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.changed-hours {
+  color: #734b03;
+  background: #fff8e4;
+  display: flex;
+  gap: 8px;
+  font-size: 0.9rem;
+  padding: 8px 12px;
+  border-radius: 10px;
+  line-height: 1.4;
+}
+.changed-hours svg {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.teach-form .days-off {
+  border-top: 1px solid var(--line);
+  margin: 14px 0 8px;
+  padding-top: 9px;
+}
+.days-off summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.96rem;
+  color: var(--ink);
+  min-height: 42px;
+  font-weight: 670;
+  cursor: pointer;
+}
+.days-off summary span {
+  font-size: 0.88rem;
+  color: var(--muted);
+  font-weight: 540;
+}
+.days-off summary svg {
+  color: var(--blue);
+}
+.days-off summary svg:last-child {
+  margin-left: auto;
+}
+.days-off[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.days-off summary::-webkit-details-marker {
+  display: none;
+}
+.teach-form .days-off .options {
+  margin: 10px 0;
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+}
+.teach-form .days-off .options button {
+  font-size: 0.87rem;
+  min-height: 43px;
+  padding-inline: 4px;
+}
+.teach-form .days-off .options button[aria-pressed="true"] {
+  background: #fff5ed;
+  border-color: #a0471b;
+  color: #893500;
+  text-decoration: line-through;
+}
+@media (max-width: 540px) {
+  .teach-form.edit-hours {
+    padding: 16px;
+  }
+  .dialog-bottom.schedule-save {
+    padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+  }
+  .hours-row {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .hours-row .row {
+    flex-grow: 1;
+    justify-content: end;
+  }
+  .hours-row .row .primary {
+    flex-grow: 1;
+  }
+  .hours-row .fine,
+  .changed-hours {
+    font-size: 0.84rem;
+  }
+  .changed-hours {
+    padding: 7px 10px;
+  }
+}
+@media (max-height: 450px) {
+  .dialog-bottom.schedule-save {
+    position: static;
+  }
+}

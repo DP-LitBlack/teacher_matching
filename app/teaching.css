@@ -1,0 +1,728 @@
+.account-page {
+  padding-block: clamp(2rem, 5vw, 4.2rem) 6rem;
+  max-width: 1040px;
+}
+.join-panel {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  align-items: center;
+  gap: 3rem;
+  padding: clamp(2rem, 4.2vw, 4rem);
+}
+.join-panel h1 {
+  margin: 0.75rem 0 1.3rem;
+  font-size: clamp(2rem, 3.35vw, 2.75rem);
+}
+.join-panel > div > p:not(.fine) {
+  font-size: 1.06rem;
+}
+.join-panel .spot {
+  width: 100%;
+  max-width: 350px;
+}
+.join-panel ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  margin: 1.75rem 0;
+}
+.join-panel li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 610;
+}
+.join-panel li svg {
+  width: 19px;
+  color: var(--green);
+}
+.join-panel .fine {
+  margin-top: 1rem;
+}
+.account-page .reviewer-link {
+  margin-top: 22px;
+}
+.application-grid {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 1.8fr 1fr;
+  gap: 2rem;
+}
+.teach-form {
+  padding: clamp(1.5rem, 3.1vw, 2.3rem);
+}
+.teach-form h1 {
+  font-size: clamp(1.6rem, 2.5vw, 2rem);
+  margin-bottom: 1rem;
+}
+.upload-row,
+.upload-actions,
+.file-picker,
+.fields,
+.application-person,
+.reservation-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.upload-row {
+  padding-top: 0.45rem;
+}
+.upload-row .portrait {
+  width: 70px;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+}
+.upload-row .initials {
+  font-size: 1.6rem;
+}
+.upload-actions {
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+}
+.file-picker {
+  display: inline-flex;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  gap: 7px;
+  font-weight: 700;
+  color: var(--deep);
+}
+.file-picker:focus-within {
+  outline: 3px solid var(--blue);
+  outline-offset: 4px;
+}
+.file-picker input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  width: 100%;
+}
+.upload-actions .fine {
+  font-size: 0.86rem;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 670;
+  font-size: 0.98rem;
+  margin-top: 1.2rem;
+  border: none;
+  padding: 0;
+}
+.field input,
+.field textarea {
+  font-weight: 440;
+  font-size: 1rem;
+}
+fieldset.field {
+  display: block;
+}
+.field legend {
+  padding: 0;
+}
+.field .fine,
+.field small {
+  color: var(--muted);
+  font-weight: 480;
+  font-size: 0.89rem;
+}
+.field .options {
+  margin-top: 10px;
+}
+.fields {
+  align-items: flex-start;
+}
+.fields .field {
+  flex: 1;
+}
+.teach-form .options {
+  gap: 0.5rem;
+}
+.teach-form .options button {
+  padding: 0.62rem 0.8rem;
+  font-size: 0.93rem;
+}
+.teach-form .error,
+.booking-body .error,
+.application-panel .error {
+  margin-top: 1rem;
+}
+.teach-preview {
+  padding: 1.4rem;
+  position: sticky;
+  top: 24px;
+}
+.teach-preview h2 {
+  font-size: 1.15rem;
+  margin-bottom: 1.15rem;
+}
+.teach-preview .portrait {
+  aspect-ratio: 1.4;
+  height: auto;
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+.teach-preview h3 {
+  font-size: 1.3rem;
+  margin-bottom: 5px;
+}
+.teach-preview p {
+  font-size: 0.97rem;
+  color: var(--body);
+  white-space: pre-line;
+}
+.teach-preview .tags {
+  margin: 15px 0;
+}
+.teach-preview .price {
+  padding-top: 16px;
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.application-panel,
+.reservations {
+  padding: clamp(1.4rem, 3vw, 2.3rem);
+  margin: 1.5rem auto;
+}
+.application-person .portrait {
+  flex: none;
+  width: 95px;
+  border-radius: 16px;
+  aspect-ratio: 1;
+}
+.application-person h2 {
+  font-size: 1.45rem;
+  margin: 0.35rem 0;
+}
+.application-person p {
+  font-size: 0.94rem;
+}
+.application-panel > p {
+  margin-top: 1.2rem;
+  max-width: 72ch;
+  white-space: pre-line;
+}
+.application-facts {
+  display: flex;
+  flex-direction: column;
+  color: var(--muted);
+  font-size: 0.95rem;
+  padding: 1.2rem 0;
+  gap: 0.4rem;
+}
+.application-panel .row,
+.reservation .row {
+  gap: 1.2rem;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 50px;
+  padding: 4px 12px;
+  background: #eef3f9;
+  color: #485973;
+  font-size: 0.86rem;
+  font-weight: 650;
+  flex: none;
+}
+.status-approved,
+.status-accepted,
+.status-paid {
+  color: #0b6546;
+  background: #dcf7ed;
+}
+.status-pending,
+.status-requested,
+.status-checkout {
+  background: #fff4d1;
+  color: #805212;
+}
+.review-tabs {
+  max-width: 330px;
+}
+.review-tabs button {
+  background: white;
+}
+.reservation-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.reservations h2 {
+  font-size: 1.35rem;
+}
+.reservations > p {
+  margin-top: 1rem;
+}
+.reservation {
+  border-top: 1px solid var(--line);
+  padding-top: 1.3rem;
+  margin-top: 1.3rem;
+}
+.reservation .reservation-head {
+  margin-bottom: 5px;
+}
+.reservation-head strong {
+  font-size: 1.07rem;
+}
+.reservation .fine {
+  margin-top: 0.4rem;
+}
+.reservation > .row:not(:empty) {
+  margin-top: 1rem;
+}
+.reservation .row:empty {
+  display: none;
+}
+.guest-bookings {
+  margin-bottom: 1.2rem;
+}
+.study-page > h1 + .guest-bookings,
+.study-page > h1 + .reservations {
+  margin-top: 1.4rem;
+}
+.wrap.prose {
+  max-width: 760px;
+}
+.prose h2 {
+  font-size: 1.42rem;
+  margin: 2rem 0 0.7rem;
+}
+.prose p {
+  margin: 0.7rem 0;
+  font-size: 1.04rem;
+}
+.prose a.button {
+  margin-top: 1.8rem;
+  text-decoration: none;
+}
+@media (max-width: 900px) {
+  .application-grid {
+    grid-template-columns: 1fr;
+    max-width: 700px;
+    margin: auto;
+  }
+  .teach-preview {
+    position: relative;
+    top: auto;
+  }
+  .teach-preview .portrait {
+    width: min(100%, 280px);
+  }
+  .join-panel {
+    gap: 1rem;
+  }
+}
+@media (max-width: 740px) {
+  .account-page {
+    padding-block: 1.8rem 3rem;
+  }
+  .join-panel {
+    display: block;
+    padding: 1.4rem;
+  }
+  .join-panel .spot {
+    width: 155px;
+    margin-top: 1rem;
+  }
+  .join-panel h1 {
+    font-size: 1.85rem;
+  }
+  .join-panel > div > p:not(.fine) {
+    font-size: 1rem;
+  }
+  .join-panel li {
+    align-items: flex-start;
+  }
+  .application-grid {
+    gap: 1.4rem;
+  }
+  .teach-form {
+    padding: 1.1rem;
+  }
+  .fields {
+    gap: 0;
+    flex-direction: column;
+  }
+  .fields .field {
+    width: 100%;
+  }
+  .application-person {
+    gap: 12px;
+  }
+  .application-person .portrait {
+    width: 70px;
+  }
+  .application-person h2 {
+    font-size: 1.18rem;
+  }
+  .application-person p {
+    font-size: 0.88rem;
+  }
+  .reservation-head {
+    gap: 10px;
+  }
+  .reservations .reservation-head h2 {
+    font-size: 1.16rem;
+  }
+  .reservations,
+  .application-panel {
+    padding: 1.2rem;
+  }
+  .application-panel .row,
+  .reservation .row {
+    gap: 1rem;
+  }
+}
+.teacher-ctas.row,
+.demo-next {
+  gap: 1.4rem;
+  flex-wrap: wrap;
+}
+.demo-next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1.15rem;
+}
+.teacher-demo-head {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+.teacher-demo-head .portrait {
+  width: 125px;
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.teacher-demo-head h1 {
+  font-size: clamp(1.65rem, 3vw, 2.5rem);
+}
+.teacher-demo-head p {
+  margin-top: 0.6rem;
+}
+@media (max-width: 740px) {
+  .teacher-ctas.row,
+  .demo-next {
+    gap: 0.9rem;
+  }
+  .teacher-ctas.row {
+    justify-content: flex-start;
+  }
+  .teacher-demo-head {
+    gap: 14px;
+  }
+  .teacher-demo-head .portrait {
+    width: 76px;
+  }
+  .teacher-demo-head p {
+    font-size: 0.91rem;
+  }
+}
+.learning-brief,
+.lesson-feedback {
+  margin-top: 14px;
+}
+.learning-brief summary,
+.lesson-feedback b {
+  color: var(--deep);
+  font-weight: 680;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.93rem;
+}
+.learning-brief summary {
+  cursor: pointer;
+  width: fit-content;
+  list-style: none;
+}
+.learning-brief summary::-webkit-details-marker {
+  display: none;
+}
+.learning-brief[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.learning-brief > div,
+.lesson-feedback form,
+.history-adjustment {
+  margin-block: 12px;
+  padding: 18px;
+  background: #f1f6ff;
+  border-radius: 16px;
+  font-size: 0.95rem;
+}
+.learning-brief h3,
+.history-adjustment h3 {
+  font-size: 1.05rem;
+  margin-bottom: 0.65rem;
+}
+.learning-brief p + p,
+.lesson-feedback form .row {
+  margin-top: 0.55rem;
+}
+.brief-allocation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+.brief-allocation > div {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  flex: 1 1 155px;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+.brief-allocation strong {
+  color: var(--deep);
+}
+.lesson-feedback b {
+  color: var(--green);
+}
+.lesson-feedback label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.lesson-feedback input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--blue);
+}
+.lesson-feedback .coach-chips {
+  margin: 0.65rem 0;
+}
+.lesson-feedback .row {
+  flex-wrap: wrap;
+}
+.teacher-progress {
+  display: flex;
+  gap: 7px;
+  margin: 6px 0 21px;
+}
+.teacher-progress span {
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  background: #d0dff1;
+}
+.teacher-progress .filled {
+  background: var(--blue);
+}
+.teach-form .quiz-nav {
+  margin-top: 24px;
+  gap: 14px;
+}
+.teach-form .consent {
+  margin-top: 1.35rem;
+}
+.teach-form .field:has(> .order-skills) .fine {
+  margin-top: 3px;
+}
+.order-skills .options button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.order-skills ol {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 4px 14px;
+  background: var(--wash);
+  border-radius: 13px;
+}
+.order-skills li {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 9px;
+}
+.order-skills li + li {
+  border-top: 1px solid var(--line);
+}
+.order-skills li > b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 0.86rem;
+  background: #dfeaff;
+  color: var(--deep);
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+}
+.order-skills li:first-child > b {
+  background: var(--blue);
+  color: white;
+}
+.order-skills li > div {
+  display: flex;
+  margin-left: auto;
+}
+.order-skills li > div button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-height: 42px;
+  color: var(--deep);
+  border-radius: 10px;
+}
+.order-skills li > div button:hover:enabled {
+  background: #e3edff;
+}
+.order-skills li strong {
+  font-weight: 650;
+}
+.order-skills li small {
+  color: var(--deep);
+  font-weight: 650;
+  font-size: 0.835rem;
+}
+.listing-review {
+  padding: 18px;
+  margin-top: 20px;
+  border-radius: 16px;
+  border: 1px solid #cfdef6;
+  background: #f6faff;
+}
+.listing-header,
+.listing-actions {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.listing-header > svg {
+  margin-top: 2px;
+  color: var(--deep);
+}
+.listing-header strong {
+  font-size: 0.995rem;
+}
+.listing-actions {
+  gap: 5px 20px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.listing-actions .text-link {
+  min-height: 34px;
+  font-size: 0.936rem;
+}
+.listing-actions .text-link[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.sample-fit {
+  border-top: 1px solid #d4e0f1;
+  margin-top: 14px;
+}
+.sample-fit .field {
+  margin: 14px 0 8px;
+}
+.sample-fit .field select {
+  font-size: 1rem;
+  font-weight: 560;
+}
+.sample-fit > strong {
+  display: block;
+  margin-top: 12px;
+  font-size: 0.94rem;
+}
+.sample-fit .timezone {
+  margin-top: 3px;
+}
+.sample-fit .timezone .select-wrap {
+  min-width: 0;
+}
+.sample-fit .test-result {
+  padding: 14px;
+  background: white;
+  border: 1px solid #d2e0f5;
+  border-radius: 13px;
+  margin: 14px 0;
+  font-size: 0.94rem;
+}
+.sample-fit .test-result b {
+  color: var(--deep);
+}
+.sample-fit .test-result p {
+  margin-top: 6px;
+}
+.teach-preview p + p {
+  margin-top: 10px;
+}
+@media (max-width: 900px) {
+  .teach-preview {
+    display: none;
+  }
+}
+@media (max-width: 525px) {
+  .teach-form .options button {
+    padding-inline: 0.56rem;
+    font-size: 0.9rem;
+  }
+  .order-skills .options button {
+    flex-basis: 45%;
+  }
+  .order-skills ol {
+    padding: 4px 10px;
+  }
+  .order-skills li {
+    gap: 6px;
+  }
+  .order-skills li > div button {
+    width: 35px;
+  }
+  .listing-review {
+    padding: 12px;
+  }
+  .listing-actions {
+    gap: 4px 14px;
+  }
+  .listing-actions .text-link {
+    font-size: 0.875rem;
+    gap: 5px;
+    min-height: 39px;
+  }
+  .sample-fit .field select {
+    padding-inline: 8px 28px;
+    font-size: 0.92rem;
+  }
+  .sample-fit .select-wrap svg {
+    right: 8px;
+  }
+  .teach-form .quiz-nav .button {
+    min-width: 0;
+    padding-inline: 0.82rem;
+  }
+}
+@media (max-width: 360px) {
+  .order-skills li small {
+    display: none;
+  }
+  .teach-form .quiz-top {
+    gap: 4px;
+  }
+  .teach-form .quiz-top > span {
+    font-size: 0.79rem;
+  }
+  .listing-actions {
+    flex-direction: column;
+  }
+  .sample-fit .test-result {
+    padding: 11px;
+  }
+}

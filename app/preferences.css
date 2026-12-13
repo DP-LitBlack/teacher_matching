@@ -1,0 +1,392 @@
+.optional-field {
+  margin-top: 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: clip;
+}
+.optional-field summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  padding: 14px 16px;
+  color: var(--deep);
+  font-weight: 700;
+}
+.optional-field summary:focus-visible {
+  outline-offset: -4px;
+}
+.optional-field summary::-webkit-details-marker {
+  display: none;
+}
+.optional-field summary:hover,
+.optional-field[open] summary {
+  background: var(--wash);
+}
+.optional-field summary svg:last-child {
+  margin-left: auto;
+}
+.optional-field[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.optional-field summary small,
+.check-link small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.89rem;
+  font-weight: 450;
+  line-height: 1.4;
+}
+.optional-body {
+  padding: 0 16px 18px;
+}
+.optional-body .refine-field,
+.optional-body .section-editor,
+.optional-body .challenge-set {
+  margin-top: 1rem;
+}
+.section-editor,
+.challenge-set {
+  display: grid;
+  gap: 15px;
+}
+.section-editor .text-link {
+  justify-self: start;
+}
+.minimum-input {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 650;
+}
+.minimum-input .select-wrap {
+  min-width: 118px;
+}
+.section-inputs {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 9px;
+  align-items: center;
+}
+.section-inputs > span {
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-weight: 650;
+}
+.band-row {
+  display: contents;
+}
+.band-row .select-wrap,
+.band-row select {
+  width: 100%;
+  min-width: 0;
+}
+.section-inputs select,
+.minimum-input select {
+  padding: 9px 28px 9px 12px;
+  font-weight: 600;
+  font-size: 1rem;
+}
+.section-inputs .select-wrap svg,
+.minimum-input .select-wrap svg {
+  right: 9px;
+}
+.coach-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 0.65rem;
+}
+.coach-chips button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid #ccd8ef;
+  font-weight: 600;
+  font-size: 0.93rem;
+  min-height: 41px;
+  text-align: center;
+}
+.compact-chips button {
+  flex: 1;
+  padding-inline: 10px;
+  border-radius: 11px;
+  white-space: nowrap;
+}
+.coach-chips button:hover:enabled {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.coach-chips button[aria-pressed="true"] {
+  background: #edf3ff;
+  border-color: var(--blue);
+  color: var(--deep);
+  box-shadow: inset 0 0 0 0.5px var(--blue);
+}
+.refine-field {
+  margin-top: 1.5rem;
+}
+.refine-field > strong,
+.challenge-set strong {
+  font-size: 1.03rem;
+}
+.refine-field .fine,
+.refine-field .tight-choice {
+  margin-top: 6px;
+}
+.refine-field .tight-choice {
+  color: #895604;
+  font-size: 0.91rem;
+}
+.check-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  background: #edf4ff;
+  border-radius: 15px;
+  gap: 12px;
+  text-align: left;
+  color: var(--deep);
+  margin-top: 1rem;
+  padding: 16px;
+  border: 1px solid #d3e4ff;
+}
+.check-link:hover {
+  border-color: var(--blue);
+}
+.drop-evidence {
+  margin-top: 0.6rem;
+}
+.cap-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 6px;
+}
+.cap-fields label {
+  font-size: 0.9rem;
+  color: var(--body);
+  font-weight: 600;
+}
+.cap-fields input {
+  margin-top: 0.3rem;
+  font-weight: 550;
+  color: var(--ink);
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #c9d5e9;
+  border-radius: 11px;
+  font-size: 1rem;
+  width: 100%;
+  min-width: 0;
+}
+.diagnostic {
+  padding: clamp(18px, 4vw, 30px);
+}
+.diagnostic h3 {
+  font-size: 1.24rem;
+  line-height: 1.35;
+  outline: none;
+}
+.prompt-step,
+.check-result {
+  display: grid;
+  gap: 1rem;
+}
+.check-heading,
+.check-progress,
+.check-result .small-label,
+.check-leader,
+.observations > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.check-heading {
+  justify-content: space-between;
+  color: var(--deep);
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+.check-progress span {
+  background: #dee8f9;
+  flex: 1;
+  height: 5px;
+  border-radius: 8px;
+}
+.check-progress .filled {
+  background: var(--blue);
+}
+.check-progress {
+  margin-bottom: 0.3rem;
+}
+.prompt-step .practice-options button[aria-disabled="true"] {
+  cursor: default;
+}
+.prompt-step
+  .practice-options
+  button[aria-disabled="true"]:not([aria-pressed="true"], .best-answer):hover {
+  background: white;
+  border-color: #c9d4e9;
+  color: var(--body);
+}
+.observations {
+  display: grid;
+  gap: 10px;
+}
+.observations > div {
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--wash);
+}
+.observations svg {
+  color: var(--deep);
+  margin-top: 3px;
+}
+.observations small,
+.check-compare > div > span {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.observations p {
+  font-size: 0.95rem;
+  margin-top: 4px;
+}
+.check-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.check-leader {
+  margin-top: 5px;
+}
+.check-leader .portrait {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  flex: none;
+}
+.check-leader b {
+  font-size: 1rem;
+}
+.check-leader p {
+  font-size: 0.91rem;
+}
+.check-footer .button {
+  min-width: 0;
+}
+@media (max-width: 520px) {
+  .optional-field summary,
+  .check-link {
+    padding: 12px 11px;
+    gap: 9px;
+  }
+  .optional-body {
+    padding-inline: 11px;
+  }
+  .section-inputs {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+  }
+  .minimum-input,
+  .band-row strong {
+    font-size: 0.92rem;
+  }
+  .band-row select,
+  .minimum-input select {
+    padding: 0.55rem 22px 0.55rem 6px;
+    font-size: 0.96rem;
+  }
+  .section-inputs .select-wrap svg {
+    width: 14px;
+    right: 5px;
+  }
+  .section-inputs > span {
+    font-size: 0.82rem;
+  }
+  .coach-chips {
+    gap: 6px;
+  }
+  .coach-chips button {
+    font-size: 0.9rem;
+    padding: 8px 11px;
+  }
+  .compact-chips button {
+    padding-inline: 8px;
+  }
+  .check-compare {
+    grid-template-columns: 1fr;
+  }
+  .check-leader .portrait {
+    height: 43px;
+    width: 43px;
+  }
+  .check-footer .fine {
+    font-size: 0.86rem;
+  }
+}
+@media (max-width: 380px) {
+  .cap-fields {
+    grid-template-columns: 1fr;
+  }
+  .optional-field summary > svg:first-child {
+    display: none;
+  }
+  .check-footer {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .check-footer .subtle {
+    margin-right: auto;
+  }
+  .section-inputs {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: 5px;
+  }
+  .section-inputs > span:first-child {
+    display: none;
+  }
+  .band-row strong {
+    grid-column: span 2;
+    margin-top: 0.25rem;
+  }
+  .minimum-input {
+    flex-wrap: wrap;
+  }
+  .minimum-input .select-wrap {
+    width: 100%;
+  }
+  .section-inputs .select-wrap svg {
+    right: 8px;
+  }
+}
+@media (max-width: 530px) {
+  .compact-chips[aria-label="Available weekdays"] {
+    gap: 4px;
+  }
+  .compact-chips[aria-label="Available weekdays"] button {
+    padding-inline: 0;
+    font-size: 0.83rem;
+    min-height: 42px;
+  }
+  .compact-chips[aria-label="Daily practice time"] button {
+    flex-basis: 42%;
+  }
+}
+@media (max-width: 350px) {
+  .compact-chips[aria-label="Available weekdays"] {
+    gap: 3px;
+  }
+  .compact-chips[aria-label="Available weekdays"] button {
+    font-size: 0.77rem;
+  }
+}

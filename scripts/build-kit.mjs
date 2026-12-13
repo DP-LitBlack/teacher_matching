@@ -1,0 +1,369 @@
+// Create a presentation from the offline app and synthetic evaluation. No database,
+// environment file, contact details, or application source enter this archive.
+import { demoLabels } from "./demo-labels.mjs";
+import { chromium } from "@playwright/test";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const out = resolve(root, "outputs");
+const directory = resolve(out, "Preview");
+const entry = "Bandwise-Demo.html";
+const bundle = [entry, "Matching-evaluation.json"];
+const pageUrl = pathToFileURL(resolve(out, entry));
+const browser = await chromium.launch({
+  headless: true,
+  channel:
+    process.env.PLAYWRIGHT_CHANNEL ||
+    (existsSync("/Applications/Google Chrome.app") ? "chrome" : undefined),
+});
+mkdirSync(directory, { recursive: true });
+try {
+  for (const zh of [false, true]) {
+    const list = [];
+    const l = demoLabels(zh);
+    const locale = zh ? ".zh" : "";
+    const guide = "Presenter-Guide" + locale + ".html";
+    const review = "Matching-Review" + locale + ".html";
+    const context = await browser.newContext({
+      locale: zh ? "zh-CN" : "en-US",
+      offline: true,
+      viewport: { width: 1440, height: 968 },
+      deviceScaleFactor: 1,
+      reducedMotion: "reduce",
+      timezoneId: "America/Chicago",
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("request", (r) => {
+      if (/^https?:/.test(r.url())) errors.push("Unexpected network request");
+    });
+    page.setDefaultTimeout(6000);
+    const capture = async (name) => {
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all(
+          Array.from(document.images)
+            .filter((img) => img.loading !== "lazy")
+            .map((img) => img.decode()),
+        );
+      });
+      const file = "Preview/" + (zh ? "zh-" : "") + name + ".png";
+      await page.screenshot({ path: resolve(out, file), animations: "disabled" });
+      list.push(file);
+    };
+    const choose = (name) => page.getByRole("button", { name: l(name), exact: true }).click();
+    await page.goto(pageUrl.href);
+    await page.locator(".hero").waitFor();
+    await capture("01-Home");
+    const dismiss = async () => {
+      await page.keyboard.press("Escape");
+      await page.locator("dialog[open]").waitFor({ state: "detached" });
+    };
+    await page.getByRole("link", { name: l("Explore the match lab") }).click();
+    await page.locator(".lab-result.changed").waitFor();
+    await page.setViewportSize({ width: 1440, height: 1030 });
+    await capture("07-Match-lab");
+    await choose("Reading 5.0");
+    await choose("Explore this plan");
+    await page.locator(".try-focus").click();
+    await page.getByLabel(l("Practice topic")).selectOption("headings");
+    await page.getByText("Sophia Chen", { exact: false }).first().waitFor();
+    await capture("08-Focused-lesson");
+    await dismiss();
+    await choose("Exit demo");
+    await page
+      .getByRole("link", { name: l("Try demo") })
+      .first()
+      .click();
+    await choose("See Maya’s matches");
+    await page.locator(".top-match").waitFor();
+    await page.setViewportSize({ width: 1440, height: 1120 });
+    await capture("02-Study-plan");
+    await choose("Help me choose");
+    await page.getByRole("button", { name: l(/Mock interviews/) }).click();
+    await page.locator(".decision-pair").waitFor();
+    await capture("13-Help-me-choose");
+    await choose("Keep my match");
+    await choose("Compare teachers");
+    await page.locator(".comparison-reason").waitFor();
+    await capture("09-Compare-teachers");
+    await choose("Back to plan");
+    await choose("Compare course options");
+    await page.locator(".course-choice").first().click();
+    await capture("10-Course-options");
+    await choose("Keep my plan");
+    await page.locator(".path-panel .check-link").click();
+    await page.locator(".diagnostic").waitFor();
+    await capture("11-Adaptive-check");
+    for (const [i, n] of [1, 1, 0, 1].entries()) {
+      await page.locator(".diagnostic .practice-options button").nth(n).click();
+      await choose(i === 3 ? "Review results" : "Next question");
+    }
+    await page.locator(".check-compare").waitFor();
+    await capture("12-Check-results");
+    await dismiss();
+    await page.setViewportSize({ width: 1440, height: 968 });
+    await choose("Try a 30-second exercise");
+    await page.getByRole("button", { name: /Cycling doubled/ }).click();
+    await page.locator(".practice-feedback").waitFor();
+    await capture("03-Sample-feedback");
+    await choose("Back to plan");
+    await page.locator(".mark-task input").first().check();
+    await page.locator(".mark-task input").nth(1).check();
+    await page.setViewportSize({ width: 1440, height: 1130 });
+    await page.locator(".roadmap").evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await capture("14-Practice-tracker");
+    await choose("Update scores after practice");
+    await page.getByLabel(l("Writing last score")).selectOption("6");
+    await page.locator(".score-checkpoint").waitFor();
+    await capture("15-After-practice");
+    await dismiss();
+    await choose("Try booking with Ellie");
+    await page.locator(".booking-kind").waitFor();
+    await capture("04-Choose-a-lesson");
+    await choose("Review booking");
+    await page.getByRole("button", { name: l(/Note to your teacher/) }).click();
+    await page
+      .locator("dialog textarea")
+      .fill(
+        zh
+          ? "我在写作时常常想不到合适的例子来支持自己的观点。"
+          : "I struggle to choose examples that support my argument.",
+      );
+    await page.locator("dialog h2").evaluate((el) => {
+      el.tabIndex = -1;
+      el.focus({ preventScroll: true });
+      el.blur();
+    });
+    await capture("17-Student-note");
+    await choose("Confirm demo");
+    await choose("See the teacher side");
+    await page.locator(".teacher-demo-head").waitFor();
+    await page.getByText(l("View learning brief")).click();
+    await page.setViewportSize({ width: 1440, height: 1240 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await capture("05-Teacher-view");
+    await page.getByText(l("View learning brief")).click();
+    await choose("Accept request");
+    await page.getByRole("button", { name: l(/Preparation for the student/) }).click();
+    await page
+      .locator(".decision-confirm textarea")
+      .fill(
+        zh
+          ? "请带一篇近期写的议论文，标出你最想修改的一段。"
+          : "Bring a recent essay and highlight one paragraph you’d like to improve.",
+      );
+    await page.locator(".decision-confirm textarea").blur();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await capture("18-Teacher-reply");
+    await choose("Confirm lesson");
+    await page.getByRole("link", { name: l("See student update") }).click();
+    await page.locator("#lessons .preparation").waitFor();
+    await page.setViewportSize({ width: 1440, height: 865 });
+    await capture("19-Student-update");
+    await page.locator("#lessons .warm-up").click();
+    await page.locator(".practice-options button").nth(1).click();
+    await page.locator(".practice-feedback").waitFor();
+    await capture("20-Lesson-warm-up");
+    await dismiss();
+    await page.goto(pageUrl.href + "#teacher-demo");
+    await choose("Edit availability");
+    await page.getByLabel(l("Set hours for")).selectOption("6");
+    await choose("8 am");
+    await page.setViewportSize({ width: 1440, height: 1100 });
+    await capture("21-Teacher-hours");
+    await page.keyboard.press("Escape");
+    await page.locator(".unsaved-hours .danger").click();
+    await choose("Preview application");
+    await choose("Continue");
+    await choose("Continue");
+    await choose("Test a match");
+    await page.locator(".test-result").waitFor();
+    await page.setViewportSize({ width: 1440, height: 1470 });
+    await page.locator(".application-grid").evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await capture("16-Teacher-preview");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page
+      .getByRole("link", { name: l("Bandwise home") })
+      .first()
+      .click();
+    await page.locator(".hero").waitFor();
+    await capture("06-Mobile-home");
+    await page.goto(pageUrl.href + "#teachers");
+    await page.locator(".teacher-card").first().waitFor();
+    await page.setViewportSize({ width: 390, height: 1080 });
+    await capture("22-Mobile-directory");
+
+    const outline = readFileSync(resolve(root, "docs/walkthrough" + locale + ".md"), "utf8")
+      .trim()
+      .split("\n\n")
+      .slice(2)
+      .map((block) => {
+        const text = block
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+        return text.startsWith("## ") ? "<h2>" + text.slice(3) + "</h2>" : "<p>" + text + "</p>";
+      })
+      .join("\n");
+    const icon =
+      "data:image/svg+xml;base64," +
+      readFileSync(resolve(root, "public/favicon.svg")).toString("base64");
+    const titles = zh
+      ? [
+          "首页",
+          "匹配实验室",
+          "单项专练",
+          "学习计划",
+          "帮我选择",
+          "教师对比",
+          "课程方案",
+          "能力小测",
+          "小测前后对比",
+          "示例解析",
+          "每周练习进度",
+          "成绩更新",
+          "预约课程",
+          "学生留言",
+          "教师工作台",
+          "老师回复",
+          "学生端结果",
+          "首课前练习",
+          "编辑授课时间",
+          "教师主页预览",
+          "手机首页",
+          "手机找老师",
+        ]
+      : [
+          "Homepage",
+          "Match lab",
+          "Focused lesson",
+          "Study plan",
+          "Help me choose",
+          "Teacher comparison",
+          "Course options",
+          "Skill check",
+          "Before and after",
+          "Sample feedback",
+          "Weekly progress",
+          "Updated scores",
+          "Booking",
+          "Student note",
+          "Teacher workspace",
+          "Teacher reply",
+          "Student update",
+          "Lesson warm-up",
+          "Teaching hours",
+          "Teacher preview",
+          "Mobile home",
+          "Mobile directory",
+        ];
+    if (titles.length !== list.length) throw Error("Check screenshot titles");
+    const gallery = list
+      .map(
+        (name, i) =>
+          '<a href="' +
+          name +
+          '" target="_blank" rel="noopener"><img alt="" src="' +
+          name +
+          '">' +
+          titles[i] +
+          "</a>",
+      )
+      .join("\n");
+    const fields = {
+      title: l("Presenting Bandwise"),
+      lab: l("Open match lab"),
+      student: l("Start student demo"),
+      report: l("Matching review"),
+      teacher: zh ? "打开教师端演示" : "Start teacher demo",
+      icon,
+      walkthrough: outline,
+      screens: gallery,
+      review,
+      lang: zh ? "zh-CN" : "en",
+      code: zh ? "zh" : "en",
+      otherLanguage: zh ? "en" : "zh-CN",
+      switchText: zh ? "English" : "中文版",
+      switchHref: zh ? "Presenter-Guide.html" : "Presenter-Guide.zh.html",
+      home: zh ? "打开首页" : "Open homepage",
+      tag: zh ? "两分钟演示 · 更多场景可选" : "Two-minute pitch · Optional deep dive",
+      intro: zh
+        ? "在新标签页中打开演示，把这份指南留在手边。所有人物都是虚构的，演示不会创建真实预约或产生费用。"
+        : "Open the demo in another tab and keep these notes handy. All profiles are fictional. No booking or payment will go through.",
+      preview: zh ? "演示截图" : "Pitch screenshots",
+      footnote: zh
+        ? "点击图片可查看原图。互动演示会根据你所在的时区显示上课时间。"
+        : "Open a screenshot at full size to use it in your presentation. Lesson times in the interactive demo adjust to your time zone.",
+    };
+    const guideText = readFileSync(resolve(root, "docs/presenter.html"), "utf8").replace(
+      /{{(\w+)}}/g,
+      (_, key) => {
+        if (!Object.hasOwn(fields, key)) throw Error("Unknown presenter guide field " + key);
+        return fields[key];
+      },
+    );
+    writeFileSync(resolve(out, guide), guideText);
+    await page.goto(pathToFileURL(resolve(out, guide)).href);
+    await page.getByRole("heading", { name: l("Presenting Bandwise") }).waitFor();
+    await page.evaluate(async () => Promise.all(Array.from(document.images).map((img) => img.decode())));
+    for (const width of [320, 768, 1440]) {
+      await page.setViewportSize({ width, height: 890 });
+      if (await page.evaluate(() => document.body.scrollWidth > innerWidth))
+        throw Error("Presenter guide overflow");
+    }
+    const [opened] = await Promise.all([
+      context.waitForEvent("page"),
+      page.getByRole("link", { name: l("Start student demo") }).click(),
+    ]);
+    await opened.getByRole("button", { name: l("See Maya’s matches") }).waitFor();
+    for (const [label, selector] of [
+      ["Open match lab", ".lab-board"],
+      [fields.teacher, ".teacher-demo-head"],
+      ["Matching review", ".summary"],
+    ]) {
+      const [target] = await Promise.all([
+        context.waitForEvent("page"),
+        page.getByRole("link", { name: label === fields.teacher ? label : l(label) }).click(),
+      ]);
+      await target.locator(selector).waitFor();
+      await target.locator('html[lang="' + fields.lang + '"]').waitFor();
+      for (const width of [320, 390, 768, 1440]) {
+        await target.setViewportSize({ width, height: 900 });
+        if (await target.evaluate(() => document.body.scrollWidth > innerWidth))
+          throw Error(label + " overflow at " + width);
+      }
+    }
+    if (errors.length) throw Error(errors.join(", "));
+    await context.close();
+    bundle.push(guide, review, ...list);
+    console.log(
+      "Verified " +
+        (zh ? "Chinese" : "English") +
+        " presenter guide and " +
+        list.length +
+        " screenshots.",
+    );
+  }
+} finally {
+  await browser.close();
+}
+
+// An explicit allowlist keeps the ZIP independent of any other workspace files.
+// Writing to stdout also avoids updating a previous archive in place.
+const archive = spawnSync("zip", ["-qX", "-", ...bundle], {
+  cwd: out,
+  maxBuffer: 32 * 1024 * 1024,
+});
+if (archive.error?.code === "ENOENT") {
+  console.log("Guide and screenshots ready. Install the zip utility to bundle them.");
+} else {
+  if (archive.error || archive.status !== 0) throw archive.error || Error(archive.stderr.toString());
+  writeFileSync(resolve(out, "Bandwise-Presentation.zip"), archive.stdout);
+  console.log("Packaged the bilingual offline demo, guides, matching reviews and screenshots.");
+}

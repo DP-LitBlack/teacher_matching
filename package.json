@@ -1,0 +1,63 @@
+{
+  "name": "bandwise",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "install:ci": "node scripts/install-ci.mjs",
+    "dev": "node scripts/run-framework.mjs dev",
+    "build": "node scripts/run-framework.mjs build",
+    "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
+    "check": "tsc --noEmit",
+    "db:local": "node scripts/local-db.mjs",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:checkout": "node --test tests/checkout.integration.mjs",
+    "evaluate": "node --import tsx scripts/evaluate-matching.ts",
+    "benchmark": "node --import tsx scripts/benchmark-matching.mjs",
+    "test:layout": "npm run demo && node scripts/check-layout.mjs",
+    "test:integration": "node --test tests/*.integration.mjs",
+    "test:e2e": "npm run demo && playwright test",
+    "setup": "npm run build && npm run db:local",
+    "demo": "node scripts/build-demo.mjs",
+    "kit": "npm run demo && npm run evaluate && node scripts/build-kit.mjs",
+    "verify": "npm run check && npm test && npm run evaluate && npm run build && npm run test:integration && npm run test:e2e"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "lucide-react": "^1.31.0",
+    "next": "16.3.4",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "stripe": "^23.3.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@cloudflare/vite-plugin": "1.37.1",
+    "@cloudflare/workers-types": "4.20260515.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "22.19.19",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.2",
+    "@vitejs/plugin-rsc": "0.5.26",
+    "esbuild": "^0.28.2",
+    "miniflare": "4.20260515.0",
+    "prettier": "3.7.4",
+    "react-server-dom-webpack": "19.2.6",
+    "tsx": "^4.23.15",
+    "typescript": "5.9.3",
+    "vinext": "1.0.0-beta.5",
+    "vite": "8.0.13",
+    "wrangler": "4.92.0"
+  },
+  "type": "module",
+  "overrides": {
+    "miniflare": {
+      "sharp": "0.35.4"
+    }
+  }
+}

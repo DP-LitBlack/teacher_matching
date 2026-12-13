@@ -1,0 +1,173 @@
+<main>
+  <span class="tag">Matching review · Version {{version}}</span>
+  <h1>How much can a section score change a recommendation?</h1>
+  <p>
+    Maya has a 6.0 overall. She needs a 7.0 with no section below 6.5. Move her lowest score between
+    sections, keeping the overall band, study time and price ceiling fixed. The system changes the
+    teacher and the number of lessons per skill.
+  </p>
+  <dl class="summary">
+    <div>
+      <dt>generated learner profiles</dt>
+      <dd>{{count}}</dd>
+    </div>
+    <div>
+      <dt>fictional teachers</dt>
+      <dd>{{teachers}}</dd>
+    </div>
+    <div>
+      <dt>student time zones</dt>
+      <dd>{{zones}}</dd>
+    </div>
+  </dl>
+  <section>
+    <h2>One learner, four possible priorities</h2>
+    <p>
+      The examples use IELTS Academic, two lessons per week, an eight-week deadline and a limit of $35
+      per lesson. These are six-week recommendations with 12 lessons each.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>5.0 in</th>
+          <th>First choice</th>
+          <th class="optional">Lesson mix</th>
+          <th>Fit</th>
+          <th>Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{examples}}
+      </tbody>
+    </table>
+    <p class="fine">
+      We repeated the Writing and Speaking swap on six dates in {{zones}} time zones. The first teacher
+      and lesson mix both changed in {{changed}} of {{pairs}} paired trials. This tests a specific
+      behavior using the same student and catalog.
+    </p>
+    <div class="review">
+      <h3>What does {{score}} out of 100 mean?</h3>
+      <p>
+        In the Writing case, {{explanation}} That is a fit score for Maya’s preferences. It says nothing
+        about her probability of achieving a 7.0.
+      </p>
+    </div>
+  </section>
+  <section>
+    <h2>What the stress test found</h2>
+    <p>
+      We varied reported scores, gaps, section minimums, test type, study pace, time zone, availability,
+      preferences, prices and busy calendars. Each profile was checked against the same eight teachers.
+    </p>
+    <div class="segments">{{segments}}</div>
+    <p>
+      A sprint fits fewer lessons than suggested before the deadline. Of the {{blocks}} learners with a
+      course or sprint, {{other}} got a different top teacher when they searched for their most urgent
+      skill alone. For {{rescued}} of the {{missing}} profiles without either block, at least one focused
+      session met the student’s limits.
+    </p>
+    <div class="callout">
+      <h3>Where inventory matters</h3>
+      <p>
+        Two affordable teachers who cover all four sections led {{concentration}} of course and sprint
+        results. The first group to recruit for a pilot is multi-skill teachers with distinct specialties
+        and varied schedules. Offer a separate search for a single session to keep focused specialists
+        visible.
+      </p>
+    </div>
+    <p class="fine">
+      The proportions reflect the generated cases and the sample directory. A real marketplace will have
+      different demand, prices and availability.
+    </p>
+  </section>
+  <section>
+    <h2>Checks that passed</h2>
+    <div class="grid">
+      <div>
+        <h3>{{routes}} section routes</h3>
+        <p>
+          Every calculated route met the overall target and reported minimums. Partial results never
+          generated an invented four-section score.
+        </p>
+      </div>
+      <div>
+        <h3>{{times}} candidate starts</h3>
+        <p>
+          Suggested start times respected the learner’s day, local time window and test deadline. Blocked
+          times were excluded.
+        </p>
+      </div>
+      <div>
+        <h3>{{points}} explanations</h3>
+        <p>
+          Displayed factors reconcile to the total match score. Changing teacher names, countries, photos
+          and list order left the same rankings in all {{count}} cases.
+        </p>
+      </div>
+      <div>
+        <h3>{{checks}} adaptive checks</h3>
+        <p>
+          Four questions were selected without repeats. The software used {{responses}} simulated
+          responses, including skips. Human assessment is still needed for language proficiency.
+        </p>
+      </div>
+    </div>
+    <h3>Does a language switch affect the match?</h3>
+    <p>
+      All {{bilingual}} generated profiles produced identical rankings, fit points, lesson allocations,
+      prices and available times in English and Simplified Chinese. We checked the Chinese explanations
+      for every ranked teacher. A separate set of {{languageRequests}} searches required a particular
+      spoken language. Only teachers who listed it remained eligible. Switching the interface by itself
+      had no effect.
+    </p>
+    <h3>What if a teacher changes their hours?</h3>
+    <p>
+      We closed a date and shortened another weekday in {{scheduleCases}} calendar cases, including
+      students in Shanghai and Hong Kong. We checked all {{scheduleSlots}} remaining openings against the original
+      timetable with those times removed. Both interfaces offered the same lesson starts.
+    </p>
+    <h3>When is another question worth asking?</h3>
+    <p>
+      In {{close}} cases, the first two teachers covering the planned lessons were within five fit
+      points. Only {{asked}} offered a choice between two different teaching approaches. We tried both
+      answers each time. All {{reruns}} previews agreed with a fresh search on the teacher, score and
+      price, preserving the plan, available times and spending limits.
+    </p>
+    <p>
+      The course comparison also tried {{patterns}} schedule combinations across a subset of profiles.
+      Every proposed alternative could be reproduced without raising the student’s spending limits,
+      changing score requirements or moving the deadline.
+    </p>
+  </section>
+  <section>
+    <h2>What the business still needs to prove</h2>
+    <ol>
+      <li>
+        <strong>Academic fit.</strong> Have experienced teachers review sample placements independently.
+        Record which teacher, skill and lesson count they would recommend before revealing the engine’s
+        choice.
+      </li>
+      <li>
+        <strong>Student value.</strong> With appropriate consent, compare the course recommendation with
+        a simpler directory. Track completed first lessons, repeat lessons and refunds alongside
+        conversions.
+      </li>
+      <li>
+        <strong>Progress.</strong> Collect comparable before-and-after section scores in a pilot. Check
+        for differences by test, starting level and availability. Treat self-reports separately from
+        verified results.
+      </li>
+    </ol>
+    <p>
+      Post-lesson responses answer one question about the clarity of the next practice step. At least
+      five distinct students with the same test and main skill must respond before an adjustment is
+      applied. This adjustment is limited to four points in either direction. No simulated feedback is
+      stored in the live directory.
+    </p>
+  </section>
+</main>
+<footer>
+  Reproduce with <code>npm run evaluate</code> using seed {{seed}}.
+  <a href="Matching-evaluation.json">Open the generated results</a> ·
+  <a href="Presenter-Guide.html">Presenter guide</a>
+</footer>

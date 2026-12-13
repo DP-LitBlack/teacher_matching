@@ -1,0 +1,418 @@
+.booking-body {
+  padding: 22px 30px 25px;
+}
+.practice-banner,
+.booking-person,
+.schedule-top,
+.booking-person .row span,
+.date-picker,
+.date-picker > div,
+.booking-review p:first-of-type,
+.confirmation,
+.due-now,
+.window-switch {
+  display: flex;
+  align-items: center;
+}
+.practice-banner {
+  font-size: 0.9rem;
+  font-weight: 650;
+  gap: 7px;
+  color: var(--deep);
+  padding: 0.68rem 0.9rem;
+  border-radius: 12px;
+  background: #edf4ff;
+  margin-bottom: 18px;
+}
+.booking-person {
+  gap: 15px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.booking-person .portrait,
+.confirmation .portrait {
+  flex: none;
+  width: 75px;
+  aspect-ratio: 1.13;
+  border-radius: 14px;
+}
+.booking-person > div > strong {
+  display: block;
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+.booking-person .row {
+  margin-top: 4px;
+  gap: 14px;
+}
+.booking-person .row span {
+  font-size: 0.91rem;
+  color: var(--muted);
+  gap: 5px;
+}
+.booking-person .price {
+  margin-left: auto;
+  font-size: 0.95rem;
+}
+.booking-kind {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+  margin-top: 20px;
+}
+.booking-kind button,
+.date-picker > div > button {
+  border: 1px solid #c2cfe3;
+  border-radius: 13px;
+}
+.booking-kind button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 13px 16px;
+  gap: 1px;
+}
+.booking-kind button span {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.booking-kind button strong {
+  font-size: 1.12rem;
+}
+.booking-kind button:hover,
+.date-picker > div > button:hover {
+  border-color: var(--blue);
+}
+.booking-kind button[aria-pressed="true"] {
+  border-color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+  background: #f3f7ff;
+}
+.booking-kind button[aria-pressed="true"] strong {
+  color: var(--deep);
+}
+.schedule-top {
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-block: 22px 14px;
+}
+.booking-body h3 {
+  font-size: 1.08rem;
+  letter-spacing: -0.015em;
+  font-family: var(--text);
+}
+.schedule-top .timezone {
+  margin-top: 0;
+}
+.window-switch {
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.93rem;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.date-picker {
+  gap: 9px;
+  margin: 0 -6px 20px;
+}
+.date-picker .icon-button {
+  width: 33px;
+  height: 40px;
+}
+.date-picker > div {
+  gap: 9px;
+  flex: 1;
+}
+.date-picker > div > button {
+  padding: 9px 4px;
+  flex: 1;
+  max-width: calc(25% - 5px);
+  font-size: 0.9rem;
+}
+.date-picker button strong {
+  display: block;
+  font-size: 1rem;
+  margin-top: 1px;
+}
+.date-picker > div > button[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.time-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 13px;
+}
+.time-options button {
+  padding: 10px 4px;
+  min-width: 0;
+  font-size: 0.93rem;
+}
+.booking-body > .fine {
+  margin-top: 16px;
+}
+.booking-review {
+  margin: 1.35rem 0;
+}
+.booking-review p {
+  gap: 7px;
+  margin-top: 0.4rem;
+}
+.booking-review svg,
+.due-now svg {
+  color: var(--blue);
+}
+.booking-bottom .row {
+  gap: 20px;
+}
+.booking-bottom .price {
+  display: flex;
+  flex-direction: column;
+}
+.booking-bottom small {
+  font-size: 0.89rem;
+}
+.consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.95rem;
+  color: var(--body);
+  margin-top: 1rem;
+}
+.consent a {
+  color: var(--deep);
+  text-decoration: underline;
+}
+.consent input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
+  margin: 3px 0 0;
+  padding: 0;
+  flex: none;
+}
+.due-now {
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 1.1rem;
+  font-size: 0.92rem;
+  color: var(--green);
+}
+.due-now svg {
+  color: var(--green);
+  margin-top: 3px;
+}
+.booking-done {
+  text-align: center;
+  padding: 12px 0;
+  animation: enter 0.25s;
+}
+.success-icon {
+  display: grid;
+  place-items: center;
+  margin: 0 auto 18px;
+  background: #daf7ec;
+  color: var(--green);
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+}
+.booking-done h2 {
+  font-size: 1.8rem;
+  margin-bottom: 0.8rem;
+}
+.booking-done > p {
+  max-width: 450px;
+  margin: 0 auto 1.5rem;
+}
+.confirmation {
+  background: var(--wash);
+  text-align: left;
+  padding: 1.2rem;
+  gap: 15px;
+  border-radius: 14px;
+  margin-bottom: 22px;
+}
+.confirmation p {
+  font-size: 0.95rem;
+  margin-top: 3px;
+}
+.booking-done > .text-link {
+  margin-top: 20px;
+}
+@media (max-width: 550px) {
+  .booking-body {
+    padding: 18px;
+  }
+  .practice-banner {
+    font-size: 0.84rem;
+    padding: 0.62rem;
+    line-height: 1.4;
+  }
+  .booking-person {
+    gap: 10px;
+    padding-bottom: 15px;
+  }
+  .booking-person .portrait,
+  .confirmation .portrait {
+    width: 57px;
+    aspect-ratio: 1;
+  }
+  .booking-person > div > strong {
+    font-size: 1.06rem;
+  }
+  .booking-person .row {
+    gap: 9px;
+  }
+  .booking-person .row span {
+    font-size: 0.85rem;
+  }
+  .booking-person .price {
+    font-size: 0.85rem;
+    text-align: right;
+  }
+  .booking-person .price strong {
+    display: block;
+    font-size: 1.05rem;
+  }
+  .booking-kind {
+    gap: 9px;
+    margin-top: 15px;
+  }
+  .booking-kind button {
+    padding: 12px;
+  }
+  .booking-kind span {
+    line-height: 1.35;
+  }
+  .booking-kind button span {
+    font-size: 0.85rem;
+    flex: 1;
+  }
+  .booking-kind button strong {
+    margin-top: 5px;
+  }
+  .schedule-top {
+    margin-block: 1.15rem 0.8rem;
+  }
+  .schedule-top .timezone .text-link {
+    font-size: 0.85rem;
+  }
+  .date-picker {
+    gap: 4px;
+    margin-inline: -9px;
+  }
+  .date-picker > div {
+    gap: 5px;
+  }
+  .date-picker > div > button {
+    padding: 9px 3px;
+    max-width: 25%;
+    font-size: 0.84rem;
+    border-radius: 10px;
+  }
+  .date-picker button strong {
+    font-size: 0.87rem;
+  }
+  .date-picker .icon-button {
+    width: 28px;
+  }
+  .time-options {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .time-options button {
+    font-size: 0.9rem;
+  }
+  .booking-bottom .row {
+    gap: 14px;
+  }
+  .booking-bottom .price strong {
+    font-size: 1.04rem;
+  }
+  .booking-bottom .button {
+    padding-inline: 1rem;
+    font-size: 0.94rem;
+  }
+  .booking-bottom small {
+    font-size: 0.81rem;
+  }
+  .booking-done h2 {
+    font-size: 1.5rem;
+  }
+  .confirmation {
+    padding: 14px;
+  }
+  .confirmation p {
+    font-size: 0.9rem;
+  }
+}
+@media (max-width: 365px) {
+  .booking-person .row svg,
+  .practice-banner svg,
+  .confirmation .portrait {
+    display: none;
+  }
+  .booking-bottom .button {
+    padding-inline: 12px;
+  }
+  .booking-bottom .row {
+    gap: 9px;
+  }
+  .booking-bottom .price strong {
+    font-size: 0.96rem;
+  }
+}
+.booking-suggest {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  background: var(--wash);
+  color: var(--deep);
+  text-align: left;
+  border-radius: 13px;
+  margin-top: 14px;
+  padding: 11px 14px;
+  font-size: 0.94rem;
+  border: 1px solid #d1def5;
+}
+button.booking-suggest:hover {
+  border-color: var(--blue);
+}
+.booking-suggest span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 12px;
+}
+.booking-suggest small {
+  font-size: 0.91rem;
+  color: var(--body);
+}
+.booking-suggest svg:last-child {
+  margin-left: auto;
+}
+.booking-suggest.chosen {
+  color: var(--green);
+  background: #edfaf3;
+  border-color: #cbecdb;
+}
+@media (max-width: 600px) {
+  .booking-suggest {
+    font-size: 0.887rem;
+    padding: 8px 11px;
+    line-height: 1.35;
+  }
+  .booking-suggest small {
+    font-size: 0.856rem;
+  }
+  .booking-suggest + .schedule-top {
+    margin-top: 12px;
+  }
+}

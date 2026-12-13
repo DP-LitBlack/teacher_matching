@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS booking_zones (
+  booking TEXT PRIMARY KEY NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,
+  zone TEXT NOT NULL CHECK (length(zone) BETWEEN 1 AND 64)
+);

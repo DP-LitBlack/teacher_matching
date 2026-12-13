@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="{{lang}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' data: file:; style-src 'unsafe-inline'; base-uri 'none'"
+    />
+    <link rel="icon" href="{{icon}}" />
+    <title>{{title}}</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        padding: 0 5%;
+        max-width: 1150px;
+        font:
+          1rem/1.6 system-ui,
+          sans-serif;
+        color: #34435d;
+      }
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 19px 0;
+        color: #101f3f;
+        border-bottom: 1px solid #dbe2ee;
+      }
+      nav b {
+        font-size: 1.48rem;
+        letter-spacing: -0.05em;
+      }
+      nav a {
+        color: #1844c8;
+        margin-left: auto;
+        font-weight: 650;
+        text-align: right;
+      }
+      a {
+        text-decoration: none;
+        color: #1844c8;
+      }
+      a:focus-visible {
+        outline: 3px solid #2459ee;
+        outline-offset: 4px;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 310px;
+        gap: 5%;
+        padding: 2.65rem 0 3.7rem;
+      }
+      h1,
+      h2,
+      h3 {
+        color: #101f3f;
+        line-height: 1.2;
+        letter-spacing: -0.04em;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.8rem, 3.3vw, 2.6rem);
+      }
+      h2 {
+        font-size: 1.3rem;
+        margin-top: 1.7rem;
+      }
+      p {
+        margin: 0.6rem 0 0;
+      }
+      strong {
+        font-weight: 670;
+        color: #101f3f;
+      }
+      .tag {
+        display: inline-block;
+        line-height: 1;
+        border-bottom: 4px solid #ffbe19;
+        margin-bottom: 1rem;
+        padding: 0 0 0.35rem;
+        font-weight: 700;
+        color: #153cbd;
+        font-size: 0.9rem;
+      }
+      aside {
+        align-self: start;
+        position: relative;
+        padding: 22px;
+        border-radius: 20px;
+        background: #eff6ff;
+      }
+      aside h2 {
+        margin: 1.25rem 0 1rem;
+      }
+      aside p {
+        font-size: 0.9rem;
+      }
+      aside .start,
+      .smallstart {
+        display: block;
+        background: #2459ee;
+        text-align: center;
+        padding: 12px 18px;
+        border-radius: 40px;
+        color: #fff;
+        font-weight: 700;
+      }
+      .launch {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 20px;
+        margin: 1.4rem 0;
+      }
+      .launch a:first-child {
+        padding: 0.6rem 1.2rem;
+        color: white;
+        background: #214fda;
+        border-radius: 40px;
+        font-size: 0.97rem;
+      }
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .gallery a {
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+      .gallery img {
+        display: block;
+        object-fit: contain;
+        width: 100%;
+        height: 88px;
+        background: white;
+        border: 1px solid #dbe2ee;
+        border-radius: 7px;
+        margin-bottom: 3px;
+      }
+      .smallstart {
+        display: none;
+      }
+      @media (max-width: 850px) {
+        main {
+          display: block;
+          padding: 1.7rem 0;
+        }
+        aside {
+          position: static;
+          margin-top: 2rem;
+        }
+        aside .start {
+          display: none;
+        }
+        .smallstart {
+          display: inline-block;
+          margin-top: 1rem;
+        }
+        nav a {
+          font-size: 0.9rem;
+        }
+      }
+      @media print {
+        nav,
+        aside,
+        .smallstart,
+        .launch {
+          display: none;
+        }
+        main {
+          display: block;
+          padding: 0;
+        }
+        body {
+          padding: 0;
+          font-size: 10.5pt;
+        }
+        h1 {
+          font-size: 21pt;
+        }
+        h2 {
+          margin-top: 1rem;
+          font-size: 13pt;
+        }
+        p {
+          margin-top: 5pt;
+        }
+        .tag {
+          font-size: 10pt;
+        }
+      }
+      nav {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      nav a {
+        margin-left: 0;
+        padding: 0.4rem 0.2rem;
+        font-size: 0.92rem;
+      }
+      nav a[hreflang] {
+        margin-left: auto;
+        border: 1px solid #c2cfee;
+        border-radius: 22px;
+        padding: 0.3rem 0.8rem;
+      }
+      :lang(zh) :is(h1, h2, h3) {
+        letter-spacing: 0;
+        line-height: 1.4;
+      }
+      :lang(zh) p {
+        line-height: 1.8;
+      }
+      @media (max-width: 440px) {
+        nav a:last-child {
+          flex: 1 0 100%;
+          text-align: left;
+          padding: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <img width="37" height="36" alt="" src="{{icon}}" /><b>Bandwise</b>
+      <a href="{{switchHref}}" hreflang="{{otherLanguage}}" lang="{{otherLanguage}}">{{switchText}}</a>
+      <a href="Bandwise-Demo.html?lang={{code}}" target="_blank" rel="noopener">{{home}}</a>
+    </nav>
+    <main>
+      <article>
+        <div class="tag">{{tag}}</div>
+        <h1>{{title}}</h1>
+        <p>{{intro}}</p>
+        <div class="launch">
+          <a href="Bandwise-Demo.html?lang={{code}}#lab" target="_blank" rel="noopener">{{lab}}</a>
+          <a href="Bandwise-Demo.html?lang={{code}}#demo" target="_blank" rel="noopener">{{student}}</a>
+          <a href="Bandwise-Demo.html?lang={{code}}#teacher-demo" target="_blank" rel="noopener"
+            >{{teacher}}</a
+          >
+          <a href="{{review}}" target="_blank" rel="noopener">{{report}}</a>
+        </div>
+        {{walkthrough}}
+      </article>
+      <aside>
+        <h2 style="margin-top: 0">{{preview}}</h2>
+        <div class="gallery">{{screens}}</div>
+        <p>{{footnote}}</p>
+      </aside>
+    </main>
+  </body>
+</html>

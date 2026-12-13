@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="{{lang}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'"
+    />
+    <link rel="icon" href="{{icon}}" />
+    <title>Bandwise | {{pageName}}</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 1040px;
+        padding: 0 4% 5rem;
+        background: white;
+        color: #172844;
+        font:
+          1rem/1.65 system-ui,
+          sans-serif;
+      }
+      header,
+      .row,
+      .segment {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      header {
+        padding: 20px 0;
+        border-bottom: 1px solid #dce6f7;
+        margin-bottom: 2.3rem;
+      }
+      header div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 1.4rem;
+        font-weight: 800;
+        letter-spacing: -0.05em;
+      }
+      a {
+        color: #1847ca;
+        font-weight: 680;
+        text-underline-offset: 3px;
+      }
+      a:focus-visible {
+        outline: 3px solid #1748c9;
+        outline-offset: 4px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        letter-spacing: -0.04em;
+        line-height: 1.2;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 3.4rem);
+        max-width: 800px;
+        margin: 0.65rem 0 1.15rem;
+      }
+      h2 {
+        font-size: clamp(1.42rem, 3vw, 1.82rem);
+        margin-bottom: 0.8rem;
+      }
+      h3 {
+        font-size: 1.08rem;
+      }
+      .tag {
+        color: #1942bc;
+        font-size: 0.88rem;
+        font-weight: 750;
+        border-bottom: 4px solid #ffbd20;
+        padding-bottom: 3px;
+      }
+      p,
+      li {
+        color: #384c68;
+      }
+      p + p {
+        margin-top: 0.75rem;
+      }
+      section {
+        margin-top: 2.35rem;
+      }
+      .summary {
+        border-radius: 22px;
+        background: #142443;
+        padding: 1.6rem 2rem;
+        color: white;
+        margin-top: 1.55rem;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.3rem;
+      }
+      .summary div {
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: flex-end;
+      }
+      .summary dt {
+        color: #dbe7ff;
+        font-size: 0.94rem;
+        line-height: 1.4;
+      }
+      .summary dd {
+        font-size: 2rem;
+        font-weight: 730;
+        letter-spacing: -0.05em;
+        color: #ffdb76;
+      }
+      table {
+        width: 100%;
+        text-align: left;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.96rem;
+        margin: 1rem 0;
+      }
+      th,
+      td {
+        padding: 0.76rem;
+        border-bottom: 1px solid #e3e9f3;
+      }
+      thead {
+        background: #f2f6ff;
+      }
+      td:last-child,
+      th:last-child {
+        text-align: right;
+      }
+      thead th {
+        font-size: 0.86rem;
+      }
+      tbody th {
+        font-weight: 650;
+      }
+      .callout,
+      .review {
+        padding: 1.2rem 1.4rem;
+        border-radius: 18px;
+        background: #f0f5ff;
+        margin-top: 1.3rem;
+      }
+      .callout {
+        background: #fff6dc;
+      }
+      .callout h3,
+      .review h3 {
+        margin-bottom: 0.45rem;
+      }
+      .segments {
+        margin: 1.1rem 0;
+      }
+      .segment {
+        font-size: 0.95rem;
+        display: grid;
+        grid-template-columns: 165px 1fr 55px;
+        gap: 0.75rem;
+        margin: 0.5rem 0;
+      }
+      .segment i {
+        background: #ebf0fa;
+        border-radius: 8px;
+        height: 11px;
+      }
+      .segment i span {
+        display: block;
+        background: #2558ed;
+        border-radius: 8px;
+        height: 100%;
+      }
+      .segment b {
+        text-align: right;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        margin: 1rem 0;
+      }
+      .grid > div {
+        padding: 1.15rem 1.25rem;
+        border: 1px solid #d6e2f3;
+        border-radius: 18px;
+      }
+      .grid p {
+        font-size: 0.95rem;
+        margin-top: 0.45rem;
+      }
+      ol {
+        padding-left: 1.35rem;
+      }
+      li + li {
+        margin-top: 0.65rem;
+      }
+      li::marker {
+        color: #1746ca;
+        font-weight: 750;
+      }
+      footer {
+        margin-top: 2rem;
+        border-top: 1px solid #dde6f4;
+        padding-top: 1.2rem;
+        font-size: 0.9rem;
+        color: #475875;
+      }
+      .fine {
+        font-size: 0.94rem;
+      }
+      code {
+        font-size: 0.95em;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 620px) {
+        body {
+          padding: 0 5.25% 2.5rem;
+        }
+        header {
+          font-size: 0.85rem;
+          margin-bottom: 1.8rem;
+        }
+        header div {
+          font-size: 1.2rem;
+        }
+        h1 {
+          font-size: 2.18rem;
+        }
+        .summary {
+          padding: 1.1rem;
+          grid-template-columns: 1fr;
+          gap: 0.7rem;
+        }
+        .summary div {
+          flex-direction: row-reverse;
+          align-items: center;
+          gap: 1rem;
+          justify-content: space-between;
+        }
+        .summary dd {
+          font-size: 1.54rem;
+        }
+        .summary dt {
+          font-size: 0.9rem;
+        }
+        table {
+          font-size: 0.85rem;
+        }
+        thead th {
+          font-size: 0.8rem;
+        }
+        th,
+        td {
+          padding: 0.45rem 0.24rem;
+        }
+        td span {
+          display: block;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .segment {
+          grid-template-columns: 125px 1fr 48px;
+          font-size: 0.84rem;
+          gap: 7px;
+        }
+        .segment i {
+          height: 9px;
+        }
+        .optional {
+          display: none;
+        }
+        .callout,
+        .review {
+          padding: 1rem;
+        }
+        section {
+          margin-top: 1.8rem;
+        }
+      }
+      @media print {
+        body {
+          max-width: none;
+          font-size: 10pt;
+          padding: 0;
+        }
+        header a,
+        footer a {
+          display: none;
+        }
+        header,
+        section {
+          margin: 0 0 1rem;
+        }
+        h1 {
+          font-size: 24pt;
+        }
+        h2 {
+          font-size: 15pt;
+        }
+        .summary {
+          print-color-adjust: exact;
+        }
+        .segment i,
+        .segment i span {
+          print-color-adjust: exact;
+        }
+        section,
+        .callout,
+        .grid,
+        .review,
+        table,
+        li {
+          break-inside: avoid;
+        }
+        .grid {
+          gap: 6pt;
+        }
+        p,
+        td,
+        th {
+          font-size: 10pt;
+        }
+      }
+      header {
+        flex-wrap: wrap;
+      }
+      header a[hreflang] {
+        margin-left: auto;
+        border: 1px solid #baccf8;
+        padding: 0.3rem 0.75rem;
+        border-radius: 22px;
+        font-size: 0.9rem;
+      }
+      @media (max-width: 435px) {
+        header a:last-child {
+          flex-basis: 100%;
+        }
+      }
+      :lang(zh) :is(h1, h2, h3, .summary dt, .tag, th) {
+        letter-spacing: 0;
+        line-height: 1.45;
+      }
+      :lang(zh) p {
+        line-height: 1.8;
+      }
+      :lang(zh) h1 {
+        font-size: clamp(1.75rem, 4.7vw, 3.1rem);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div><img alt="" width="33" height="33" src="{{icon}}" />Bandwise</div>
+      <a href="{{otherReport}}" lang="{{otherLang}}" hreflang="{{otherLang}}">{{switchLabel}}</a>
+      <a href="Bandwise-Demo.html?lang={{code}}#lab">{{openLab}}</a>
+    </header>
+    {{content}}
+  </body>
+</html>

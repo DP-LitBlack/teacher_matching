@@ -1,0 +1,692 @@
+/* Teaching workspace and shared booking details */
+.account-page:has(.teacher-workspace) {
+  max-width: 1120px;
+  padding-block: clamp(24px, 3.3vw, 52px) 68px;
+}
+.teacher-workspace .desk-head {
+  gap: 1.1rem;
+  margin-bottom: 1.75rem;
+}
+.desk-head.teacher-demo-head .portrait {
+  width: 82px;
+  height: auto;
+  align-self: center;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px #dbe5f3;
+}
+.desk-head.teacher-demo-head h1 {
+  font-size: clamp(1.75rem, 2.65vw, 2.4rem);
+}
+.desk-head h1 + p,
+.desk-profile-head,
+.desk-identity,
+.desk-profile .spoken-list,
+.listing-hours summary,
+.reply-due,
+.local-counterpart,
+.shared-lesson-note b,
+.lesson-note .text-link,
+.note-hint,
+.agenda-tabs,
+.agenda-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.desk-head h1 + p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.94rem;
+  line-height: 1.4;
+}
+.desk-tools {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: end;
+  margin-inline-start: auto;
+}
+.desk-head .button.compact {
+  flex: none;
+}
+.desk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(303px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.desk-grid .reservations {
+  margin: 0;
+  padding: clamp(20px, 2.24vw, 32px);
+}
+.desk-profile {
+  padding: 24px;
+}
+.desk-profile-head svg,
+.listing-hours summary {
+  color: var(--deep);
+}
+.desk-profile-head h2 {
+  font-size: 1.22rem;
+}
+.desk-profile-head > span {
+  margin-left: auto;
+  background: var(--wash);
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 640;
+}
+.desk-identity {
+  margin-top: 1.2rem;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  line-height: 1.4;
+}
+.desk-identity b {
+  font-size: 1.07rem;
+}
+.desk-identity span,
+.desk-profile .spoken-list {
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+.desk-profile .spoken-list {
+  margin-top: 7px;
+}
+.desk-pricing {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 14px 0;
+  margin-top: 1.1rem;
+  background: var(--wash);
+  border-radius: 14px;
+}
+.desk-pricing > div {
+  display: grid;
+  text-align: center;
+  line-height: 1.35;
+  gap: 4px;
+}
+.desk-pricing > div + div {
+  border-left: 1px solid #d7e2f9;
+}
+.desk-pricing strong {
+  font: 770 1.23rem var(--display);
+  color: var(--ink);
+}
+.desk-pricing small {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 530;
+}
+.listing-hours {
+  margin-top: 7px;
+  padding: 3px 0;
+}
+.listing-hours summary {
+  cursor: pointer;
+  min-height: 42px;
+  font-weight: 660;
+  list-style: none;
+  font-size: 0.95rem;
+}
+.listing-hours summary::-webkit-details-marker {
+  display: none;
+}
+.listing-hours summary svg:last-child {
+  margin-left: auto;
+}
+.listing-hours[open] summary svg:last-child,
+.lesson-note .text-link[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.listing-hours .schedule-summary {
+  margin-bottom: 10px;
+}
+.listing-hours p {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.desk-profile-actions {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  margin-top: 2px;
+}
+.desk-profile-actions p {
+  font-size: 0.925rem;
+  line-height: 1.55;
+  color: var(--body);
+  margin-bottom: 14px;
+}
+.desk-profile-actions .listing-status + p,
+.practice-apply strong + p {
+  margin-top: 9px;
+}
+.desk-profile:only-child:not(:has(.desk-profile-actions)) {
+  display: block;
+}
+.application-status {
+  padding: clamp(18px, 2.24vw, 32px);
+}
+.application-status + .reservations {
+  margin-top: 20px;
+}
+.application-status-head,
+.application-status .row,
+.listing-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+.application-status-head {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.application-status-head h2 {
+  font-size: clamp(1.18rem, 1.7vw, 1.35rem);
+}
+.listing-status {
+  color: var(--muted);
+  font-size: 0.9rem;
+  gap: 6px 12px;
+}
+.application-status p {
+  margin: 12px 0 18px;
+  color: var(--body);
+}
+.application-status .row {
+  justify-content: flex-start;
+}
+.application-status-head .text-link {
+  font-size: 0.9rem;
+}
+.desk-profile-actions .row {
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+.desk-profile-actions .button {
+  width: 100%;
+}
+.desk-profile-actions .subtle {
+  font-size: 0.9rem;
+}
+.practice-apply strong {
+  color: var(--green);
+}
+.desk-inbox .demo-outcome,
+.hours-confirm {
+  margin-top: 1rem;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  background: #ebf9f4;
+  color: #106449;
+  border-radius: 13px;
+  padding: 13px;
+}
+.hours-confirm {
+  margin-bottom: 1rem;
+}
+.desk-inbox .back-student {
+  margin-top: 15px;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.quiet-inbox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 48px 12px;
+  text-align: center;
+}
+.quiet-inbox svg {
+  color: var(--blue);
+  margin-bottom: 8px;
+}
+.quiet-inbox p {
+  max-width: 35ch;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.agenda-tabs {
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.agenda-tabs button {
+  border-radius: 11px;
+  color: var(--body);
+  font-size: 0.9rem;
+  font-weight: 610;
+  min-height: 40px;
+  padding: 6px 11px;
+}
+.agenda-tabs button[aria-pressed="true"],
+.agenda-tabs button:enabled:hover {
+  background: #ebf1ff;
+  color: var(--deep);
+}
+.agenda-tabs b {
+  font-size: 0.82rem;
+  font-weight: 720;
+}
+.reservations .show-bookings {
+  margin-top: 1.5rem;
+}
+.reservation-overview {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.reservation-title {
+  flex: 1;
+  min-width: 0;
+}
+.reservation-title .reservation-head {
+  gap: 8px 12px;
+}
+.reservation-title .reservation-head strong {
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+  font-size: 1.13rem;
+}
+.reservation .status {
+  scroll-margin-top: 90px;
+}
+.lesson-metadata {
+  line-height: 1.5;
+  font-size: 0.97rem;
+  color: var(--body);
+  font-weight: 530;
+}
+.lesson-date {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  width: 54px;
+  flex: none;
+  border: 1px solid #d8e4ff;
+  border-radius: 13px;
+  overflow: hidden;
+  color: var(--deep);
+  line-height: 1.1;
+}
+.lesson-date span {
+  font-size: 0.82rem;
+  font-weight: 710;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  width: 100%;
+  padding: 5px;
+  text-align: center;
+  background: #e9f1ff;
+}
+.lesson-date b {
+  font: 770 1.25rem var(--display);
+  padding: 3px 0 6px;
+}
+.local-counterpart {
+  font-size: 0.87rem;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.reservation .lesson-facts {
+  margin-top: 15px;
+  line-height: 1.55;
+  font-weight: 550;
+  color: var(--body);
+}
+.reservation .learning-brief {
+  margin: 4px 0;
+}
+.reservation .learning-brief summary {
+  min-height: 41px;
+}
+.reservation .learning-brief > div {
+  margin-top: 5px;
+}
+.reservation .reply-due {
+  margin-top: 9px;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.reply-due svg {
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.reply-due strong {
+  font-weight: 680;
+}
+.reply-due.teacher-deadline {
+  color: #704801;
+  background: #fff8e4;
+  padding: 11px 14px;
+  border-radius: 12px;
+}
+.reservation > .row .text-link {
+  min-height: 42px;
+}
+.decision-confirm {
+  margin-top: 16px;
+  background: var(--wash);
+  padding: 17px;
+  border-radius: 14px;
+  scroll-margin-block: 72px 20px;
+}
+.decision-confirm:focus {
+  outline: none;
+}
+.decision-confirm > p {
+  font-size: 0.92rem;
+  margin-top: 4px;
+}
+.decision-confirm > .row {
+  margin-top: 13px;
+}
+.lesson-note {
+  margin-block: 12px 5px;
+}
+.lesson-note .text-link {
+  min-height: 42px;
+  line-height: 1.4;
+  gap: 7px;
+  text-align: left;
+  flex-wrap: wrap;
+}
+.lesson-note .text-link span {
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-weight: 520;
+}
+.lesson-note label {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.94rem;
+  font-weight: 630;
+}
+.lesson-note textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  min-height: 76px;
+  font-size: 1rem;
+  font-weight: 420;
+  margin-block: 7px;
+}
+.note-hint {
+  align-items: flex-start;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  color: var(--muted);
+  gap: 14px;
+}
+.note-hint span:last-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.lesson-note .error {
+  margin: 7px 0;
+}
+.shared-lesson-note {
+  margin-block: 14px 6px;
+  border-left: 3px solid #92aff8;
+  padding-left: 13px;
+}
+.shared-lesson-note b {
+  color: #234c9f;
+  font-size: 0.9rem;
+  font-weight: 680;
+}
+.shared-lesson-note.preparation {
+  border-color: #6fbda6;
+}
+.shared-lesson-note.preparation b {
+  color: var(--green);
+}
+.note-content,
+.shared-lesson-note p {
+  white-space: pre-line;
+  margin-top: 3px;
+  font-size: 0.96rem;
+}
+@media (max-width: 900px) {
+  .desk-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .desk-grid:has(.quiet-inbox) .desk-sidebar {
+    grid-row: 1;
+  }
+  .desk-head.teacher-demo-head {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+  }
+  .desk-profile {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+  .desk-profile-actions {
+    border-top: none;
+    padding-top: 0;
+    margin-top: 0;
+  }
+}
+@media (max-width: 660px) {
+  .teacher-workspace .desk-head {
+    gap: 10px 14px;
+    grid-template-columns: auto minmax(0, 1fr);
+    margin: 0 0 17px;
+  }
+  .desk-head.teacher-demo-head .portrait {
+    width: 61px;
+  }
+  .desk-head.teacher-demo-head h1 {
+    font-size: 1.45rem;
+  }
+  .desk-head.teacher-demo-head p {
+    font-size: 0.85rem;
+    gap: 5px;
+  }
+  .desk-tools {
+    grid-column: 1/-1;
+    margin: 0;
+    gap: 8px;
+    justify-content: start;
+  }
+  .desk-head .button.compact {
+    font-size: 0.87rem;
+    min-height: 40px;
+    padding: 7px 12px;
+  }
+  .desk-profile {
+    display: block;
+    padding: 18px;
+  }
+  .desk-profile-actions {
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+  .reservation-overview {
+    gap: 11px;
+  }
+  .lesson-date {
+    width: 44px;
+    border-radius: 10px;
+  }
+  .lesson-date b {
+    font-size: 1.07rem;
+  }
+  .lesson-date span {
+    font-size: 0.75rem;
+  }
+  .reservation-title .reservation-head strong {
+    font-size: 1.01rem;
+  }
+  .reservation-title .reservation-head {
+    gap: 6px;
+  }
+  .reservation .lesson-metadata {
+    font-size: 0.93rem;
+  }
+  .reservation .lesson-facts,
+  .reservation .reply-due,
+  .reservation .decision-confirm p {
+    font-size: 0.88rem;
+  }
+  .reservation .learning-brief > div {
+    padding: 13px;
+  }
+  .brief-allocation > div {
+    flex-basis: 110px;
+  }
+  .lesson-note .text-link {
+    font-size: 0.9rem;
+  }
+  .decision-confirm {
+    padding: 14px;
+  }
+  .agenda-tabs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .agenda-tabs button {
+    justify-content: space-between;
+    font-size: 0.875rem;
+    border: 1px solid var(--line);
+  }
+  .agenda-tabs button[aria-pressed="true"] {
+    border-color: #92b4ee;
+  }
+  .reservation .row {
+    gap: 5px 16px;
+  }
+  .desk-grid .reservations {
+    padding: 18px;
+  }
+  .reservation {
+    margin-top: 16px;
+    padding-top: 17px;
+  }
+}
+@media (max-width: 365px) {
+  .desk-head.teacher-demo-head .portrait {
+    width: 51px;
+  }
+  .desk-head.teacher-demo-head h1 {
+    font-size: 1.28rem;
+  }
+  .reservation-title .reservation-head strong {
+    font-size: 0.975rem;
+  }
+  .reservation .lesson-date {
+    display: none;
+  }
+  .desk-grid .reservations {
+    padding: 15px;
+  }
+  .decision-confirm {
+    padding: 12px;
+  }
+  .decision-confirm .row {
+    gap: 4px 10px;
+  }
+  .decision-confirm .row .button {
+    padding-inline: 12px;
+  }
+  .agenda-tabs button {
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 383px) {
+  .desk-tools {
+    gap: 6px;
+  }
+  .desk-head .button.compact {
+    font-size: 0.84rem;
+    padding: 7px 10px;
+    gap: 5px;
+  }
+  .desk-head .button svg {
+    display: none;
+  }
+}
+@media (min-width: 661px) and (max-width: 860px) {
+  .desk-tools {
+    display: grid;
+  }
+}
+.desk-head > div:not(.desk-tools) {
+  min-width: 0;
+}
+.desk-profile .spoken-list svg,
+.reply-due svg,
+.note-hint span:last-child {
+  flex-shrink: 0;
+}
+.desk-head.teacher-demo-head .desk-tools {
+  align-self: center;
+}
+
+.decision-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  border: 1px solid #c5eada;
+  background: #f2fbf8;
+  color: #0c6645;
+  padding: 10px 15px;
+  border-radius: 15px;
+  margin-top: 15px;
+  scroll-margin-top: 72px;
+}
+.decision-result strong {
+  font-size: 0.95rem;
+}
+.decision-result .text-link {
+  font-size: 0.92rem;
+  min-height: 38px;
+}
+
+.teacher-link,
+.menu-toggle.has-requests {
+  position: relative;
+}
+.teacher-link .reply-count {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  line-height: 1;
+  min-width: 21px;
+  height: 21px;
+  padding-inline: 5px;
+  border-radius: 12px;
+  margin-left: 7px;
+  font-size: 0.78rem;
+  font-weight: 730;
+  background: #ffd770;
+  color: #392a07;
+}
+.menu-toggle.has-requests::after {
+  content: "";
+  position: absolute;
+  background: var(--blue);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  top: 4px;
+  right: 3px;
+  border: 2px solid white;
+}
