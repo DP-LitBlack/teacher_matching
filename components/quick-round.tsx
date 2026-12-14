@@ -22,6 +22,7 @@ import { itemById, skillOf } from "@/lib/questions";
 import type { QuickRound } from "@/lib/quiz-draft";
 import { styleName, teachingStyles, type StylePreference } from "@/lib/teaching-samples";
 import { useLanguage } from "./language";
+import { AssessmentGuide } from "./assessment-guide";
 import { useMarket } from "./shared";
 
 // Consult live availability when picking a new question, never while grading
@@ -67,7 +68,7 @@ export function QuickPractice({
   );
   const answered = response?.correct !== undefined;
   const first = itemById(items[0].item)!;
-  const follow = page === 1 && first.topic === question?.topic;
+  const follow = page === 1 && first.anchor === question?.anchor;
   const topic = observations({ ...goals, evidence })[0]?.topic ?? first.topic;
   const skill = dimensions[topic].area;
   const cue = coachingCues[topic];
@@ -127,6 +128,7 @@ export function QuickPractice({
             <h1 tabIndex={-1} ref={head}>
               {zh ? checkZh[question.id][0] : question.prompt}
             </h1>
+            <AssessmentGuide item={question} exam={goals.exam} compact />
             <div className="quick-source" lang="en">
               {question.context}
             </div>
@@ -196,8 +198,12 @@ export function QuickPractice({
                       ? "换个例子，试试刚才的思路。"
                       : "Try the same technique on a fresh example."
                     : zh
-                      ? "第一题答对了。再看看另一项技巧。"
-                      : "You got the first one. Now try a different technique."}
+                      ? items[0].correct
+                        ? "第一题答对了。再看看另一项技巧。"
+                        : "再试试这一专项的另一道题。"
+                      : items[0].correct
+                        ? "You got the first one. Now try a different technique."
+                        : "Try another example in this area."}
               </div>
             )}
           </>

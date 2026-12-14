@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { answerFeedback } from "../lib/answer-feedback";
 import { coachingProfile, finding, observations, quickQuestion } from "../lib/coaching-profile";
 import { coachingCues } from "../lib/coaching-cues";
+import { trials } from "../lib/independent-practice";
 import { examples } from "../lib/examples";
 import { dimensions, topicsFor, type Method } from "../lib/learning";
 import { findMatches } from "../lib/match";
@@ -53,7 +54,13 @@ test("all distractors have distinct guidance and the three coaching replies use 
       const i = zh ? 1 : 0;
       const examples = teachingStyles.map((s) => cue[s][i]);
       assert.equal(new Set(examples).size, 3);
-      for (const text of [...answers, ...examples, cue.scene[i], cue.strength[i], cue.practice[i]]) {
+      for (const text of [
+        ...answers,
+        ...examples,
+        cue.scene[i],
+        trials[q.anchor].recognised[i],
+        trials[q.anchor].lookFor[i],
+      ]) {
         assert.ok(text.length > 5);
         assert.equal(/\p{Script=Han}/u.test(text), zh, text);
       }

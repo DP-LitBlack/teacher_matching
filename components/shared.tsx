@@ -466,6 +466,9 @@ export function Dialog({
       className={wide ? "wide-dialog" : ""}
       aria-labelledby={id}
       onCancel={(event) => {
+        // React propagates cancel through a portal to an underlying quiz dialog.
+        // Only the dialog currently receiving Escape should be dismissed.
+        event.stopPropagation();
         event.preventDefault();
         onClose();
       }}

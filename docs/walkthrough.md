@@ -4,11 +4,13 @@ Allow two minutes for the main story. Open **Start student demo** first. Keep th
 
 ## Try the one-minute coaching profile
 
-Open **Start student demo → Try Maya’s two questions**. Select **A** on the tree question. The feedback explains why a popular walking route tells us little about heat safety. Choose **Next question** and select **A** again. This time Maya makes the comparison the essay question calls for. The second answer balances the first, so the check gives essay development no extra weight.
+Open **Start student demo → Try Maya’s two questions**. Select **A** on the tree question. The feedback explains why a popular walking route tells us little about heat safety. Choose **Next question** and select **A** again. The later closing time lets a shift worker study after work. Both examples ask Maya to connect an action with its benefit. The second answer balances the first, so the check gives essay development no extra weight.
 
 Choose **Compare styles → Guided questions → See my matches**. Maya gets **The Investigator**. Open **See the evidence** to inspect both answers, Daniel’s actual sample and how the top pick changes. His Writing sample adds six fit points. The offer is $300 for 12 lessons. Reload the student demo to try a different path.
 
 For a trade-off, select **A** then **B** and keep **Guided questions**. Both examples now point to essay development. Ellie’s stronger subject fit leads. Open **See the evidence → Compare Daniel** to see the teacher with the preferred approach.
+
+**Show the evidence behind the check.** On the tree question, open **Task 2 · Task response** for the official IELTS reference and six research summaries. Following the source links requires internet access. In the results, choose **Try it without choices**. Write a sentence about school gyms, then choose **Compare with an example**. Close the exercise and complete a demo booking. On the teacher side, open **View learning brief → Check independent work**. Show the new task about later buses and the evidence the teacher should look for.
 
 ## Start with a blind comparison
 

@@ -1,9 +1,9 @@
 import { relevantMethods, type Method, type Signal, type Topic } from "./learning";
 import { concepts, nextItem, type ConceptNeed } from "./needs";
-import { itemById, skillOf } from "./questions";
+import { itemById, skillOf, type Item } from "./questions";
 import type { Goals } from "./model";
 import type { TeachingStyle } from "./teaching-samples";
-import { coachingCues } from "./coaching-cues";
+import { trials } from "./independent-practice";
 
 // In a two-item round the first priority gets a guaranteed turn. A miss
 // earns a fresh example. A hit opens the second priority or a new technique.
@@ -19,7 +19,7 @@ export function quickQuestion(
     previous && last.correct === false
       ? skillOf(previous)
       : (goals.focus[evidence.length] ?? goals.focus[0]);
-  return nextItem({ ...goals, evidence }, contrast, skill)?.q;
+  return nextItem({ ...goals, evidence }, contrast, skill, goals.evidence)?.q;
 }
 
 type Mode = "review" | "live" | "rehearsal" | "open";
@@ -138,20 +138,30 @@ export function observations(goals: Goals) {
     .filter((t) => t.misses + t.correct > 0)
     .sort((a, b) => b.evidence - a.evidence || position(a.topic) - position(b.topic))
     .map((t) => {
-      const attempts = goals.evidence?.filter(
+      const attempts = (goals.evidence ?? []).filter(
         (r) => r.correct !== null && itemById(r.item)?.topic === t.topic,
       );
-      return { ...t, recovered: attempts?.[0]?.correct === false && attempts[1]?.correct === true };
+      const focus = attempts.find((s) => s.correct === false) ?? attempts[0];
+      const item = itemById(focus.item)!;
+      const second = attempts[1] && itemById(attempts[1].item);
+      return {
+        ...t,
+        item,
+        parallel: !!second && second.anchor === item.anchor && second.id !== second.anchor,
+        recovered: attempts[0]?.correct === false && attempts[1]?.correct === true,
+      };
     });
 }
 
-export function finding(c: ConceptNeed & { recovered?: boolean }, zh: boolean) {
-  const cues = coachingCues[c.topic];
+export function finding(
+  c: ConceptNeed & { item: Item; recovered: boolean; parallel: boolean },
+  zh: boolean,
+) {
   const i = zh ? 1 : 0;
   if (!c.misses)
     return {
       label: zh ? "这次做对了" : "What you spotted",
-      summary: cues.strength[i],
+      summary: trials[c.item.anchor].recognised[i],
       impact: zh
         ? "这道题答对了，不会因此增加练习权重。"
         : "This answer adds no extra weight for this technique.",
@@ -159,13 +169,14 @@ export function finding(c: ConceptNeed & { recovered?: boolean }, zh: boolean) {
   if (c.correct >= c.misses)
     return {
       label: zh ? "再验证一次" : "Worth another try",
-      summary: c.recovered
-        ? zh
-          ? "第一题答错了，读完讲解后，你在新题里找到了线索。"
-          : "After missing the first clue, you got the follow-up right."
-        : zh
-          ? "同一技巧一对一错。下次试试不看提示独立完成。"
-          : "One right, one missed on the same technique. Try it once without a hint.",
+      summary:
+        c.recovered && c.parallel
+          ? zh
+            ? "第一题答错了，读完讲解后，你在新题里找到了线索。"
+            : "After missing the first clue, you got the follow-up right."
+          : zh
+            ? "这一专项一对一错。下次试试不看提示独立完成。"
+            : "One right, one missed in this area. Try it once without a hint.",
       impact: zh
         ? "两次结果相抵，小测不会增加这项技巧的权重。"
         : "The two results balance out. No extra weight from the check.",
@@ -173,9 +184,13 @@ export function finding(c: ConceptNeed & { recovered?: boolean }, zh: boolean) {
   if (c.misses > 1)
     return {
       label: zh ? "优先练习" : "Practise first",
-      summary: zh
-        ? "换了一个例子，同一技巧两次都没答对。"
-        : "Two different examples caught you on the same technique.",
+      summary: !c.parallel
+        ? zh
+          ? "这一专项有两题没答对。"
+          : "You missed two questions in this area."
+        : zh
+          ? "换了一个例子，同一技巧两次都没答对。"
+          : "Two different examples caught you on the same technique.",
       impact: zh
         ? "两次都答错，匹配会更看重老师是否擅长这项技巧。"
         : "Two misses increase the weight of a teacher’s experience with this technique.",

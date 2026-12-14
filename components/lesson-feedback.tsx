@@ -7,7 +7,7 @@ import { Check, ChevronDown, NotebookPen } from "lucide-react";
 import { canRespond, responseLabels, type Usefulness } from "@/lib/feedback";
 import { dimensions, teacherMethods } from "@/lib/learning";
 import { observations } from "@/lib/coaching-profile";
-import { coachingCues } from "@/lib/coaching-cues";
+import { FirstLessonCheck } from "./independent-practice";
 import { lessonCue, styleName } from "@/lib/teaching-samples";
 import { recommend } from "@/lib/course";
 import { bandLabel, type Goals, type Reservation } from "@/lib/model";
@@ -111,7 +111,7 @@ export function LearningBrief({ goals, lessons }: { goals: Goals; lessons: numbe
               {zh ? "小测后建议核实" : "Check together"} · {tr(dimensions[probe.topic].label)}
             </b>
             <p>
-              {probe.recovered
+              {probe.recovered && probe.parallel
                 ? zh
                   ? "学生第一题答错，看完讲解后答对了第二题。请换题确认能否独立完成。"
                   : "The student got the follow-up right after feedback. Check a fresh example without hints."
@@ -119,7 +119,7 @@ export function LearningBrief({ goals, lessons }: { goals: Goals; lessons: numbe
                   ? `小测共 ${probe.correct + probe.misses} 题涉及此技巧，答对 ${probe.correct} 题。请通过实际作答核实。`
                   : `The student answered ${probe.correct} of ${probe.correct + probe.misses} items on this technique correctly. Verify it in a live task.`}
             </p>
-            <p>{coachingCues[probe.topic].practice[zh ? 1 : 0]}</p>
+            <FirstLessonCheck item={probe.item} exam={goals.exam} />
             {signals.slice(1).some((s) => s.misses > s.correct) && (
               <p>
                 {zh ? "也请核实" : "Also check"} ·{" "}

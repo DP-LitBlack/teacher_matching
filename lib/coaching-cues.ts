@@ -7,8 +7,6 @@ type Pair = [english: string, chinese: string];
 // These are Bandwise prompts, separate from teachers' submitted samples.
 type Cue = Record<TeachingStyle, Pair> & {
   scene: Pair;
-  practice: Pair;
-  strength: Pair;
 };
 export const coachingCues: Record<Topic, Cue> = {
   argument: {
@@ -24,14 +22,6 @@ export const coachingCues: Record<Topic, Cue> = {
     drill: [
       "Name a family. Add one daily trip. Finish the sentence with “so…”",
       "先写一户人家，再加一次日常出行，最后用 so 写出影响。",
-    ],
-    strength: [
-      "You spotted the link between a claim and its support.",
-      "你找到了论点和支撑理由之间的联系。",
-    ],
-    practice: [
-      "Underline the exact claim, then add a sentence explaining how or why it happens.",
-      "画出要证明的观点，再用一句话说清为什么或怎么发生。",
     ],
   },
   overview: {
@@ -51,11 +41,6 @@ export const coachingCues: Record<Topic, Cue> = {
       "Circle the start and end values. Mark the leader. Combine both facts in one line.",
       "圈出起点和终点，标明谁领先，再用一句话概括两件事。",
     ],
-    strength: ["You kept the comparison within the data.", "你的比较有数据支持。"],
-    practice: [
-      "Compare the start and end values, then check which series actually finished higher.",
-      "比较起点和终点，再核对最终哪组数值更高。",
-    ],
   },
   tone: {
     scene: ["You need a neighbour to turn the music down.", "你想请邻居把音乐声调小。"],
@@ -70,11 +55,6 @@ export const coachingCues: Record<Topic, Cue> = {
     drill: [
       "Choose a greeting. State the problem. Ask for one change with a time.",
       "先选称呼，再陈述问题，最后写清希望对方在几点做什么。",
-    ],
-    strength: ["You matched the request to the reader and purpose.", "你根据收信人和目的选对了表达。"],
-    practice: [
-      "Write the same request to a friend and to a manager. Change the tone while keeping the action clear.",
-      "给朋友和经理各写一次同样的请求，调整语气，同时说清要对方做什么。",
     ],
   },
   accuracy: {
@@ -94,11 +74,6 @@ export const coachingCues: Record<Topic, Cue> = {
       "Cover “of tickets”. Match the verb to “cost”. Add the phrase back.",
       "遮住 of tickets，按 cost 选动词，再把短语放回去。",
     ],
-    strength: ["You identified the structure of a complex sentence.", "你辨认出了复杂句子的结构。"],
-    practice: [
-      "Strip a sentence back to its subject and verb, then restore each extra phrase.",
-      "把句子简化到只剩主语和谓语，再逐一加回其他短语。",
-    ],
   },
   fluency: {
     scene: ["Someone asks why you like your neighbourhood.", "有人问你为什么喜欢住在这里。"],
@@ -113,14 +88,6 @@ export const coachingCues: Record<Topic, Cue> = {
     drill: [
       "Give a direct answer. Add “because”. Say it again with one personal detail.",
       "先直接回答，再接上 because，最后加一个个人细节重说一遍。",
-    ],
-    strength: [
-      "You recognised an answer that develops one idea.",
-      "你能找出围绕一个观点自然展开的回答。",
-    ],
-    practice: [
-      "Say a two-sentence answer aloud. Link one personal detail back to the question.",
-      "大声说两句话，用一个亲身经历回应问题。",
     ],
   },
   precision: {
@@ -137,11 +104,6 @@ export const coachingCues: Record<Topic, Cue> = {
       "Pick an object, add an action, then describe the space around it.",
       "选一个物品，加一个动作，再描述周围有多少空间。",
     ],
-    strength: ["You found a detail that makes the meaning precise.", "你找到了让意思更准确的细节。"],
-    practice: [
-      "Replace a vague adjective with an action that a listener can picture. Say the new version aloud.",
-      "把模糊的形容词换成听者能想象的动作，再开口说一遍。",
-    ],
   },
   pronunciation: {
     scene: ["A listener misses the word “Friday”.", "听者没听清你说的 Friday。"],
@@ -156,11 +118,6 @@ export const coachingCues: Record<Topic, Cue> = {
     drill: [
       "Tap the stress, say the phrase, then repeat the whole sentence.",
       "先打出重音节奏，再读短语，最后重说整句。",
-    ],
-    strength: ["Ask your teacher to check this in a live answer.", "请老师在现场作答时核实。"],
-    practice: [
-      "Record one answer and ask a listener to repeat the key detail.",
-      "录一段回答，请听者复述关键信息。",
     ],
   },
   evidence: {
@@ -180,11 +137,6 @@ export const coachingCues: Record<Topic, Cue> = {
       "Underline the date. Circle the duration in the claim. Look for a second date.",
       "画出原文的日期，圈出题干的时长，再找另一个日期。",
     ],
-    strength: ["You used the passage to judge the exact claim.", "你能根据原文判断题干的具体说法。"],
-    practice: [
-      "For each False answer, underline the words that prove the opposite. If both outcomes are possible, try Not Given.",
-      "每次选 False 都画出能证明相反结论的原文。如果两种情况都可能成立，考虑 Not Given。",
-    ],
   },
   headings: {
     scene: [
@@ -202,14 +154,6 @@ export const coachingCues: Record<Topic, Cue> = {
     drill: [
       "List both actions. Write their shared purpose. Trim it to five words.",
       "列出两个行动，写出共同目的，再缩成五个英文单词。",
-    ],
-    strength: [
-      "You distinguished the main idea from a supporting detail.",
-      "你分清了段落主旨和支撑细节。",
-    ],
-    practice: [
-      "Write a five-word heading and test whether it covers both the first and last examples.",
-      "用五个英文词写一个标题，检查它能否涵盖首尾两个例子。",
     ],
   },
   paraphrase: {
@@ -229,14 +173,6 @@ export const coachingCues: Record<Topic, Cue> = {
       "Circle “under”. Test ages eleven and twelve. Rewrite the rule in your own words.",
       "圈出 under，分别代入十一岁和十二岁，再用自己的话复述规定。",
     ],
-    strength: [
-      "You kept the original condition intact when the wording changed.",
-      "你看出了改写后仍然成立的原文条件。",
-    ],
-    practice: [
-      "Circle exceptions and limits, then test a case right on the boundary.",
-      "圈出例外和限制条件，再用恰好处于界限的例子检验。",
-    ],
   },
   corrections: {
     scene: [
@@ -254,14 +190,6 @@ export const coachingCues: Record<Topic, Cue> = {
     drill: [
       "Note the first place. Mark the change. Cross out the old choice and repeat the final one.",
       "记下第一个地点，标出改口处，划掉旧选项，再重复最终地点。",
-    ],
-    strength: [
-      "You tracked the change to the final arrangement in the transcript.",
-      "你从听力原文中找到了变动后的最终安排。",
-    ],
-    practice: [
-      "Listen once to a booking change. Cross out the old detail and repeat the final decision.",
-      "听一遍改签对话，划掉原来的信息，复述最终决定。",
     ],
   },
   details: {
@@ -281,14 +209,6 @@ export const coachingCues: Record<Topic, Cue> = {
       "Underline the unit. Write down the price. Convert it to the unit on the form.",
       "画出单位，记下价格，再换算成表格要求的单位。",
     ],
-    strength: [
-      "You matched the detail to the field in the transcript exercise.",
-      "你在听力原文练习中找到了对应表格要求的信息。",
-    ],
-    practice: [
-      "Predict the unit or address field before listening. Check every part against the recording.",
-      "听之前先预判单位或地址栏的要求，再对照录音核对每个细节。",
-    ],
   },
   signposts: {
     scene: [
@@ -306,14 +226,6 @@ export const coachingCues: Record<Topic, Cue> = {
     drill: [
       "Label each topic “now” or “later”. Replay the transition and say the next topic.",
       "标出“现在”和“稍后”的话题，重听过渡句，再说出下一个话题。",
-    ],
-    strength: [
-      "You used the speaker’s cues to pick out the main point in the transcript.",
-      "你根据听力原文中的提示找到了说话人的重点。",
-    ],
-    practice: [
-      "On a short recording, note the phrases that signal a change of topic or priority.",
-      "听一小段录音，记下表示转换话题或强调重点的短语。",
     ],
   },
 };

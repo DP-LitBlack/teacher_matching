@@ -398,7 +398,8 @@ test("mobile diagnostic follows a miss, exposes feedback, previews a rerank and 
   await audit(page);
   await answer(0, 0);
   await expect(dialog.locator(".check-heading")).toContainText("Follow-up");
-  await expect(dialog).toContainText("Which thesis");
+  await expect(dialog).toContainText("extending library hours");
+  await expect(dialog).toContainText("Task 2 · Task response");
   await dialog.locator(".practice-options button").first().click();
   await checkLayout(page);
   await audit(page);

@@ -14,7 +14,9 @@ import {
   Sparkle,
   Target,
 } from "lucide-react";
-import { coachingCues } from "@/lib/coaching-cues";
+import { followUps } from "@/lib/follow-ups";
+import { AssessmentGuide } from "./assessment-guide";
+import { IndependentPractice } from "./independent-practice";
 import { coachingProfile, finding, observations } from "@/lib/coaching-profile";
 import { checkZh } from "@/lib/i18n/assessment";
 import { dimensions, methodsText } from "@/lib/learning";
@@ -184,7 +186,9 @@ export function CoachingProfile({
                   : zh
                     ? "这道题答错了。"
                     : "One miss so far."}{" "}
-              {coachingCues[priority.topic].practice[index]}
+              {zh ? "试着" : ""}
+              {followUps[priority.item.anchor].aim[index]}
+              {zh ? "。" : "."}
             </p>
           ) : (
             <p>
@@ -200,6 +204,7 @@ export function CoachingProfile({
                 : "This profile uses your preferences. No practice answers yet."}
             </p>
           )}
+          {priority && <IndependentPractice item={priority.item} exam={goals.exam} />}
         </div>
         <div className="profile-proof">
           <strong>
@@ -232,9 +237,11 @@ export function CoachingProfile({
                       <strong>
                         {tr(c.skill)} · {tr(dimensions[c.topic].label)}
                       </strong>
+                      <AssessmentGuide item={c.item} exam={goals.exam} compact />
                       <p>
                         {insight.summary} {insight.impact}
                       </p>
+                      {c !== priority && <IndependentPractice item={c.item} exam={goals.exam} />}
                       {goals.evidence?.map((signal) => {
                         const q = itemById(signal.item);
                         if (!q || q.topic !== c.topic || signal.correct === null) return null;
@@ -243,13 +250,15 @@ export function CoachingProfile({
                           <details key={q.id}>
                             <summary>
                               <Mark size={16} />
-                              {signal.correct
+                              {q.id !== q.anchor
                                 ? zh
-                                  ? "答对"
-                                  : "Correct"
+                                  ? "讲解后"
+                                  : "After feedback"
                                 : zh
-                                  ? "回顾"
-                                  : "Review"} · {zh ? checkZh[q.id][0] : q.prompt}
+                                  ? "首次作答"
+                                  : "First try"}{" "}
+                              · {signal.correct ? (zh ? "答对" : "Correct") : zh ? "回顾" : "Review"} ·{" "}
+                              {zh ? checkZh[q.id][0] : q.prompt}
                             </summary>
                             <p lang="en">{q.context}</p>
                             <b>
@@ -271,6 +280,7 @@ export function CoachingProfile({
                   ? "这只是解题思路的短练习，不测发音、听辨能力或雅思分数。"
                   : "These short tasks check strategies. They can’t measure pronunciation, listening ability or your IELTS band."}
               </p>
+              <AssessmentGuide />
             </div>
             <div>
               <h3>{zh ? "你的教法偏好" : "What you chose"}</h3>

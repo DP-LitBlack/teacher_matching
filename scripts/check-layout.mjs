@@ -76,7 +76,7 @@ try {
           if (document.body.scrollWidth > innerWidth || safe.scrollWidth > safe.clientWidth + 1)
             offenses.push("width " + document.body.scrollWidth + "/" + innerWidth);
           for (const el of safe.querySelectorAll(
-            ".quick-round .practice-options button,.coach-picks button,.profile-toggle,.demo-quick,.progress button,.lab-cases button b, .tour-header nav a, .case-picker button, .quiz-nav button, .mark-task, .page-heading button,.plan-navigation button,.teach-days button,.teach-hours button,.desk-tools button,.days-off button,.hours-row button,.booking-kind button b,.lab-options button,.demo-goals strong,.reply-skills button,.teacher-reply button,.choice-confirm button,.example-method button,.reply-profile,.reply-tools button,.hero-actions .button,.demo-options button,.open-all-dates,.date-row,.dates-zones button,.course-dates summary,.draft-choices button,.booking-bottom .button,.outline-toggle,.session-outline li b,.lesson-preview summary,.lab-week-check li",
+            ".assessment-link,.try-solo,.solo-review label,.solo-exercise .button,.criterion-sources a,.quick-round .practice-options button,.coach-picks button,.profile-toggle,.demo-quick,.progress button,.lab-cases button b, .tour-header nav a, .case-picker button, .quiz-nav button, .mark-task, .page-heading button,.plan-navigation button,.teach-days button,.teach-hours button,.desk-tools button,.days-off button,.hours-row button,.booking-kind button b,.lab-options button,.demo-goals strong,.reply-skills button,.teacher-reply button,.choice-confirm button,.example-method button,.reply-profile,.reply-tools button,.hero-actions .button,.demo-options button,.open-all-dates,.date-row,.dates-zones button,.course-dates summary,.draft-choices button,.booking-bottom .button,.outline-toggle,.session-outline li b,.lesson-preview summary,.lab-week-check li",
           )) {
             if (!el.getClientRects().length) continue;
             const y = document.createRange();
@@ -112,7 +112,7 @@ try {
           const boxes = [
             panel,
             ...panel.querySelectorAll(
-              ".quick-round,.quick-round .practice-options button,.coach-picks button,.profile-summary,.profile-evidence,.demo-quick,.plan-navigation,.demo-bands,.path-table,.path-table tbody tr,.lab-week-check,.lab-week-check li,.lesson-note,.booking-kind,.date-row,.session-outline,.outline-toggle,.dates-dialog,.dialog-bottom,.dialog-bar,.days-filter,.days-off,.date-alternative,.course-dates,.draft-choices,.demo-options,.lab-cases,.booking-bottom .row,.hours-row,.date-picker,.time-options",
+              ".assessment-guide,.criterion-card,.solo-exercise,.solo-review,.solo-review label,.first-lesson-check,.quick-round,.quick-round .practice-options button,.coach-picks button,.profile-summary,.profile-evidence,.demo-quick,.plan-navigation,.demo-bands,.path-table,.path-table tbody tr,.lab-week-check,.lab-week-check li,.lesson-note,.booking-kind,.date-row,.session-outline,.outline-toggle,.dates-dialog,.dialog-bottom,.dialog-bar,.days-filter,.days-off,.date-alternative,.course-dates,.draft-choices,.demo-options,.lab-cases,.booking-bottom .row,.hours-row,.date-picker,.time-options",
             ),
           ];
           const errors = [];
@@ -150,6 +150,9 @@ try {
       if (i === 3) await click(/Speaking/);
       if (i === 4) {
         await audit("quick-question");
+        await page.locator(".quick-round .assessment-link").click();
+        await audit("research-guide");
+        await page.keyboard.press("Escape");
         await page.locator(".quick-round .practice-options button").first().click();
         await audit("quick-feedback");
         await click("Next question");
@@ -180,6 +183,13 @@ try {
     await page.locator(".coach-picks button").nth(1).click();
     await click("See my matches");
     await audit("coaching-profile");
+    await page.locator(".profile-signal .try-solo").click();
+    await audit("solo-task");
+    await page.locator(".solo-exercise .primary").click();
+    await page.locator(".solo-review input").first().check();
+    await page.locator(".solo-why").click();
+    await audit("solo-review");
+    await page.keyboard.press("Escape");
     await click("See the evidence");
     await page.locator(".profile-observation summary").first().click();
     await audit("coaching-evidence");

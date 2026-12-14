@@ -1,0 +1,311 @@
+/* Supporting information is available in place without adding quiz steps. */
+button.assessment-link,
+.assessment-guide a,
+.solo-focus,
+.profile-signal .try-solo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  font-size: 0.9rem;
+  font-weight: 690;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--deep);
+}
+button.assessment-link,
+.assessment-guide a {
+  min-height: 34px;
+  vertical-align: middle;
+}
+button.assessment-link:hover span,
+.assessment-guide a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.how .assessment-link {
+  margin-top: 9px;
+}
+.how .assessment-link + .step-row {
+  margin-top: 1.2rem;
+}
+.quick-intro .assessment-link {
+  display: flex;
+  margin: 4px 0 -5px;
+}
+.prompt-step .compact-reference {
+  justify-self: start;
+  margin: -10px 0 -7px;
+}
+.profile-observation .compact-reference {
+  display: flex;
+  font-size: 0.85rem;
+  min-height: 32px;
+}
+.profile-observation .try-solo {
+  margin-bottom: 0;
+}
+.profile-signal .try-solo {
+  margin: 5px 0 -6px;
+  min-height: 35px;
+}
+.profile-signal .try-solo svg {
+  margin: 0;
+}
+.assessment-guide,
+.solo-exercise {
+  padding: clamp(17px, 4.5vw, 28px);
+  font-size: 0.98rem;
+  line-height: 1.53;
+  color: var(--ink);
+}
+.assessment-guide {
+  display: grid;
+  gap: 23px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.assessment-guide h3,
+.solo-exercise h3 {
+  font-size: 1.19rem;
+  line-height: 1.32;
+  letter-spacing: -0.024em;
+}
+.criterion-card,
+.method-limit {
+  padding: 16px 18px;
+  border-radius: 15px;
+  background: var(--wash);
+  border: 1px solid #d6e4f9;
+}
+.criterion-card > span {
+  color: var(--deep);
+  font-size: 0.88rem;
+  font-weight: 720;
+  display: block;
+  margin-bottom: 6px;
+}
+.criterion-card p,
+.method-limit p,
+.method-block > p {
+  margin-top: 8px;
+}
+.criterion-card a,
+.method-limit a {
+  margin: 6px 0 -3px;
+}
+.criterion-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.assessment-guide ol {
+  list-style: none;
+  counter-reset: steps;
+  padding: 0;
+}
+.assessment-guide li {
+  display: block;
+  padding: 0 0 0 39px;
+  margin: 14px 0;
+  position: relative;
+  color: var(--body);
+}
+.assessment-guide li b {
+  color: var(--ink);
+}
+.assessment-guide li::before {
+  counter-increment: steps;
+  content: counter(steps);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  color: var(--deep);
+  background: #e8f0ff;
+  font-weight: 760;
+  font-size: 0.87rem;
+}
+.method-limit {
+  background: #f7f9fd;
+  border-color: var(--line);
+}
+.method-limit p,
+.reading-list p {
+  font-size: 0.94rem;
+}
+.reading-list article {
+  padding: 16px 0 12px;
+}
+.reading-list article + article {
+  border-top: 1px solid var(--line);
+}
+.reading-list h4,
+.solo-review h4 {
+  font-size: 1rem;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+}
+.reading-list p {
+  margin-top: 5px;
+}
+.assessment-guide small,
+.solo-exercise small {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.solo-exercise h3 {
+  margin: 8px 0 14px;
+}
+.solo-prompt,
+.first-lesson-check blockquote,
+.solo-review blockquote {
+  margin: 0;
+  padding: 14px 17px;
+  line-height: 1.55;
+  color: var(--ink);
+  border-left: 3px solid #739afa;
+  background: var(--wash);
+  border-radius: 4px 12px 12px 4px;
+  white-space: pre-line;
+}
+.solo-instruction {
+  margin: 12px 0 16px;
+}
+.solo-exercise > label,
+.solo-exercise legend {
+  display: block;
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+.solo-exercise textarea {
+  display: block;
+  margin: 6px 0 10px;
+  width: 100%;
+  font-size: 1rem;
+  min-height: 84px;
+}
+.solo-exercise .button {
+  margin-top: 18px;
+  min-height: 44px;
+  max-width: 100%;
+}
+.solo-exercise h4 {
+  scroll-margin-top: 110px;
+}
+.solo-review {
+  border-top: 1px solid var(--line);
+  margin-top: 21px;
+  padding-top: 19px;
+}
+.solo-review blockquote {
+  background: #eefaf5;
+  border-color: #3e9b7b;
+  margin: 10px 0 15px;
+}
+.solo-review fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.solo-review legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.solo-review label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid var(--line);
+  padding: 10px 13px;
+  border-radius: 12px;
+  cursor: pointer;
+  line-height: 1.45;
+}
+.solo-review label + label {
+  margin-top: 8px;
+}
+.solo-review input {
+  margin: 2px 0 0;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--deep);
+}
+.solo-review label:has(:checked) {
+  background: #eff5ff;
+  border-color: #9abaef;
+}
+.solo-reflection {
+  display: flex;
+  gap: 7px;
+  margin-top: 14px;
+}
+.solo-reflection svg {
+  color: var(--green);
+  margin-top: 3px;
+}
+.solo-why.text-link {
+  display: flex;
+  text-align: left;
+  min-height: 38px;
+  justify-content: start;
+  font-size: 0.93rem;
+  margin-top: 3px;
+}
+.first-lesson-check summary {
+  min-height: 36px;
+  margin-top: 5px;
+}
+.first-lesson-check summary::after {
+  content: "+";
+}
+.first-lesson-check[open] summary::after {
+  content: "−";
+}
+.first-lesson-check > div {
+  margin: 5px 0 2px;
+  line-height: 1.48;
+}
+.first-lesson-check p {
+  margin-top: 6px;
+}
+.first-lesson-check blockquote {
+  background: white;
+  padding: 10px 12px;
+  margin: 10px 0;
+}
+@media (max-width: 480px) {
+  .solo-exercise .button {
+    width: 100%;
+  }
+  .quick-intro:has(.assessment-link) {
+    align-items: flex-start;
+  }
+  .quick-intro > svg {
+    margin-top: 2px;
+  }
+  .criterion-card,
+  .method-limit {
+    padding: 14px;
+  }
+  .solo-prompt,
+  .solo-review blockquote {
+    padding: 12px 14px;
+  }
+  .assessment-guide li {
+    padding-left: 33px;
+  }
+}
+@media print {
+  .assessment-link.no-print,
+  .profile-signal .try-solo.no-print {
+    display: none;
+  }
+}

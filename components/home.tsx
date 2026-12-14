@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "./language";
+import { AssessmentGuide } from "./assessment-guide";
 
 import { useMemo, useState } from "react";
 import { switchGap } from "@/lib/advice";
@@ -220,7 +221,7 @@ export function Home({ onStyle }: { onStyle: (style: StylePreference) => void })
                 选喜欢的讲解，看学习画像和老师推荐。
               </>
             ) : (
-              "Try two IELTS questions. Find your next practice target, your coaching style and a teacher who fits your budget."
+              "Try two IELTS practice questions. Find your next focus, your coaching style and a teacher who fits your budget."
             )}
           </p>
           <div className="hero-actions">
@@ -261,6 +262,7 @@ export function Home({ onStyle }: { onStyle: (style: StylePreference) => void })
       <section className="how" id="how-it-works" aria-labelledby="how-heading">
         <div className="wrap">
           <h2 id="how-heading">{zh ? "匹配流程" : "How it works"}</h2>
+          <AssessmentGuide />
           <div className="step-row">
             {steps.map(([title, text], i) => (
               <article key={title}>

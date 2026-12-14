@@ -1,8 +1,15 @@
+import { followUps, retryId, type Anchor } from "../follow-ups";
 import type { Goals, Skill } from "../model";
 
 // Leave the source passage and response choices in English in both versions.
 // Directions, strategy feedback and the next exercise follow the interface.
 export const checkZh: Record<string, readonly [string, string]> = {
+  ...Object.fromEntries(
+    (Object.keys(followUps) as Anchor[]).map((anchor) => {
+      const { prompt, reason } = followUps[anchor];
+      return [retryId(anchor), [prompt[1], reason[1]] as const];
+    }),
+  ),
   park: [
     "哪句话最能支撑这个论点？",
     "树荫减少日晒，说明树木如何降低行人过热的风险。论证时要把措施和题目要求的具体结果连起来。",

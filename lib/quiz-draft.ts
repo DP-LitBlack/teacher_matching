@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Goals } from "./model";
 import { goalSchema } from "./validation";
-import { applicable, itemById } from "./questions";
+import { applicable, itemById, validItemSequence } from "./questions";
 import { teachingStyles } from "./teaching-samples";
 
 export const quizSteps = ["Test", "Score", "Skills", "Timeline", "Preferences"];
@@ -40,7 +40,7 @@ const draftSchema = z
     return (
       step === 2 &&
       items.length > Math.min(page, 1) &&
-      new Set(items.map((s) => s.item)).size === items.length &&
+      validItemSequence(items) &&
       items.every(({ item, correct }, i) => {
         const q = itemById(item);
         return (

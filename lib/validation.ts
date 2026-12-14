@@ -4,7 +4,7 @@ import { teachingStyles, exampleLimit, exampleMinimum, translationMinimum } from
 import { hasContact, noteSchema } from "./lesson-note";
 import { spokenKeys } from "./i18n/labels";
 import { dimensions, methods, topics, stages, emphases, topicFits, teacherTopics } from "./learning";
-import { applicable, checkSize, itemById } from "./questions";
+import { applicable, checkSize, itemById, validItemSequence } from "./questions";
 import { overallBand } from "./needs";
 import { exams, skills, dayParts } from "./model";
 
@@ -63,7 +63,7 @@ export const goalSchema = z
     evidence: z
       .array(z.object({ item: z.string().min(1).max(32), correct: z.boolean().nullable() }).strict())
       .max(checkSize)
-      .refine((items) => unique(items.map((s) => s.item)))
+      .refine(validItemSequence)
       .optional(),
     spoken: z.string().trim().min(1).max(120).optional(),
     studyDays: z.array(z.number().int().min(0).max(6)).max(7).refine(unique).optional(),

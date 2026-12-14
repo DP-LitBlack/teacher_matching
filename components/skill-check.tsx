@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "./language";
+import { AssessmentGuide } from "./assessment-guide";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, CircleCheck, Lightbulb, RotateCcw, Sparkles, Target } from "lucide-react";
@@ -10,7 +11,8 @@ import { topicContrast } from "@/lib/advice";
 import { dimensions, type Signal } from "@/lib/learning";
 import { findMatches, type RankedTeacher } from "@/lib/match";
 import { type Goals } from "@/lib/model";
-import { concepts, nextItem } from "@/lib/needs";
+import { nextItem } from "@/lib/needs";
+import { observations } from "@/lib/coaching-profile";
 import { checkSize, skillOf } from "@/lib/questions";
 import { Dialog, Portrait, useMarket } from "./shared";
 
@@ -37,13 +39,13 @@ export function SkillCheck({
   );
   // A shortlist can change while the learner reads a question. Choose the
   // next item only on entry, advance or retry, and keep its answer key with it.
-  const round = (answers: Signal[]) => {
-    if (answers.length >= checkSize) return { answers, next: null };
+  const round = (answers: Signal[], previous = goals.evidence) => {
+    if (answers.length >= checkSize) return { answers, previous, next: null };
     const query = { ...goals, evidence: answers };
     const { matches } = findMatches(eligible, query, now, busy);
-    return { answers, next: nextItem(query, topicContrast(matches)) };
+    return { answers, previous, next: nextItem(query, topicContrast(matches), undefined, previous) };
   };
-  const [{ answers, next }, setRound] = useState(() => round([]));
+  const [{ answers, previous, next }, setRound] = useState(() => round([]));
   const results = useMemo(() => ({ ...goals, evidence: answers }), [answers, goals]);
   // Both sides of the final comparison use the same current availability.
   const { before, after } = useMemo(
@@ -57,7 +59,7 @@ export function SkillCheck({
     [next, eligible, goals, results, now, busy],
   );
   const q = next?.q;
-  const visited = concepts(results).filter((c) => c.correct + c.misses > 0);
+  const visited = observations(results);
   const progress = answers.length;
   useEffect(() => {
     if (picked === null) {
@@ -70,7 +72,12 @@ export function SkillCheck({
   }, [progress, picked]);
   const advance = (choice: number | null) => {
     if (!q) return;
-    setRound(round([...answers, { item: q.id, correct: choice === null ? null : q.answer === choice }]));
+    setRound(
+      round(
+        [...answers, { item: q.id, correct: choice === null ? null : q.answer === choice }],
+        previous,
+      ),
+    );
     setPicked(null);
   };
   const comparison = (m?: RankedTeacher) =>
@@ -118,6 +125,7 @@ export function SkillCheck({
             <h3 ref={head} tabIndex={-1}>
               {zh ? checkZh[q.id][0] : q.prompt}
             </h3>
+            <AssessmentGuide item={q} exam={goals.exam} compact />
             <p lang="en" className="exercise-context">
               {q.context}
             </p>
@@ -207,17 +215,19 @@ export function SkillCheck({
                       <b>{tr(dimensions[c.topic].label)}</b>
                       <small>
                         {zh ? (
-                          `${c.misses + c.correct} 题中答对 ${c.correct} 题${c.evidence > 0 ? (c.misses > 1 ? " · 多次答错" : " · 建议巩固") : c.evidence === 0 ? " · 表现不稳定" : ""}`
+                          `${c.misses + c.correct} 题中答对 ${c.correct} 题${c.recovered && c.parallel ? " · 讲解后答对，建议独立验证" : c.evidence > 0 ? (c.misses > 1 ? " · 多次答错" : " · 建议巩固") : c.evidence === 0 ? " · 答题表现有差异" : ""}`
                         ) : (
                           <>
                             {c.correct} of {c.misses + c.correct} correct
-                            {c.evidence > 0
-                              ? c.misses > 1
-                                ? " · Repeated difficulty"
-                                : " · Worth checking"
-                              : c.evidence === 0
-                                ? " · Mixed evidence"
-                                : ""}
+                            {c.recovered && c.parallel
+                              ? " · Correct after feedback. Try it unaided next."
+                              : c.evidence > 0
+                                ? c.misses > 1
+                                  ? " · Repeated difficulty"
+                                  : " · Worth checking"
+                                : c.evidence === 0
+                                  ? " · Mixed evidence"
+                                  : ""}
                           </>
                         )}
                       </small>
@@ -317,7 +327,7 @@ export function SkillCheck({
           </>
         ) : (
           <>
-            <button type="button" className="subtle" onClick={() => setRound(round([]))}>
+            <button type="button" className="subtle" onClick={() => setRound(round([], answers))}>
               <RotateCcw size={16} />
               {zh ? "重新测试" : "Retry"}
             </button>

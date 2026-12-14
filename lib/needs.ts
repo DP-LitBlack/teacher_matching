@@ -1,6 +1,7 @@
 import { skills, type Goals, type Skill } from "./model";
 import { dimensions, topics, topicFits, type SectionBands, type Topic } from "./learning";
-import { applicable, checkSize, itemById, questions, skillOf } from "./questions";
+import { applicable, checkSize, itemById, starters, skillOf } from "./questions";
+import { retryId } from "./follow-ups";
 
 export const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 export const total = (xs: number[]) => xs.reduce((sum, x) => sum + x, 0);
@@ -159,40 +160,54 @@ export function learningNeeds(goals: Goals, route = sectionRoute(goals)): Need[]
     .sort((a, b) => b.demand - a.demand || goals.focus.indexOf(a.skill) - goals.focus.indexOf(b.skill));
 }
 
-// Select the next question by expected reduction in posterior variance,
-// weighted by the learning priorities. Recheck a single miss with a fresh
-// example, then deliberately sample a second area to counter tunnel vision.
+// Start with learner priorities. Once a topic has been sampled, its only
+// second item can be the matching follow-up. All new topics have equal
+// prior information, so a common variance multiplier would cancel out.
 export function nextItem(
   goals: Goals,
   contrast: Partial<Record<Topic, number>> = {},
   skillScope?: Skill,
+  previousRound: NonNullable<Goals["evidence"]> = [],
 ) {
   const history = goals.evidence ?? [];
   if (history.length >= checkSize) return null;
   const asked = history.map((r) => itemById(r.item)).filter((q) => q !== undefined);
   const last = asked.at(-1);
-  const estimates = concepts(goals);
+  // A coached follow-up must probe the exact same decision as the missed
+  // item, even if the directory or relative topic priorities have changed.
+  if (
+    last &&
+    last.id === last.anchor &&
+    history.at(-1)?.correct === false &&
+    (!skillScope || skillOf(last) === skillScope) &&
+    applicable(last, goals) &&
+    asked.filter((q) => q.topic === last.topic).length === 1
+  ) {
+    return { q: itemById(retryId(last.anchor))!, score: 1, follow: true };
+  }
+  const previous = new Set(previousRound.map((r) => itemById(r.item)?.anchor));
   const needs = learningNeeds(goals);
-  const options = questions
+  const options = starters
     .filter(
-      (q) => applicable(q, goals) && !asked.includes(q) && (!skillScope || skillOf(q) === skillScope),
+      (q) =>
+        applicable(q, goals) &&
+        !asked.some((prev) => prev.topic === q.topic) &&
+        (!skillScope || skillOf(q) === skillScope),
     )
     .map((q) => {
       const skill = skillOf(q);
       const n = needs.find((n) => n.skill === skill)!;
-      const c = estimates.find((c) => c.topic === q.topic)!;
-      const a = 1 + c.misses,
-        b = 1 + c.correct;
-      const info = (a * b) / ((a + b) ** 2 * (a + b + 1) ** 2);
+      const selected = goals.topics?.includes(q.topic);
       const distance = asked.filter((prev) => skillOf(prev) === skill).length;
-      const follow = last?.topic === q.topic && history.at(-1)?.correct === false;
-      const novelty = asked.some((prev) => prev.topic === q.topic) ? 0.08 : 1;
       const coverage = distance === 0 ? 1 : distance === 1 ? 0.64 : 0.18;
-      const relevance = 0.15 + 2 * n.share + (c.selected ? 1.2 : 0);
+      const relevance = 0.15 + 2 * n.share + (selected ? 1.2 : 0);
       const differentiation = 1 + 0.45 * (contrast[q.topic] ?? 0);
-      const score = follow ? 1 : info * relevance * novelty * coverage * differentiation;
-      return { q, score, follow };
+      const score = relevance * coverage * differentiation;
+      return { q, score, follow: false };
     })
-    .sort((a, b) => b.score - a.score);
+    // Only change which example is used on a retake, never the skill priority.
+    .sort(
+      (a, b) => b.score - a.score || Number(previous.has(a.q.anchor)) - Number(previous.has(b.q.anchor)),
+    );
   return options[0] ?? null;
 }

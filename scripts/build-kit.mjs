@@ -101,6 +101,10 @@ try {
     await page.locator(".practice-feedback").waitFor();
     await page.evaluate(() => window.scrollTo(0, 0));
     await capture("36-Why-that-answer");
+    await page.locator(".quick-round .assessment-link").click();
+    await page.locator(".criterion-card").waitFor();
+    await capture("39-What-this-checks");
+    await dismiss();
     await choose("Next question");
     await page.locator(".quick-round .practice-options button").first().click();
     await choose("Compare styles");
@@ -116,6 +120,18 @@ try {
       .locator(".coaching-profile")
       .evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 75));
     await capture("38-Coaching-profile");
+    await page.locator(".profile-signal .try-solo").click();
+    await page
+      .locator(".solo-exercise textarea")
+      .fill(
+        "With the gym open, teenagers without a safe park nearby can play basketball there on Saturdays.",
+      );
+    await page.locator(".solo-exercise .primary").click();
+    await page.locator(".solo-review input").first().check();
+    await page.locator(".solo-review input").last().check();
+    await page.locator("dialog").evaluate((el) => (el.scrollTop = 0));
+    await capture("40-Independent-practice");
+    await dismiss();
     await page.reload();
     await page.locator(".demo-intro").waitFor();
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -322,8 +338,10 @@ try {
           "单项专练",
           "认识 Maya",
           "分析错因",
+          "雅思评分标准与研究依据",
           "选择讲解方式",
           "学习画像与匹配依据",
+          "独立作答与自查",
           "匹配与费用预览",
           "手机端查看结果",
           "更新推荐与撤销",
@@ -362,8 +380,10 @@ try {
           "Focused lesson",
           "Meet Maya",
           "Feedback on a missed question",
+          "IELTS criterion and research",
           "Choose a coaching style",
           "Coaching profile and evidence",
+          "Independent practice and self-check",
           "Fit and price preview",
           "Mobile feedback choice",
           "Updated match and undo",

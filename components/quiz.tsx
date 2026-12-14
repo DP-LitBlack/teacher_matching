@@ -40,6 +40,7 @@ import { lowestPrice } from "@/lib/offers";
 import { findMatches } from "@/lib/match";
 import { quizSteps as names, type QuizDraft, type QuickRound } from "@/lib/quiz-draft";
 import { SkillCheck } from "./skill-check";
+import { AssessmentGuide } from "./assessment-guide";
 import { QuickPractice, useQuickQuestion } from "./quick-round";
 
 const headings = [
@@ -557,6 +558,7 @@ export function Quiz({
                         {zh
                           ? "做两道题，看看哪里容易失分，再选喜欢的讲解方式。"
                           : "Try two questions, see what to work on and pick a coaching style."}
+                        <AssessmentGuide />
                       </span>
                     </div>
                   ) : (

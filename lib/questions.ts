@@ -1,10 +1,13 @@
 import { dimensions, topicFits, type Topic } from "./learning";
 import type { Goals } from "./model";
 
-// Two independent probes for each testable strategy. These are original
-// coaching prompts. Production and pronunciation require live assessment.
+import { followUps, retryId, type Anchor } from "./follow-ups";
+
+// Each topic has two starting prompts. Every prompt has a separate example
+// that elicits the same decision. Keep the original IDs stable for saved plans.
 export type Item = {
   id: string;
+  anchor: Anchor;
   topic: Topic;
   context: string;
   prompt: string;
@@ -14,16 +17,16 @@ export type Item = {
 };
 function item(
   topic: Topic,
-  id: string,
+  id: Anchor,
   context: string,
   prompt: string,
   choices: Item["choices"],
   answer: Item["answer"],
   explanation: string,
 ): Item {
-  return { id, topic, context, prompt, choices, answer, explanation };
+  return { id, anchor: id, topic, context, prompt, choices, answer, explanation };
 }
-export const questions: Item[] = [
+export const starters: Item[] = [
   item(
     "argument",
     "park",
@@ -69,11 +72,11 @@ export const questions: Item[] = [
     "Between 2015 and 2020, average rent rose 30% in the centre and 10% in the suburbs. No prices are shown.",
     "Which comparison is justified?",
     [
-      "The percentage rise in central rents was three times the suburban rise.",
       "The average central rent ended up three times the average suburban rent.",
+      "The percentage rise in central rents was three times the suburban rise.",
       "The cash increase in central rent was three times the suburban increase.",
     ],
-    0,
+    1,
     "30% is three times 10%. The starting prices are unknown, so the chart only supports a comparison of rates.",
   ),
   item(
@@ -82,11 +85,11 @@ export const questions: Item[] = [
     "You have never met your landlord. Rain is coming through a window. Ask for an inspection this week without assigning blame.",
     "Which request fits both the reader and the task?",
     [
-      "I trust you will explain this week why the window was left in this condition.",
       "Would it be possible to have the leaking window inspected by Friday?",
+      "I trust you will explain this week why the window was left in this condition.",
       "I would appreciate your advice this week on how to keep the rain out.",
     ],
-    1,
+    0,
     "A polite request with a specific action and deadline gives the landlord a clear next step.",
   ),
   item(
@@ -143,11 +146,11 @@ export const questions: Item[] = [
     "“Is the library a good place for you to study?” You start with “It depends on the time of day.”",
     "Which continuation best develops that opening?",
     [
-      "It’s quiet before lunch, but after school I can barely hear myself think.",
       "There’s a study room upstairs and a much bigger reading area downstairs.",
+      "It’s quiet before lunch, but after school I can barely hear myself think.",
       "I often study there after lunch because the desks are close to a window.",
     ],
-    0,
+    1,
     "The contrast between two times explains “it depends”. Say both parts aloud to practise linking your ideas.",
   ),
   item(
@@ -214,10 +217,10 @@ export const questions: Item[] = [
     "Choose the best heading.",
     [
       "Why online exchanges replaced the postal service",
-      "The changing ways growers find exchange partners",
       "How regional seed fairs grew into national events",
+      "The changing ways growers find exchange partners",
     ],
-    1,
+    2,
     "The way people connect changes over time. Posting seeds remains common, even when partners meet online.",
   ),
   item(
@@ -226,11 +229,11 @@ export const questions: Item[] = [
     "“Except between November and February, the final ferry departs at dusk. During those four months no sailings take place after midday.”",
     "Which timetable entry matches the notice?",
     [
+      "March through October · Last departure at dusk",
       "November to February only · Last departure at dusk",
       "March through October · No departures after midday",
-      "March through October · Last departure at dusk",
     ],
-    2,
+    0,
     "Remove the four exception months. The rule about dusk applies to the remaining months, March through October.",
   ),
   item(
@@ -301,8 +304,48 @@ export const questions: Item[] = [
     "“Threatens the scheme far more” ranks the risks. The staffing problem is the speaker’s main concern.",
   ),
 ];
+export const questions: Item[] = [
+  ...starters,
+  ...starters.map(({ anchor, topic }) => {
+    const { context, prompt, choices, answer, reason } = followUps[anchor];
+    return {
+      id: retryId(anchor),
+      anchor,
+      topic,
+      context,
+      prompt: prompt[0],
+      choices,
+      answer,
+      explanation: reason[0],
+    };
+  }),
+];
 const indexed = new Map(questions.map((q) => [q.id, q]));
 export const itemById = (id: string) => indexed.get(id);
 export const applicable = (item: Item, goals: Pick<Goals, "exam">) => topicFits(item.topic, goals.exam);
 export const skillOf = (q: Item) => dimensions[q.topic].area;
 export const checkSize = 4;
+
+// A new round can supply at most one opening and one coached response per
+// topic. Two original openings are valid together on pre-pairing plans.
+export function validItemSequence(items: { item: string; correct?: boolean | null }[]) {
+  const seen = new Map<Topic, Item | null>();
+  for (const [i, { item }] of items.entries()) {
+    const q = itemById(item);
+    if (!q) return false;
+    const previous = seen.get(q.topic);
+    if (previous === null) return false;
+    if (q.id !== q.anchor) {
+      if (
+        i === 0 ||
+        items[i - 1].item !== q.anchor ||
+        items[i - 1].correct !== false ||
+        previous?.id !== q.anchor
+      )
+        return false;
+    } else if (previous && previous.id !== previous.anchor) return false;
+    if (previous && previous.id === q.id) return false;
+    seen.set(q.topic, previous ? null : q);
+  }
+  return true;
+}

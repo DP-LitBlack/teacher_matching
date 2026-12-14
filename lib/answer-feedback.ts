@@ -1,10 +1,11 @@
+import { followUps } from "./follow-ups";
 import { checkZh } from "./i18n/assessment";
 import type { Item } from "./questions";
 
 // The two distractors in display order. Give targeted feedback immediately.
 // The student's exact answer is never needed by the matching engine.
 type Bilingual = [english: string, chinese: string];
-const distractors: Record<string, [Bilingual, Bilingual]> = {
+const distractors: Record<Item["anchor"], [Bilingual, Bilingual]> = {
   park: [
     [
       "Popular routes show a link with tree cover, but tell us little about safety.",
@@ -247,6 +248,7 @@ const distractors: Record<string, [Bilingual, Bilingual]> = {
 export function answerFeedback(q: Item, picked: number, zh: boolean) {
   const reason = zh ? checkZh[q.id][1] : q.explanation;
   if (picked === q.answer) return reason;
-  const note = distractors[q.id][picked < q.answer ? picked : picked - 1][zh ? 1 : 0];
+  const hints = q.id === q.anchor ? distractors[q.anchor] : followUps[q.anchor].distractors;
+  const note = hints[picked < q.answer ? picked : picked - 1][zh ? 1 : 0];
   return note + (zh ? "" : " ") + reason;
 }

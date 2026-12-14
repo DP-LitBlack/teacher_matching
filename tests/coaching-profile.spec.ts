@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { questions, skillOf } from "../lib/questions";
 import { answerFeedback } from "../lib/answer-feedback";
+import { readings } from "../lib/assessment-guide";
+import { trials } from "../lib/independent-practice";
 
 test.use({ reducedMotion: "reduce" });
 const file = pathToFileURL(resolve("outputs/Bandwise-Demo.html")).href;
@@ -188,8 +190,14 @@ test("the direct Maya walkthrough is isolated and shows what guided coaching cha
   await page.locator(".learning-brief > summary").click();
   await expect(page.locator(".brief-practice")).toContainText("Check a fresh example without hints");
   await expect(page.locator(".brief-practice")).not.toContainText("budget");
+  const independent = page.locator(".first-lesson-check");
+  await independent.locator("summary").click();
+  await expect(independent).toContainText(trials.park.lesson);
+  await expect(independent).toContainText(trials.park.lookFor[0]);
+  await expect(independent).not.toContainText(trials.park.source);
   await language(page);
   await expect(page.locator(".brief-practice")).toContainText("看完讲解后答对了第二题");
+  await expect(independent).toContainText(trials.park.lookFor[1]);
   await expect(page.locator(".brief-style").first()).toContainText("提问引导");
   expect(await stored(page)).toEqual(start);
   expect(await draft(page)).toBeNull();
@@ -246,4 +254,164 @@ test("the leading specialist and the alternative with the preferred style are bo
   await expect(page.locator(".match-breakdown")).toContainText("$300");
   await button(page, "Back to plan").click();
   await expect(page.locator(".top-match h3")).toHaveText("Ellie Parker");
+});
+
+test("research is accessible before the quiz and the criterion follows the current item across languages", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 770 });
+  await page.goto("/?lang=en#home");
+  const link = page.locator(".how .assessment-link");
+  await link.click();
+  const guide = page.locator(".assessment-guide");
+  await expect(guide.locator(".reading-list article")).toHaveCount(6);
+  expect(
+    await guide.locator(".reading-list a").evaluateAll((a) => a.map((v) => v.getAttribute("href"))),
+  ).toEqual(readings.map((r) => r.url));
+  expect(
+    await guide
+      .locator("a")
+      .evaluateAll((a) =>
+        a.every(
+          (v) => v.getAttribute("target") === "_blank" && v.getAttribute("rel")?.includes("noreferrer"),
+        ),
+      ),
+  ).toBe(true);
+  await expect(guide).toContainText("did not validate");
+  await assess(page);
+  await page.keyboard.press("Escape");
+  await expect(link).toBeFocused();
+  await open(page, [1]);
+  const current = await draft(page);
+  await page.locator(".quick-round .assessment-link").click();
+  await expect(guide.locator(".criterion-card")).toContainText("Writing");
+  await expect(guide.locator(".criterion-card a")).toHaveAttribute(
+    "href",
+    /ielts-academic-format-writing$/,
+  );
+  await page.locator("dialog .language-switch").click();
+  await expect(guide.locator(".criterion-card")).toContainText("相关评分标准");
+  await expect(guide.locator(".reading-list")).toContainText("研究如何影响设计");
+  await assess(page);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".quick-round .assessment-link")).toBeFocused();
+  await expect(page.locator(".quick-round .practice-feedback")).toHaveCount(0);
+  expect(await draft(page)).toEqual(current);
+});
+
+test("private practice can be revised or closed without saving text, changing a plan or exposing it to a teacher", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, [1]);
+  const { q } = await answer(page, false);
+  await button(page, "Next question").click();
+  const { q: retry } = await answer(page, true);
+  expect(retry.anchor).toBe(q.id);
+  await button(page, "Compare styles").click();
+  await button(page, "Use my answers without a style preference").click();
+  await button(page, "Continue").click();
+  await button(page, "See my matches").click();
+  const trigger = page.locator(".profile-signal .try-solo");
+  await expect(trigger).toBeVisible();
+  const original = await stored(page);
+  const expected = trials[q.anchor];
+  const input = "Private example from my practice 731592";
+  const outbound: string[] = [];
+  page.on("request", (r) => {
+    if (r.postData()?.includes(input) || decodeURI(r.url()).includes(input)) outbound.push(r.method());
+  });
+  await trigger.click();
+  const trial = page.locator(".solo-exercise");
+  await expect(trial).toContainText(expected.source);
+  await expect(trial).not.toContainText(expected.example);
+  await trial.locator("textarea").fill(input);
+  await trial.locator(".primary").click();
+  await expect(trial).toContainText(expected.example);
+  await trial.getByRole("checkbox").first().check();
+  await expect(trial.getByRole("status")).toContainText("unchecked");
+  await page.locator("dialog .language-switch").click();
+  await expect(trial).toContainText(expected.checks[1][1]);
+  await expect(trial.locator("textarea")).toHaveValue(input);
+  await expect(trial.getByRole("checkbox").first()).toBeChecked();
+  await trial.getByRole("checkbox").last().check();
+  await expect(trial.getByRole("status")).toContainText("独立完成");
+  await trial.locator(".solo-why").click();
+  await assess(page);
+  await trial.locator(".secondary").click();
+  await expect(trial.locator("textarea")).toBeFocused();
+  await expect(trial.locator("textarea")).toHaveValue(input);
+  await expect(trial.locator(".solo-review")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(trial.locator("textarea")).toHaveValue("");
+  await page.keyboard.press("Escape");
+  expect(await stored(page)).toEqual(original);
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(input);
+  expect(outbound).toEqual([]);
+  await language(page);
+  await button(page, "See the evidence").click();
+  await expect(page.locator(".profile-observation")).toContainText("After feedback");
+  await button(page, "Edit answers").click();
+  await button(page, "Continue").click();
+  await button(page, "Continue").click();
+  await page.locator(".quiz-card .check-link").first().click();
+  const newContext = await page.locator(".quick-source").innerText();
+  expect([q.context, retry.context]).not.toContain(newContext);
+  expect(await stored(page)).toEqual(original);
+});
+
+test("source guide over the four-question dialog keeps the answer and returns keyboard focus", async ({
+  page,
+}) => {
+  await page.goto("/?lang=en&replay=proposal#demo");
+  await button(page, "See Maya’s matches").click();
+  await page.locator(".path-panel .check-link").click();
+  const options = page.locator(".diagnostic .practice-options button");
+  await options.first().click();
+  const link = page.locator(".diagnostic .compact-reference");
+  await link.click();
+  await expect(page.locator(".criterion-card")).toContainText("Task 2 · Task response");
+  await expect(page.locator("dialog[open]")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(link).toBeFocused();
+  await expect(options.first()).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Next question").click();
+  await expect(page.locator(".exercise-context")).toContainText("extending library hours");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+});
+
+test("transcript practice explains what was observed and preserves self-check privacy offline", async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true);
+  await page.setViewportSize({ width: 320, height: 690 });
+  await open(page, [3], file);
+  const { q } = await answer(page, false);
+  await button(page, "Next question").click();
+  await answer(page, false);
+  await button(page, "Compare styles").click();
+  await button(page, "Use my answers without a style preference").click();
+  await button(page, "Continue").click();
+  await button(page, "See my matches").click();
+  await page.locator(".profile-signal .try-solo").click();
+  await expect(page.locator(".solo-exercise")).toContainText("Read the transcript");
+  await page.locator(".solo-exercise .primary").click();
+  await expect(page.locator(".solo-review")).toContainText(trials[q.anchor].example);
+  await page.keyboard.press("Escape");
+  await button(page, "See the evidence").click();
+  await page.locator(".profile-observation .assessment-link").click();
+  await expect(page.locator(".criterion-card")).toContainText("transcript");
+  await expect(page.locator(".criterion-card a")).toHaveAttribute(
+    "href",
+    /ielts-academic-format-listening$/,
+  );
+  await page.locator("dialog .language-switch").click();
+  await expect(page.locator(".criterion-card")).toContainText("文字稿");
+  expect(await page.evaluate(() => document.querySelector("dialog")!.scrollWidth <= innerWidth)).toBe(
+    true,
+  );
 });
