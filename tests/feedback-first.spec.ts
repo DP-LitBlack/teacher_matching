@@ -95,6 +95,7 @@ test("a style follows the student through a bilingual quiz without preselecting 
   await button(page, "Continue").click();
   await page.getByRole("button", { name: /Writing/ }).click();
   await button(page, "Continue").click();
+  await button(page, "Skip practice").click();
   await page.reload();
   await expect(page.locator(".quiz-style")).toContainText("Guided questions");
   await page.locator("header .logo").click();

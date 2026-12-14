@@ -3,6 +3,8 @@ import { useLanguage } from "./language";
 
 import { useMemo, useState, type ReactNode } from "react";
 import {
+  ArrowRight,
+  ScanLine,
   ChartColumn,
   CircleCheck,
   Clock3,
@@ -27,6 +29,7 @@ import { courseDates } from "@/lib/course-calendar";
 import { Empty, Spot, StartLink, useMarket } from "./shared";
 import { Quiz } from "./quiz";
 import { Refine, type RefineTab } from "./refine";
+import { CoachingProfile } from "./coaching-profile";
 import { ScorePath } from "./score-path";
 import { SkillCheck } from "./skill-check";
 import { Shortlist, TopMatch, ExplainMatch } from "./teacher-fit";
@@ -140,8 +143,8 @@ export function StudyPlan({
               title={zh ? "从了解自己开始" : "Find your starting point"}
               text={
                 zh
-                  ? "用两分钟完成问卷，获取每周计划，对比老师并查看推荐理由。"
-                  : "Take the two-minute quiz to get your weekly plan, compare teachers and see how each match was chosen."
+                  ? "用约 2–3 分钟完成问卷，获取每周计划，对比老师并查看推荐理由。"
+                  : "Take the short quiz to get your weekly plan, compare teachers and see how each match was chosen."
               }
             >
               <StartLink>{zh ? "开始匹配" : "Find my match"}</StartLink>
@@ -294,6 +297,13 @@ export function StudyPlan({
                 </div>
               </div>
             )}
+            <CoachingProfile
+              goals={g}
+              report={report}
+              catalog={catalog}
+              refine={() => setRefine("Coaching")}
+              compare={explain}
+            />
             <div className="plan-grid">
               <ScorePath
                 goals={g}
@@ -595,7 +605,9 @@ export function Demo({
 }) {
   const { localeBand, localeExam, localeFocus, tr, zh } = useLanguage();
 
-  const [stage, setStage] = useState<"start" | "quiz" | "plan">(startWithPlan ? "plan" : "start");
+  const [stage, setStage] = useState<"start" | "quiz" | "plan" | "quick">(
+    startWithPlan ? "plan" : "start",
+  );
   const [initialChange, setInitialChange] = useState<PlanChange | null>(null);
   const [from, setFrom] = useState<"start" | "plan">("start");
   const { teachers, now, busy } = useMarket();
@@ -605,7 +617,7 @@ export function Demo({
   );
   const simulatedFeedback = teachers.some((t) => t.history?.length);
   const advance = (next: typeof stage) => {
-    if (next === "quiz" && stage !== "quiz") setFrom(stage);
+    if ((next === "quiz" || next === "quick") && (stage === "start" || stage === "plan")) setFrom(stage);
     window.scrollTo(0, 0);
     setStage(next);
   };
@@ -634,10 +646,14 @@ export function Demo({
               {zh
                 ? stage === "quiz"
                   ? "体验匹配问卷"
-                  : "了解学生的目标"
+                  : stage === "quick"
+                    ? "两题小测与教法偏好"
+                    : "了解学生的目标"
                 : stage === "quiz"
                   ? "Try the matching quiz"
-                  : "Explore a student’s goals"}
+                  : stage === "quick"
+                    ? "Two questions and a coaching choice"
+                    : "Explore a student’s goals"}
             </span>
           )}
           {stage === "plan" && (
@@ -657,8 +673,10 @@ export function Demo({
           )}
         </div>
       </div>
-      {stage === "quiz" ? (
+      {stage === "quiz" || stage === "quick" ? (
         <Quiz
+          fastTrack={stage === "quick"}
+          walkthrough={from === "start"}
           initial={goals}
           onExit={() => advance(from)}
           onComplete={(v) => {
@@ -685,14 +703,15 @@ export function Demo({
                 <h1>{zh ? "认识 Maya" : "Meet Maya"}</h1>
                 <p>
                   {zh ? (
-                    `Maya 的${localeExam(goals)}目标总分为 ${bandLabel(goals.target)}${goals.minimum ? "，单项不低于 " + bandLabel(goals.minimum) : ""}。先选一份喜欢的讲解，看看首选老师和总价如何变化。`
+                    `Maya 的${localeExam(goals)}目标总分为 ${bandLabel(goals.target)}${goals.minimum ? "，单项不低于 " + bandLabel(goals.minimum) : ""}。试着替她做两道题，看看练习重点、教法偏好和首选老师。`
                   ) : (
                     <>
                       She needs {bandLabel(goals.target)} in {examLabel(goals)}
                       {goals.minimum
                         ? " with at least " + bandLabel(goals.minimum) + " in each section"
                         : ""}
-                      . Pick the more helpful reply and see what changes in her matches and price.
+                      . Try two questions as Maya to see her practice priorities, coaching style and top
+                      match.
                     </>
                   )}
                 </p>
@@ -734,6 +753,20 @@ export function Demo({
               ))}
             </div>
 
+            <button type="button" className="demo-quick" onClick={() => advance("quick")}>
+              <span className="cue-icon">
+                <ScanLine size={22} />
+              </span>
+              <span>
+                <strong>{zh ? "体验 Maya 的两题小测" : "Try Maya’s two questions"}</strong>
+                <small>
+                  {zh
+                    ? "选择讲解，查看学习画像 · 约 1 分钟"
+                    : "Choose a reply and see her coaching profile · About 1 min"}
+                </small>
+              </span>
+              <ArrowRight size={19} />
+            </button>
             <div className="demo-options">
               {initialReport && (
                 <PlanComparison

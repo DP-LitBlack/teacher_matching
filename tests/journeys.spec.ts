@@ -119,6 +119,7 @@ test("students can require a language without changing that choice when switchin
   await button(page, "Continue").click();
   await button(page, /^Reading/).click();
   await button(page, "Continue").click();
+  await button(page, "Skip practice").click();
   await button(page, "Continue").click();
   await page.getByLabel("Teacher speaks").selectOption("Mandarin");
   await toggle(page);

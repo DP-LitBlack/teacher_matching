@@ -236,7 +236,7 @@ export function ScorePath({
           </p>
           <div>
             <button className="text-link" onClick={check}>
-              {zh ? "重新测试" : "Retake check"}
+              {zh ? "重做四题小测" : "Retake with four questions"}
             </button>
             <button className="subtle" onClick={removeCheck}>
               {zh ? "移除结果" : "Remove results"}
@@ -247,9 +247,11 @@ export function ScorePath({
         <button className="check-link no-print" onClick={check}>
           <ScanLine size={22} />
           <span>
-            <strong>{zh ? "用 60 秒小测优化匹配" : "Refine with a 60-second skill check"}</strong>
+            <strong>{zh ? "做四道题优化匹配" : "Try a four-question skill check"}</strong>
             <small>
-              {zh ? "四道自适应题，答完即有反馈" : "Four adaptive questions with instant feedback"}
+              {zh
+                ? "即时讲解，采用前可预览推荐变化"
+                : "Get feedback and preview changes before applying them"}
             </small>
           </span>
         </button>

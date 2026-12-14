@@ -72,6 +72,7 @@ test.describe("Bilingual marketplace", () => {
     await toggle(page);
     await expect(button(page, /写作/)).toHaveAttribute("aria-pressed", "true");
     await button(page, "下一步").click();
+    await button(page, "跳过练习").click();
     await button(page, "8 周").click();
     await button(page, "2 节").click();
     await button(page, "下一步").click();
@@ -176,7 +177,7 @@ test.describe("Bilingual marketplace", () => {
         if (!offline) await audit(page);
         await page.locator(".path-panel .check-link").click();
         const d = page.getByRole("dialog");
-        await expect(d).toContainText("哪句话能进一步论证");
+        await expect(d).toContainText("哪句话最能支撑这个论点？");
         const responses = d.locator(".practice-options button");
         await responses.nth(1).click();
         await expect(d).toContainText("答对了");

@@ -63,6 +63,7 @@ test("match a student, save the plan, adjust the deadline, and remove it", async
   await pageButton(page, /Speaking/).click();
   await expect(pageButton(page, /Reading/)).toBeDisabled();
   await pageButton(page, "Continue").click();
+  await pageButton(page, "Skip practice").click();
   await pageButton(page, "8 weeks").click();
   await pageButton(page, "2 lessons").click();
   await pageButton(page, "Back").click();
@@ -100,6 +101,7 @@ test("no score, flexible schedule and keyboard navigation work on a phone", asyn
   for (let i = 0; i < 3; i++) {
     await checkLayout(page);
     await pageButton(page, "Continue").click();
+    if (i === 1) await pageButton(page, "Skip practice").click();
   }
   await page.getByLabel("Preferred lesson time").selectOption("Evening");
   await pageButton(page, "See my matches").click();
@@ -313,7 +315,9 @@ test("mobile navigation, FAQ and a saved plan work through the offline file", as
   await expect(page.getByText(/The quiz and your study plan are free/)).toBeVisible();
   await page.getByRole("link", { name: "Get my study plan" }).click();
   await pageButton(page, /IELTS Academic/).click();
-  for (let i = 0; i < 4; i++) await pageButton(page, "Continue").click();
+  for (let i = 0; i < 3; i++) await pageButton(page, "Continue").click();
+  await pageButton(page, "Skip practice").click();
+  await pageButton(page, "Continue").click();
   await pageButton(page, "See my matches").click();
   await expect(page.locator(".plan-metrics")).toContainText("8 lessons");
   await page.reload();
@@ -390,7 +394,7 @@ test("mobile diagnostic follows a miss, exposes feedback, previews a rerank and 
     await expect(dialog.locator(".practice-feedback")).toBeVisible();
     await pageButton(page, i === 3 ? "Review results" : "Next question").click();
   };
-  await pageButton(page, /Refine with a 60-second/).click();
+  await pageButton(page, /Try a four-question/).click();
   await audit(page);
   await answer(0, 0);
   await expect(dialog.locator(".check-heading")).toContainText("Follow-up");
@@ -400,7 +404,7 @@ test("mobile diagnostic follows a miss, exposes feedback, previews a rerank and 
   await audit(page);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  await pageButton(page, /Refine with a 60-second/).click();
+  await pageButton(page, /Try a four-question/).click();
   for (const [i, v] of [1, 1, 0, 1].entries()) await answer(v, i);
   await expect(dialog).toContainText("Repeated difficulty");
   await expect(dialog.locator(".check-compare")).toContainText("Daniel Brooks");
@@ -411,7 +415,7 @@ test("mobile diagnostic follows a miss, exposes feedback, previews a rerank and 
   await expect(page.locator(".signals-applied")).toContainText("0/2");
   await pageButton(page, "Remove results").click();
   await expect(page.locator(".top-match h3")).toHaveText("Ellie Parker");
-  await pageButton(page, /Refine with a 60-second/).click();
+  await pageButton(page, /Try a four-question/).click();
   for (let i = 0; i < 4; i++) await pageButton(page, "Skip question").click();
   await expect(dialog).toContainText("No responses to use");
   await pageButton(page, "Keep my answers").click();
@@ -678,7 +682,7 @@ test("student can enter a real section profile and refine the quiz with four ada
   await pageButton(page, /Speaking/).click();
   await page.getByText("What’s getting in your way?").click();
   await pageButton(page, "Developing my argument").click();
-  await pageButton(page, /Try a 60-second skill check/).click();
+  await pageButton(page, /Take the longer four-question check/).click();
   for (let i = 0; i < 4; i++) {
     await page.locator("dialog .practice-options button").first().click();
     await pageButton(page, i < 3 ? "Next question" : "Review results").click();
@@ -739,6 +743,7 @@ test("a short phone can resume the quiz, change study time and preview realistic
   await expect(pageButton(page, /Writing/)).toHaveAccessibleName(/Priority 1/);
   await expect(pageButton(page, /Speaking/)).toHaveAccessibleName(/Priority 2/);
   await advance();
+  await pageButton(page, "Skip practice").click();
   await pageButton(page, "8 weeks").click();
   await page.getByText("Set my independent study time").click();
   await pageButton(page, "15 min").click();
@@ -1098,7 +1103,9 @@ test("a learner without a known band starts with one clearly priced level check"
   await page.setViewportSize({ width: 375, height: 667 });
   await load(page, "quiz");
   await pageButton(page, /still deciding/).click();
-  for (let index = 0; index < 4; index++) await pageButton(page, "Continue").click();
+  for (let i = 0; i < 3; i++) await pageButton(page, "Continue").click();
+  await pageButton(page, "Skip practice").click();
+  await pageButton(page, "Continue").click();
   await pageButton(page, "Up to $25").click();
   await pageButton(page, "See my matches").click();
   await expect(page.locator(".top-match .quote")).toBeInViewport();
@@ -1168,6 +1175,7 @@ test("a mobile learner sees the same affordable lesson from quiz through booking
   await pageButton(page, "Continue").click();
   await pageButton(page, /Writing/).click();
   await pageButton(page, "Continue").click();
+  await pageButton(page, "Skip practice").click();
   await pageButton(page, "Continue").click();
   await page.getByText("Set exact price limits").click();
   await page.getByLabel("Whole course").fill("90");

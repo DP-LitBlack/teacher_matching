@@ -94,8 +94,31 @@ try {
       .first()
       .click();
     await page.locator(".demo-intro").waitFor();
-    await page.setViewportSize({ width: 1440, height: 960 });
+    await page.setViewportSize({ width: 1440, height: 1060 });
     await capture("27-Student-demo");
+    await page.locator(".demo-quick").click();
+    await page.locator(".quick-round .practice-options button").first().click();
+    await page.locator(".practice-feedback").waitFor();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await capture("36-Why-that-answer");
+    await choose("Next question");
+    await page.locator(".quick-round .practice-options button").first().click();
+    await choose("Compare styles");
+    await page.locator(".coach-picks button").nth(1).click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await capture("37-Choose-coaching");
+    await choose("See my matches");
+    await choose("See the evidence");
+    if ((await page.locator(".top-match h3").textContent()) !== "Daniel Brooks")
+      throw new Error("The guided quick round changed");
+    await page.setViewportSize({ width: 1440, height: 1060 });
+    await page
+      .locator(".coaching-profile")
+      .evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 75));
+    await capture("38-Coaching-profile");
+    await page.reload();
+    await page.locator(".demo-intro").waitFor();
+    await page.evaluate(() => window.scrollTo(0, 0));
     await choose("Try a blind comparison");
     await choose("I prefer B");
     await page.locator(".choice-impact").waitFor();
@@ -298,6 +321,9 @@ try {
           "第五周休假会怎样？",
           "单项专练",
           "认识 Maya",
+          "分析错因",
+          "选择讲解方式",
+          "学习画像与匹配依据",
           "匹配与费用预览",
           "手机端查看结果",
           "更新推荐与撤销",
@@ -335,6 +361,9 @@ try {
           "A teacher takes week five off",
           "Focused lesson",
           "Meet Maya",
+          "Feedback on a missed question",
+          "Choose a coaching style",
+          "Coaching profile and evidence",
           "Fit and price preview",
           "Mobile feedback choice",
           "Updated match and undo",

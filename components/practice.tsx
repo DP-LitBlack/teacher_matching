@@ -7,6 +7,7 @@ import { skills, type Goals } from "@/lib/model";
 import { lessonWarmup } from "@/lib/warmup";
 import { dimensions } from "@/lib/learning";
 import { checkZh, exerciseZh } from "@/lib/i18n/assessment";
+import { answerFeedback } from "@/lib/answer-feedback";
 import { practiceFor } from "@/lib/practice";
 import { Dialog } from "./shared";
 
@@ -28,7 +29,7 @@ export function Practice({ goals, lesson = false }: { goals: Goals; lesson?: boo
         options: question.choices.map((text, i) => ({
           text,
           correct: question.answer === i,
-          feedback: question.explanation,
+          feedback: answerFeedback(question, i, false),
         })),
         next: warmup!.first.task,
       }
@@ -36,7 +37,7 @@ export function Practice({ goals, lesson = false }: { goals: Goals; lesson?: boo
   const exercise = question
     ? {
         question: checkZh[question.id][0],
-        feedback: question.choices.map(() => checkZh[question.id][1]),
+        feedback: question.choices.map((_, i) => answerFeedback(question, i, true)),
         next: warmup!.first.task,
       }
     : exerciseZh(skill, goals.exam);

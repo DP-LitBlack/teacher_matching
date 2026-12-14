@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Check, ChevronDown, NotebookPen } from "lucide-react";
 import { canRespond, responseLabels, type Usefulness } from "@/lib/feedback";
 import { dimensions, teacherMethods } from "@/lib/learning";
+import { observations } from "@/lib/coaching-profile";
+import { coachingCues } from "@/lib/coaching-cues";
 import { lessonCue, styleName } from "@/lib/teaching-samples";
 import { recommend } from "@/lib/course";
 import { bandLabel, type Goals, type Reservation } from "@/lib/model";
@@ -19,7 +21,10 @@ export function LearningBrief({ goals, lessons }: { goals: Goals; lessons: numbe
   const plan = recommend(goals, zh);
   const first = plan.curriculum[0].units[0];
   const needs = plan.needs.filter((n) => plan.distribution[n.skill] > 0);
-  const signals = needs.flatMap((n) => n.topics.filter((t) => t.misses > t.correct));
+  const signals = observations(goals).filter(
+    (s) => plan.distribution[s.skill] > 0 && (!goals.lessonTopic || s.topic === goals.lessonTopic),
+  );
+  const probe = signals[0];
   return (
     <details className="learning-brief">
       <summary>
@@ -100,15 +105,32 @@ export function LearningBrief({ goals, lessons }: { goals: Goals; lessons: numbe
             )}
           </p>
         )}
-        {!!signals.length && (
-          <p>
-            <b>{zh ? "建议一起核实" : "Check together"}</b>{" "}
-            {zh ? (
-              `· ${signals.map((t) => tr(dimensions[t.topic].label)).join(" · ")}`
-            ) : (
-              <>· {signals.map((t) => dimensions[t.topic].label).join(" · ")}</>
+        {probe && (
+          <div className="brief-style brief-practice">
+            <b>
+              {zh ? "小测后建议核实" : "Check together"} · {tr(dimensions[probe.topic].label)}
+            </b>
+            <p>
+              {probe.recovered
+                ? zh
+                  ? "学生第一题答错，看完讲解后答对了第二题。请换题确认能否独立完成。"
+                  : "The student got the follow-up right after feedback. Check a fresh example without hints."
+                : zh
+                  ? `小测共 ${probe.correct + probe.misses} 题涉及此技巧，答对 ${probe.correct} 题。请通过实际作答核实。`
+                  : `The student answered ${probe.correct} of ${probe.correct + probe.misses} items on this technique correctly. Verify it in a live task.`}
+            </p>
+            <p>{coachingCues[probe.topic].practice[zh ? 1 : 0]}</p>
+            {signals.slice(1).some((s) => s.misses > s.correct) && (
+              <p>
+                {zh ? "也请核实" : "Also check"} ·{" "}
+                {signals
+                  .slice(1)
+                  .filter((s) => s.misses > s.correct)
+                  .map((s) => tr(dimensions[s.topic].label))
+                  .join(" · ")}
+              </p>
             )}
-          </p>
+          </div>
         )}
         <p className="fine">
           {zh

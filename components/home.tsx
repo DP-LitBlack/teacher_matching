@@ -13,13 +13,10 @@ import { Featured } from "./teachers";
 import { Spot, StartLink, Portrait, useMarket } from "./shared";
 
 const steps = [
-  [
-    "Tell us your goal",
-    "Enter your target and any section minimums. A quick, optional skill check adapts to your answers.",
-  ],
+  ["Tell us your goal", "Try two short questions. See why you missed a clue or what you got right."],
   [
     "Get your study plan",
-    "See your route to the target, lesson by lesson. Compare the time and cost of different study routines.",
+    "Choose the reply you’d find most useful. See your coaching profile, weekly plan and total cost.",
   ],
   [
     "Choose your teacher",
@@ -63,8 +60,8 @@ const faqAnswers = (zh: boolean) => [
     "What does the quick skill check tell me?",
     <>
       {zh
-        ? "四道简短的问题能帮你发现具体难点，例如阅读中如何定位依据，或写作中如何展开论点。如果答错，系统可能再出一道类似的题。你可以先预览结果再决定是否采用。我们不会用这几道题推断你的口语能力或雅思总分。"
-        : "Four short questions help you spot specific difficulties, such as finding evidence in a text or developing an argument. A missed question can lead to a second example. You’ll see what changed before you use the results. We never infer your speaking ability or overall band from a short quiz."}
+        ? "先做两道题。第一题答错会换一个例子再试，答对则换一项技巧。你会看到答题依据、练习建议和三种讲解示例。学习画像来自你选择的教法和练习方式，随时可以修改。也可以跳过，或在计划中另做四题小测。小测只考查解题思路，听力用文字材料，不评估发音或估算雅思分数。"
+        : "Miss the first question and you’ll get a fresh example of the same technique. Get it right and you’ll try a different one. See the reasoning, choose a coaching reply and get a practice suggestion. Your profile reflects preferences you can change. You can skip the check or take four questions later. We use transcripts for Listening and never estimate your band or pronunciation from these tasks."}
     </>,
   ],
   [
@@ -218,12 +215,12 @@ export function Home({ onStyle }: { onStyle: (style: StylePreference) => void })
           <p>
             {zh ? (
               <>
-                同一道题，先看两位老师的讲解。
+                做两道题，找出值得优先练的技巧。
                 <br />
-                再按你的目标和预算制定备考计划。
+                选喜欢的讲解，看学习画像和老师推荐。
               </>
             ) : (
-              "Compare two teachers’ feedback. Get a study plan with lessons, timing and cost for your target band."
+              "Try two IELTS questions. Find your next practice target, your coaching style and a teacher who fits your budget."
             )}
           </p>
           <div className="hero-actions">
@@ -249,7 +246,7 @@ export function Home({ onStyle }: { onStyle: (style: StylePreference) => void })
           <div className="hero-facts">
             <span>
               <Clock3 />
-              {zh ? "2 分钟 · 免费，无需注册" : "2 minutes · Free, no sign-up"}
+              {zh ? "约 2–3 分钟 · 免费，无需注册" : "2–3 minutes · Free, no sign-up"}
             </span>
             <i aria-hidden="true" />
             <a href="#demo" className="hero-demo-link">

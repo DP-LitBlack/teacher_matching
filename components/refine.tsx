@@ -5,6 +5,8 @@ import { LocalizedForm } from "./localized-form";
 import { useMemo, useRef, useState } from "react";
 import { Check, CalendarDays } from "lucide-react";
 import { emphases, emphasisNames, type Emphasis } from "@/lib/learning";
+import { coachingProfile, observations } from "@/lib/coaching-profile";
+import { styleName, teachingStyles, type TeachingStyle } from "@/lib/teaching-samples";
 import { goalSchema } from "@/lib/validation";
 import { findMatches } from "@/lib/match";
 import { scoreChanges, describeChange } from "@/lib/progress";
@@ -100,6 +102,8 @@ export function Refine({
     [initial, teachers, account, now, busy],
   );
   const fields = { value, change };
+  const profile = coachingProfile(value, zh);
+  const sampleSkill = initial.feedbackStyle?.skill ?? observations(initial)[0]?.skill;
   return (
     <Dialog title={zh ? "调整匹配条件" : "Refine your match"} onClose={close} wide>
       <LocalizedForm
@@ -152,6 +156,37 @@ export function Refine({
               <EmphasisPicker selected={value.emphasis} onChange={(emphasis) => change({ emphasis })} />
               <p className="fine">{tr(emphasisDetails[value.emphasis ?? "balanced"])}</p>
               <SpokenLanguage {...fields} />
+              {sampleSkill && (
+                <div className="refine-field refine-style">
+                  <label>
+                    <strong>
+                      {zh ? `${tr(sampleSkill)} · 讲解方式` : `${sampleSkill} · Explanation style`}
+                    </strong>
+                    <Select
+                      value={value.feedbackStyle?.style ?? ""}
+                      onChange={(e) =>
+                        change({
+                          feedbackStyle: e.target.value
+                            ? { skill: sampleSkill, style: e.target.value as TeachingStyle }
+                            : undefined,
+                        })
+                      }
+                    >
+                      <option value="">{zh ? "没有偏好" : "No preference"}</option>
+                      {teachingStyles.map((s) => (
+                        <option key={s} value={s}>
+                          {styleName(s, zh)}
+                        </option>
+                      ))}
+                    </Select>
+                  </label>
+                  {profile && (
+                    <p className="fine" role="status">
+                      <b>{profile.name}</b> · {profile.text}
+                    </p>
+                  )}
+                </div>
+              )}
               <Approach {...fields} />
               <h3>{zh ? "想提高的单项" : "Skills to work on"}</h3>
               <Challenges {...fields} />

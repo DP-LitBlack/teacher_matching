@@ -1,6 +1,6 @@
 # Bandwise
 
-Bandwise helps IELTS students choose a teacher by comparing two explanations of the same answer. Students can reveal both teachers and their prices, try a follow-up question and see the effect on their shortlist. The five-step intake works without a score or account. It produces a course, weekly schedule and cost. A four-question adaptive check is optional.
+Bandwise helps IELTS students choose a teacher by comparing two explanations of the same answer. Students can reveal both teachers and their prices, try a follow-up question and see the effect on their shortlist. The five-step intake works without a score or account. Two adaptive questions give immediate feedback, followed by a choice of three coaching replies. Students get a coaching profile, course, weekly schedule and price. They can skip the practice round or try a longer four-question check.
 
 Start with the [commercial review and pilot economics](docs/market-research.md), [matching specification](docs/matching.md) and [bilingual demo](docs/walkthrough.zh.md).
 
@@ -18,6 +18,8 @@ Choose **中文** or **English** (**EN** on phones) from the header or an open d
 
 ## Present the product
 
+Choose **Try demo → Try Maya’s two questions** to see the short assessment. In the proposal replay, try **A → A → Guided questions → See my matches → See the evidence**. Compare it with **A → B → Guided questions**. The first run favors Daniel’s explanations. The second favors Ellie’s experience with essay development. The [English](docs/walkthrough.md) and [Chinese](docs/walkthrough.zh.md) guides include both paths.
+
 Open **outputs/Presenter-Guide.html** or **outputs/Presenter-Guide.zh.html** and choose **Start student demo → Try a blind comparison → I prefer B**. In Maya’s initial case, guided questions move Daniel’s fit from 81 to 87. The projected course changes from $384 with Ellie to $300 with Daniel, keeping 12 lessons over six weeks. Choose **Apply to my matches** to carry the style into the lesson brief. **Undo change** restores the original teacher and quote. **Keep current results** closes the comparison without changing anything.
 
 The guides use `?lang=en&replay=proposal#demo` or `?lang=zh&replay=proposal#demo` to reproduce the proposal at noon in Singapore on 13 December 2026. This simulated date applies only in the student and teacher demos and the match lab. Opening **outputs/Bandwise-Demo.html** directly uses the current clock and your time zone, so availability, fit scores and rankings can vary.
@@ -26,7 +28,7 @@ For a deeper look choose **Try demo → Explore the match lab**. Try the six exp
 
 To test a separate preference for the type of coaching, open the guide and choose **Start student demo → See Maya’s matches → Help me choose → Mock interviews**. The preview changes the recommended teacher from Ellie to Daniel, keeps the 12 lessons, and takes the course price from $384 to $300. Choose **Use my answer** or **Keep my match**.
 
-For the full walkthrough, extract **outputs/Bandwise-Presentation.zip** and open **Presenter-Guide.html** or **Presenter-Guide.zh.html**. The package contains the bilingual website, both guides, 70 screenshots, matching reviews in English and Chinese, and the synthetic evaluation results. Keep the files together when sharing a guide. **Bandwise-Demo.html** also works on its own without a network connection. See the [English notes](docs/walkthrough.md) or [中文讲解稿](docs/walkthrough.zh.md) for repeatable demonstrations.
+For the full walkthrough, extract **outputs/Bandwise-Presentation.zip** and open **Presenter-Guide.html** or **Presenter-Guide.zh.html**. The package contains the bilingual website, both guides, 76 screenshots, matching reviews in English and Chinese, and the synthetic evaluation results. Keep the files together when sharing a guide. **Bandwise-Demo.html** also works on its own without a network connection. See the [English notes](docs/walkthrough.md) or [中文讲解稿](docs/walkthrough.zh.md) for repeatable demonstrations.
 
 Use `npm run demo` to rebuild the standalone website or `npm run kit` to regenerate and check the complete presentation with Chrome and the `zip` utility. The kit contains no production records, account secrets or source archive.
 
@@ -114,7 +116,9 @@ Configure `BANDWISE_REVIEWER_EMAIL` as a server secret matching the authorized r
 
 [The matching specification](docs/matching.md) explains the inputs, optimization, weights, assumptions and evaluation. [lib/needs.ts](lib/needs.ts) searches for a low-effort allocation of section targets that satisfies the overall goal and each stated minimum. It never fills in missing test results. [lib/course.ts](lib/course.ts) uses the size of the gap, independent practice, deadline and pace to construct a one-to-one course and weekly tasks.
 
-The optional check selects four original items from [lib/questions.ts](lib/questions.ts). It updates the shortlist between answers, follows up a miss with a different example when possible and lets the student apply or discard the result. A separate 30-second practice exercise on the roadmap offers feedback without modifying the plan. Listening uses text transcripts. Spoken production and pronunciation need human assessment.
+[The short check](lib/coaching-profile.ts) starts from the student’s first priority. A miss triggers an independent example of the same technique. A correct response opens a second skill or a new technique. A coaching profile combines the preferred reply and chosen practice format. The profile name carries no score. Expand **See the evidence** to inspect the decisions and compare live rankings with and without practice results and coaching preferences.
+
+The longer check selects four original items from [lib/questions.ts](lib/questions.ts). It updates the shortlist between answers, follows up a miss with a different example when possible and lets the student apply or discard the result. A separate 30-second practice exercise on the roadmap offers feedback without modifying the plan. Listening uses text transcripts. Spoken production and pronunciation need human assessment.
 
 [lib/match.ts](lib/match.ts) enforces test type, any required spoken language, budgets and time preferences before scoring. A course requires coverage of every assigned skill and enough distinct study days in **every week** from the selected start. [Course calendars](lib/course-calendar.ts) use the teacher’s local hours and closures, known commitments, and the student’s zone and deadline. Students can inspect all fit points, compare alternatives, change priorities and explore [other feasible schedules](lib/alternatives.ts). **Start with one skill** runs a separate search for one 50-minute lesson. The per-lesson price and total cap both apply to that purchase. When two eligible authors have contrasting examples, **Compare lesson feedback** lets a learner select either author for that one session. This keeps the study plan, saved style and rankings unchanged.
 

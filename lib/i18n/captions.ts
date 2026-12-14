@@ -1,11 +1,11 @@
 export const captions: Readonly<Record<string, string>> = {
   "Compare IELTS teacher feedback": "对比雅思老师的讲解",
   "Tell us your goal": "告诉我们你的目标",
-  "Enter your target and any section minimums. A quick, optional skill check adapts to your answers.":
-    "填写目标总分和单项要求。可选的能力小测会根据你的回答调整题目。",
+  "Try two short questions. See why you missed a clue or what you got right.":
+    "试做两道题，看看哪些线索抓对了，哪些容易漏掉。",
   "Get your study plan": "获取专属学习计划",
-  "See your route to the target, lesson by lesson. Compare the time and cost of different study routines.":
-    "了解每节课练什么，对比不同备考安排需要的时间和费用。",
+  "Choose the reply you’d find most useful. See your coaching profile, weekly plan and total cost.":
+    "选出最能帮到你的讲解，查看学习画像、每周计划和总费用。",
   "Choose your teacher": "选择适合的老师",
   "Compare two explanations of the same IELTS answer. Check your fit and price, then start with one lesson or a course.":
     "对比两位老师对同一答案的讲解，查看匹配度和价格。可以先上一节课，也可以预约整期课程。",

@@ -162,7 +162,11 @@ export function learningNeeds(goals: Goals, route = sectionRoute(goals)): Need[]
 // Select the next question by expected reduction in posterior variance,
 // weighted by the learning priorities. Recheck a single miss with a fresh
 // example, then deliberately sample a second area to counter tunnel vision.
-export function nextItem(goals: Goals, contrast: Partial<Record<Topic, number>> = {}) {
+export function nextItem(
+  goals: Goals,
+  contrast: Partial<Record<Topic, number>> = {},
+  skillScope?: Skill,
+) {
   const history = goals.evidence ?? [];
   if (history.length >= checkSize) return null;
   const asked = history.map((r) => itemById(r.item)).filter((q) => q !== undefined);
@@ -170,7 +174,9 @@ export function nextItem(goals: Goals, contrast: Partial<Record<Topic, number>> 
   const estimates = concepts(goals);
   const needs = learningNeeds(goals);
   const options = questions
-    .filter((q) => applicable(q, goals) && !asked.includes(q))
+    .filter(
+      (q) => applicable(q, goals) && !asked.includes(q) && (!skillScope || skillOf(q) === skillScope),
+    )
     .map((q) => {
       const skill = skillOf(q);
       const n = needs.find((n) => n.skill === skill)!;

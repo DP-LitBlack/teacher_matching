@@ -34,11 +34,13 @@ import {
 } from "./preferences";
 import { dimensions, topicFits } from "@/lib/learning";
 import { styleName, type StylePreference } from "@/lib/teaching-samples";
+import { coachingProfile } from "@/lib/coaching-profile";
 import { goalSchema } from "@/lib/validation";
 import { lowestPrice } from "@/lib/offers";
 import { findMatches } from "@/lib/match";
-import { quizSteps as names, type QuizDraft } from "@/lib/quiz-draft";
+import { quizSteps as names, type QuizDraft, type QuickRound } from "@/lib/quiz-draft";
 import { SkillCheck } from "./skill-check";
+import { QuickPractice, useQuickQuestion } from "./quick-round";
 
 const headings = [
   ["Which IELTS test are you taking?", "This helps us tailor your reading and writing practice."],
@@ -241,6 +243,8 @@ export function Quiz({
   initial,
   draft,
   startStyle,
+  fastTrack = false,
+  walkthrough = false,
   persist,
   onComplete,
   onExit,
@@ -248,6 +252,8 @@ export function Quiz({
   initial: Goals | null;
   draft?: QuizDraft | null;
   startStyle?: StylePreference;
+  fastTrack?: boolean;
+  walkthrough?: boolean;
   persist?: (draft: QuizDraft | null) => boolean;
   onComplete: (goals: Goals) => void;
   onExit: () => void;
@@ -257,11 +263,12 @@ export function Quiz({
   const { zone, demo } = useMarket();
   const [restored, setRestored] = useState(!!draft);
   const [stored, setStored] = useState(true);
-  const [step, setStep] = useState(draft?.step ?? 0);
+  const [step, setStep] = useState(fastTrack ? 2 : (draft?.step ?? 0));
   const [reached, setReached] = useState(initial ? names.length - 1 : (draft?.reached ?? 0));
   const [dirty, setDirty] = useState(!!draft || !!startStyle);
   const selectStep = (next: number) => {
-    if (next === step) return;
+    if (next === step && !round) return;
+    setRound(undefined);
     setStep(next);
     setReached((last) => Math.max(last, next));
     if (next !== step) setRestored(false);
@@ -286,7 +293,23 @@ export function Quiz({
     return startStyle ? { ...base, feedbackStyle: startStyle } : base;
   });
   const [examSelected, setExamSelected] = useState(!!initial || !!draft);
+  const nextQuestion = useQuickQuestion();
+  const startRound = (): QuickRound => ({ page: 0, items: [nextQuestion(answers, [])] });
+  const [round, setRound] = useState<QuickRound | undefined>(() =>
+    fastTrack ? startRound() : draft?.round,
+  );
+  const [passedPractice, setPassedPractice] = useState(
+    (!!initial && !walkthrough) || (draft?.reached ?? 0) > 2,
+  );
+  const includePractice = !passedPractice && !answers.evidence?.length;
+  const begin = () => {
+    setRestored(false);
+    setDirty(true);
+    setRound(startRound());
+  };
   const discard = () => {
+    setRound(undefined);
+    setPassedPractice(!!initial);
     setAnswers(start);
     setStep(0);
     setExamSelected(!!initial);
@@ -301,9 +324,10 @@ export function Quiz({
   useEffect(() => {
     if (!dirty || !persist || !examSelected) return;
     const valid = goalSchema.safeParse(answers);
-    if (valid.success) setStored(persist({ original: initial, answers: valid.data, step, reached }));
+    if (valid.success)
+      setStored(persist({ original: initial, answers: valid.data, step, reached, round }));
     else setStored(false);
-  }, [answers, dirty, persist, examSelected, initial, step, reached]);
+  }, [answers, dirty, persist, examSelected, initial, step, reached, round]);
   const heading = useRef<HTMLHeadingElement>(null);
   const change = (patch: Partial<Goals>) => {
     setProblem("");
@@ -311,63 +335,70 @@ export function Quiz({
     setAnswers((old) => ({ ...old, ...patch }));
   };
   const end = step === names.length - 1;
+  const profile = coachingProfile(answers, zh);
   const [title, subtitle] = headings[step];
+  const practising = !!round;
   useEffect(() => {
+    if (practising) return;
     const shell = heading.current?.closest(".quiz-shell");
     if (shell && (innerHeight < 620 || (step > 0 && (innerHeight < 850 || demo)))) {
       window.scrollTo(0, Math.max(0, shell.getBoundingClientRect().top + window.scrollY - 12));
     } else window.scrollTo(0, 0);
     heading.current?.focus({ preventScroll: true });
-  }, [step, demo]);
+  }, [step, demo, practising]);
   return (
     <div className="quiz-background">
       <div className="quiz-shell">
-        <div className="quiz-top">
-          <span>
-            <Clock3 size={17} />
-            {zh ? (
-              `${demo ? "演示问卷" : "匹配问卷"} · ${step + 1}/${names.length}`
-            ) : (
-              <>
-                {demo ? "Demo quiz" : "Matching quiz"} · {step + 1} of {names.length}
-              </>
-            )}
-          </span>
-          <button className="subtle" onClick={onExit}>
-            <X size={18} />
-            {zh
-              ? demo
-                ? "返回演示"
-                : dirty && stored
-                  ? "保存并退出"
-                  : "退出问卷"
-              : demo
-                ? "Back to demo"
-                : dirty && stored
-                  ? "Save & exit"
-                  : "Exit quiz"}
-          </button>
-        </div>
-        <nav aria-label={zh ? "问卷步骤" : "Quiz steps"} className="progress">
-          {names.map((name, i) => (
-            <button
-              type="button"
-              className={i <= step ? "filled" : ""}
-              key={name}
-              disabled={i > reached}
-              aria-current={step === i ? "step" : undefined}
-              aria-label={
-                zh
-                  ? `第 ${i + 1} 步，共 ${names.length} 步，${tr(name)}`
-                  : "Step " + (i + 1) + " of " + names.length + ", " + name
-              }
-              onClick={() => selectStep(i)}
-            >
-              <span aria-hidden="true" />
-              {tr(name)}
-            </button>
-          ))}
-        </nav>
+        {!fastTrack && (
+          <>
+            <div className="quiz-top">
+              <span>
+                <Clock3 size={17} />
+                {zh ? (
+                  `${demo ? "演示问卷" : "匹配问卷"} · ${step + 1}/${names.length}`
+                ) : (
+                  <>
+                    {demo ? "Demo quiz" : "Matching quiz"} · {step + 1} of {names.length}
+                  </>
+                )}
+              </span>
+              <button className="subtle" onClick={onExit}>
+                <X size={18} />
+                {zh
+                  ? demo
+                    ? "返回演示"
+                    : dirty && stored
+                      ? "保存并退出"
+                      : "退出问卷"
+                  : demo
+                    ? "Back to demo"
+                    : dirty && stored
+                      ? "Save & exit"
+                      : "Exit quiz"}
+              </button>
+            </div>
+            <nav aria-label={zh ? "问卷步骤" : "Quiz steps"} className="progress">
+              {names.map((name, i) => (
+                <button
+                  type="button"
+                  className={i <= step ? "filled" : ""}
+                  key={name}
+                  disabled={i > reached}
+                  aria-current={step === i ? "step" : undefined}
+                  aria-label={
+                    zh
+                      ? `第 ${i + 1} 步，共 ${names.length} 步，${tr(name)}`
+                      : "Step " + (i + 1) + " of " + names.length + ", " + name
+                  }
+                  onClick={() => selectStep(i)}
+                >
+                  <span aria-hidden="true" />
+                  {tr(name)}
+                </button>
+              ))}
+            </nav>
+          </>
+        )}
         {restored && (
           <div className="quiz-resumed" role="status">
             <span>
@@ -378,284 +409,334 @@ export function Quiz({
             </button>
           </div>
         )}
-        {answers.feedbackStyle && (
-          <div className="quiz-style">
+        {answers.feedbackStyle && !round && (
+          <div className={"quiz-style" + (profile && step >= 3 ? " has-profile" : "")}>
             <span>
               <Check size={16} />
-              {zh ? "教法偏好" : "Preferred feedback"} · {tr(answers.feedbackStyle.skill)} ·{" "}
-              {styleName(answers.feedbackStyle.style, zh)}
+              {profile && end
+                ? profile.name
+                : step >= 3
+                  ? tr(answers.feedbackStyle.skill)
+                  : (zh ? "教法偏好" : "Preferred feedback") +
+                    " · " +
+                    tr(answers.feedbackStyle.skill)}{" "}
+              · {styleName(answers.feedbackStyle.style, zh)}
             </span>
             <button
               type="button"
               className="text-link"
+              aria-label={zh ? "清除偏好" : "Clear preference"}
               onClick={() => change({ feedbackStyle: undefined })}
             >
-              {zh ? "清除偏好" : "Clear preference"}
+              {step >= 3 ? (zh ? "清除" : "Clear") : zh ? "清除偏好" : "Clear preference"}
             </button>
           </div>
         )}
-        <LocalizedForm
-          className="quiz-card"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!examSelected) return;
-            if (end) {
-              const result = goalSchema.safeParse(answers);
-              if (result.success) onComplete(result.data);
-              else setProblem(result.error.issues[0].message);
-            } else selectStep(step + 1);
-          }}
-        >
-          <div className="question" data-step={step + 1} key={step}>
-            <h1 tabIndex={-1} ref={heading}>
-              {tr(title)}
-            </h1>
-            <p>{tr(subtitle)}</p>
-            {step === 0 && (
-              <div className="exam-choices">
-                {types.map(({ name, detail, icon: Icon }) => (
-                  <Choice
-                    key={name}
-                    selected={examSelected && answers.exam === name}
-                    onClick={() => {
-                      if (name !== answers.exam)
-                        change({
-                          exam: name,
-                          topics: answers.topics?.filter((t) => topicFits(t, name)),
-                          evidence: undefined,
-                        });
-                      setDirty(true);
-                      setExamSelected(true);
-                    }}
-                  >
-                    <span className="choice-art">
-                      <Icon size={26} />
-                    </span>
-                    <span>
-                      <strong>
-                        {zh
-                          ? name === "Undecided"
-                            ? "还没决定"
-                            : "雅思" + tr(name) + (name === "Academic" ? "（A 类）" : "（G 类）")
-                          : name === "Undecided"
-                            ? "I’m still deciding"
-                            : "IELTS " + name}
-                      </strong>
-                      <small>{tr(detail)}</small>
-                    </span>
-                  </Choice>
-                ))}
-              </div>
-            )}
-            {step === 1 && (
-              <>
-                <Overall value={answers} change={change} />
-                <Optional
-                  title={zh ? "补充单项成绩与最低分要求" : "Add section scores & minimums"}
-                  subtitle={
-                    zh ? "看看哪个单项最影响你的目标。" : "Find out which band is holding you back."
-                  }
-                  icon="scores"
-                  open={!!(answers.sections || answers.minimum || answers.minimums)}
-                >
-                  <SectionEditor value={answers} change={change} />
-                </Optional>
-                <div className="hint">
-                  <Lightbulb />
-                  {zh
-                    ? answers.current === null
-                      ? "第一节课会先评估你的水平。获得分数后，就可以更新计划。"
-                      : answers.current >= answers.target
-                        ? "我们会重点练习如何在考场上稳定发挥。"
-                        : "我们将根据你的基础和目标建议课时数，你也可以和老师一起调整。"
-                    : answers.current === null
-                      ? "Your first lesson will include a level check. You can update your plan after you have a score."
-                      : answers.current >= answers.target
-                        ? "We’ll focus on staying consistent under exam conditions."
-                        : "We’ll use your starting point and target to suggest a block of lessons. Your teacher can refine it with you."}
-                </div>
-              </>
-            )}
-            {step === 2 && (
-              <>
-                <FocusChooser
-                  value={answers.focus}
-                  set={(focus) =>
-                    change({
-                      focus,
-                      topics: answers.topics?.filter(
-                        (t) => !focus.length || focus.includes(dimensions[t].area),
-                      ),
-                    })
-                  }
-                />
-                <button type="button" className="check-link" onClick={() => setChecking(true)}>
-                  <Lightbulb size={20} />
-                  <span>
-                    <strong>
-                      {zh
-                        ? answers.evidence?.length
-                          ? "重做能力小测"
-                          : "试试 60 秒能力小测"
-                        : answers.evidence?.length
-                          ? "Retake skill check"
-                          : "Try a 60-second skill check"}
-                    </strong>
-                    <small>
-                      {zh
-                        ? answers.evidence?.length
-                          ? "已采纳结果 · 点击重做"
-                          : "选做 4 道题，让匹配更有针对性"
-                        : answers.evidence?.length
-                          ? "Results included · Tap to try again"
-                          : "Optional · Four questions to refine your match"}
-                    </small>
-                  </span>
-                </button>
-                {!!answers.evidence?.length && (
-                  <button
-                    type="button"
-                    className="text-link drop-evidence"
-                    onClick={() => change({ evidence: undefined })}
-                  >
-                    {zh ? "移除小测结果" : "Remove check results"}
-                  </button>
-                )}
-                <Optional
-                  title={zh ? "你遇到了哪些困难？" : "What’s getting in your way?"}
-                  subtitle={
-                    zh
-                      ? "根据具体难点，匹配擅长相关技巧的老师。"
-                      : "Match specific difficulties to specialist coaching."
-                  }
-                  open={!!answers.topics?.length}
-                >
-                  <Challenges value={answers} change={change} />
-                </Optional>
-              </>
-            )}
-            {step === 3 && (
-              <>
-                <section className="quiz-group">
-                  <h2>
-                    <CalendarDays size={20} />
-                    {zh ? "距离考试还有多久" : "Time until your test"}
-                  </h2>
-                  <Options
-                    values={deadlines}
-                    value={answers.deadline}
-                    choose={(deadline) => change({ deadline })}
-                    label={(n) => (zh ? (n ? n + " 周" : "未确定") : n ? n + " weeks" : "No date yet")}
-                    group={zh ? "距离考试还有多久" : "Time until your test"}
-                  />
-                </section>
-                <section className="quiz-group">
-                  <h2>
-                    <Clock3 size={20} />
-                    {zh ? "每周上几节课" : "Lessons per week"}
-                  </h2>
-                  <Options
-                    values={[1, 2, 3] as const}
-                    value={answers.pace}
-                    choose={(pace) => change({ pace })}
-                    label={(n) => (zh ? n + " 节" : n + (n === 1 ? " lesson" : " lessons"))}
-                    group={zh ? "每周上几节课" : "Lessons per week"}
-                  />
-                  <p>{zh ? "每节在线课程 50 分钟。" : "Each online lesson lasts 50 minutes."}</p>
-                </section>
-                <Approach value={answers} change={change} />
-                <Optional
-                  title={zh ? "设置每天的自学时间" : "Set my independent study time"}
-                  open={!!answers.minutes}
-                >
-                  <PracticeMinutes value={answers} change={change} />
-                </Optional>
-              </>
-            )}
-            {step === 4 && (
-              <>
-                <div className="match-limits">
-                  <label className="quiz-group">
-                    {zh ? "偏好的上课时段" : "Preferred lesson time"}
-                    <Select
-                      value={answers.when}
-                      onChange={(e) => {
-                        const when = e.target.value as Goals["when"];
-                        change({
-                          when,
-                          studyDays:
-                            when === "Weekends"
-                              ? answers.studyDays?.filter((d) => d === 0 || d === 6)
-                              : answers.studyDays,
-                        });
+        {round ? (
+          <QuickPractice
+            goals={answers}
+            round={round}
+            setRound={setRound}
+            fastTrack={fastTrack}
+            back={() => (fastTrack ? onExit() : selectStep(2))}
+            skip={() => {
+              if (fastTrack) return onExit();
+              setPassedPractice(true);
+              selectStep(3);
+            }}
+            apply={(evidence, feedbackStyle) => {
+              if (fastTrack) return onComplete({ ...answers, evidence, feedbackStyle });
+              change({ evidence, feedbackStyle });
+              setPassedPractice(true);
+              selectStep(3);
+            }}
+          />
+        ) : (
+          <LocalizedForm
+            className="quiz-card"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!examSelected) return;
+              if (end) {
+                const result = goalSchema.safeParse(answers);
+                if (result.success) onComplete(result.data);
+                else setProblem(result.error.issues[0].message);
+              } else if (step === 2 && includePractice) begin();
+              else selectStep(step + 1);
+            }}
+          >
+            <div className="question" data-step={step + 1} key={step}>
+              <h1 tabIndex={-1} ref={heading}>
+                {tr(title)}
+              </h1>
+              <p>{tr(subtitle)}</p>
+              {step === 0 && (
+                <div className="exam-choices">
+                  {types.map(({ name, detail, icon: Icon }) => (
+                    <Choice
+                      key={name}
+                      selected={examSelected && answers.exam === name}
+                      onClick={() => {
+                        if (name !== answers.exam)
+                          change({
+                            exam: name,
+                            topics: answers.topics?.filter((t) => topicFits(t, name)),
+                            evidence: undefined,
+                          });
+                        if (name !== answers.exam) setPassedPractice(false);
+                        setDirty(true);
+                        setExamSelected(true);
                       }}
                     >
-                      {windows.map((t) => (
-                        <option value={t} key={t}>
-                          {tr(windowLabel[t])}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-                  <TimeZone value={answers.zone} onChange={(zone) => change({ zone })} />
-                  <SpokenLanguage value={answers} change={change} />
+                      <span className="choice-art">
+                        <Icon size={26} />
+                      </span>
+                      <span>
+                        <strong>
+                          {zh
+                            ? name === "Undecided"
+                              ? "还没决定"
+                              : "雅思" + tr(name) + (name === "Academic" ? "（A 类）" : "（G 类）")
+                            : name === "Undecided"
+                              ? "I’m still deciding"
+                              : "IELTS " + name}
+                        </strong>
+                        <small>{tr(detail)}</small>
+                      </span>
+                    </Choice>
+                  ))}
                 </div>
-                <section className="quiz-group">
-                  <h2>{zh ? "每节课的预算（50 分钟）" : "Budget per 50-minute lesson"}</h2>
-                  <Options
-                    values={rates}
-                    value={answers.budget}
-                    choose={(budget) => change({ budget })}
-                    label={(n) => (zh ? (n ? "≤ $" + n : "不限") : n ? "Up to $" + n : "Any price")}
-                    group={zh ? "每节课预算" : "Budget per lesson"}
-                  />
-                </section>
-                <StudyDays value={answers} change={change} />
-                <Optional
-                  title={zh ? "设置具体预算上限" : "Set exact price limits"}
-                  subtitle={
-                    zh
-                      ? "可分别设置单节课和整期课程的最高费用。"
-                      : "Choose a custom lesson price or cap the whole course."
-                  }
-                  open={
-                    !!answers.courseBudget ||
-                    (!!answers.budget && !rates.some((v) => v === answers.budget))
-                  }
-                >
-                  <Caps value={answers} change={change} />
-                </Optional>
-              </>
-            )}
-          </div>
-          {problem && (
-            <p className="error" role="alert">
-              {problemText(problem)}
-            </p>
-          )}
-          <div className="quiz-actions">
-            {end && <QuizOutlook answers={answers} />}
-            <div className="quiz-nav">
-              {step > 0 && (
-                <button type="button" className="subtle" onClick={() => selectStep(step - 1)}>
-                  {zh ? "上一步" : "Back"}
-                </button>
               )}
-              <button className="button primary" type="submit" disabled={!examSelected}>
-                {end ? (
-                  <>
-                    <Sparkles size={19} />
-                    {zh ? "查看匹配结果" : "See my matches"}
-                  </>
-                ) : zh ? (
-                  "下一步"
-                ) : (
-                  "Continue"
-                )}
-              </button>
+              {step === 1 && (
+                <>
+                  <Overall value={answers} change={change} />
+                  <Optional
+                    title={zh ? "补充单项成绩与最低分要求" : "Add section scores & minimums"}
+                    subtitle={
+                      zh ? "看看哪个单项最影响你的目标。" : "Find out which band is holding you back."
+                    }
+                    icon="scores"
+                    open={!!(answers.sections || answers.minimum || answers.minimums)}
+                  >
+                    <SectionEditor value={answers} change={change} />
+                  </Optional>
+                  <div className="hint">
+                    <Lightbulb />
+                    {zh
+                      ? answers.current === null
+                        ? "第一节课会先评估你的水平。获得分数后，就可以更新计划。"
+                        : answers.current >= answers.target
+                          ? "我们会重点练习如何在考场上稳定发挥。"
+                          : "我们将根据你的基础和目标建议课时数，你也可以和老师一起调整。"
+                      : answers.current === null
+                        ? "Your first lesson will include a level check. You can update your plan after you have a score."
+                        : answers.current >= answers.target
+                          ? "We’ll focus on staying consistent under exam conditions."
+                          : "We’ll use your starting point and target to suggest a block of lessons. Your teacher can refine it with you."}
+                  </div>
+                </>
+              )}
+              {step === 2 && (
+                <>
+                  <FocusChooser
+                    value={answers.focus}
+                    set={(focus) =>
+                      change({
+                        focus,
+                        topics: answers.topics?.filter(
+                          (t) => !focus.length || focus.includes(dimensions[t].area),
+                        ),
+                      })
+                    }
+                  />
+                  {includePractice ? (
+                    <div className="quick-intro">
+                      <Clock3 size={19} />
+                      <span>
+                        <strong>{zh ? "接下来 · 约 1 分钟" : "Up next · About 1 minute"}</strong>
+                        {zh
+                          ? "做两道题，看看哪里容易失分，再选喜欢的讲解方式。"
+                          : "Try two questions, see what to work on and pick a coaching style."}
+                      </span>
+                    </div>
+                  ) : (
+                    <button type="button" className="check-link" onClick={begin}>
+                      <Lightbulb size={20} />
+                      <span>
+                        <strong>
+                          {answers.evidence?.length
+                            ? zh
+                              ? "重做两题小测"
+                              : "Retake the two-question check"
+                            : zh
+                              ? "试试两题小测"
+                              : "Try two practice questions"}
+                        </strong>
+                        <small>
+                          {answers.evidence?.length
+                            ? zh
+                              ? "已采纳结果 · 再次完成后替换本次结果"
+                              : "Results included · A new round will replace them"
+                            : zh
+                              ? "查看练习建议，选择适合的教法"
+                              : "Find a practice priority and choose a coaching style"}
+                        </small>
+                      </span>
+                    </button>
+                  )}
+                  {!!answers.evidence?.length && (
+                    <button
+                      type="button"
+                      className="text-link drop-evidence"
+                      onClick={() => change({ evidence: undefined })}
+                    >
+                      {zh ? "移除小测结果" : "Remove check results"}
+                    </button>
+                  )}
+                  <Optional
+                    title={zh ? "你遇到了哪些困难？" : "What’s getting in your way?"}
+                    subtitle={
+                      zh
+                        ? "根据具体难点，匹配擅长相关技巧的老师。"
+                        : "Match specific difficulties to specialist coaching."
+                    }
+                    open={!!answers.topics?.length}
+                  >
+                    <Challenges value={answers} change={change} />
+                    <button
+                      type="button"
+                      className="text-link extra-check"
+                      onClick={() => setChecking(true)}
+                    >
+                      <Lightbulb size={17} />
+                      {zh ? "改做四题能力小测" : "Take the longer four-question check instead"}
+                    </button>
+                  </Optional>
+                </>
+              )}
+              {step === 3 && (
+                <>
+                  <section className="quiz-group">
+                    <h2>
+                      <CalendarDays size={20} />
+                      {zh ? "距离考试还有多久" : "Time until your test"}
+                    </h2>
+                    <Options
+                      values={deadlines}
+                      value={answers.deadline}
+                      choose={(deadline) => change({ deadline })}
+                      label={(n) => (zh ? (n ? n + " 周" : "未确定") : n ? n + " weeks" : "No date yet")}
+                      group={zh ? "距离考试还有多久" : "Time until your test"}
+                    />
+                  </section>
+                  <section className="quiz-group">
+                    <h2>
+                      <Clock3 size={20} />
+                      {zh ? "每周上几节课" : "Lessons per week"}
+                    </h2>
+                    <Options
+                      values={[1, 2, 3] as const}
+                      value={answers.pace}
+                      choose={(pace) => change({ pace })}
+                      label={(n) => (zh ? n + " 节" : n + (n === 1 ? " lesson" : " lessons"))}
+                      group={zh ? "每周上几节课" : "Lessons per week"}
+                    />
+                    <p>{zh ? "每节在线课程 50 分钟。" : "Each online lesson lasts 50 minutes."}</p>
+                  </section>
+                  <Approach value={answers} change={change} quiz />
+                  <Optional
+                    title={zh ? "设置每天的自学时间" : "Set my independent study time"}
+                    open={!!answers.minutes}
+                  >
+                    <PracticeMinutes value={answers} change={change} />
+                  </Optional>
+                </>
+              )}
+              {step === 4 && (
+                <>
+                  <div className="match-limits">
+                    <label className="quiz-group">
+                      {zh ? "偏好的上课时段" : "Preferred lesson time"}
+                      <Select
+                        value={answers.when}
+                        onChange={(e) => {
+                          const when = e.target.value as Goals["when"];
+                          change({
+                            when,
+                            studyDays:
+                              when === "Weekends"
+                                ? answers.studyDays?.filter((d) => d === 0 || d === 6)
+                                : answers.studyDays,
+                          });
+                        }}
+                      >
+                        {windows.map((t) => (
+                          <option value={t} key={t}>
+                            {tr(windowLabel[t])}
+                          </option>
+                        ))}
+                      </Select>
+                    </label>
+                    <TimeZone value={answers.zone} onChange={(zone) => change({ zone })} />
+                    <SpokenLanguage value={answers} change={change} />
+                  </div>
+                  <section className="quiz-group">
+                    <h2>{zh ? "每节课的预算（50 分钟）" : "Budget per 50-minute lesson"}</h2>
+                    <Options
+                      values={rates}
+                      value={answers.budget}
+                      choose={(budget) => change({ budget })}
+                      label={(n) => (zh ? (n ? "≤ $" + n : "不限") : n ? "Up to $" + n : "Any price")}
+                      group={zh ? "每节课预算" : "Budget per lesson"}
+                    />
+                  </section>
+                  <StudyDays value={answers} change={change} />
+                  <Optional
+                    title={zh ? "设置具体预算上限" : "Set exact price limits"}
+                    subtitle={
+                      zh
+                        ? "可分别设置单节课和整期课程的最高费用。"
+                        : "Choose a custom lesson price or cap the whole course."
+                    }
+                    open={
+                      !!answers.courseBudget ||
+                      (!!answers.budget && !rates.some((v) => v === answers.budget))
+                    }
+                  >
+                    <Caps value={answers} change={change} />
+                  </Optional>
+                </>
+              )}
             </div>
-          </div>
-        </LocalizedForm>
+            {problem && (
+              <p className="error" role="alert">
+                {problemText(problem)}
+              </p>
+            )}
+            <div className="quiz-actions">
+              {end && <QuizOutlook answers={answers} />}
+              <div className="quiz-nav">
+                {step > 0 && (
+                  <button type="button" className="subtle" onClick={() => selectStep(step - 1)}>
+                    {zh ? "上一步" : "Back"}
+                  </button>
+                )}
+                <button className="button primary" type="submit" disabled={!examSelected}>
+                  {end ? (
+                    <>
+                      <Sparkles size={19} />
+                      {zh ? "查看匹配结果" : "See my matches"}
+                    </>
+                  ) : zh ? (
+                    "下一步"
+                  ) : (
+                    "Continue"
+                  )}
+                </button>
+              </div>
+            </div>
+          </LocalizedForm>
+        )}
         {checking && (
           <SkillCheck
             planning

@@ -2,6 +2,14 @@
 
 Allow two minutes for the main story. Open **Start student demo** first. Keep the guide in a second tab. The examples use fictional students, instructors and rates. The entire presentation works offline.
 
+## Try the one-minute coaching profile
+
+Open **Start student demo → Try Maya’s two questions**. Select **A** on the tree question. The feedback explains why a popular walking route tells us little about heat safety. Choose **Next question** and select **A** again. This time Maya makes the comparison the essay question calls for. The second answer balances the first, so the check gives essay development no extra weight.
+
+Choose **Compare styles → Guided questions → See my matches**. Maya gets **The Investigator**. Open **See the evidence** to inspect both answers, Daniel’s actual sample and how the top pick changes. His Writing sample adds six fit points. The offer is $300 for 12 lessons. Reload the student demo to try a different path.
+
+For a trade-off, select **A** then **B** and keep **Guided questions**. Both examples now point to essay development. Ellie’s stronger subject fit leads. Open **See the evidence → Compare Daniel** to see the teacher with the preferred approach.
+
 ## Start with a blind comparison
 
 For the proposal, launch **Start student demo** from **Presenter-Guide.html**. Maya’s example starts at noon in Singapore on 13 December 2026. The ordinary demo uses today’s calendar, so the times and ranking can change.
@@ -36,7 +44,7 @@ Choose **See the teacher side**. Open **Proposed schedule**, then **View learnin
 
 **Bilingual handoff.** Switch to **中文** while reviewing the booking, then back to **English** in the teacher space. The price, lesson and time stay the same. Open **Find teachers** from the homepage, choose **Mandarin** under **Any language** and open Sophia Chen. The interface switch changes the introduction. To require Mandarin throughout the plan, choose **Teacher speaks** on the last quiz step or in **Refine match**. Browse other languages in the directory without changing that requirement. Lesson notes stay in their original language.
 
-**Assessment.** From a fresh student demo, choose **See Maya’s matches → Refine with a 60-second skill check**. Try **B, B, A, B**. Two fluency difficulties move Daniel into first place. Select **Update my match** and then **Remove results** to reverse it. On a second run, try A on the first question to see a different essay example.
+**Assessment.** From a fresh student demo, choose **See Maya’s matches → Try a four-question skill check**. Try **B, B, A, B**. Two fluency difficulties move Daniel into first place. Select **Update my match** and then **Remove results** to reverse it. On a second run, try A on the first question to see a different essay example.
 
 **Affordability.** Open **Match lab → Course budget → $210 → Explore this plan**. No twelve-lesson course fits. See a $20 Writing lesson with Zoe or choose **Compare changes**. **Try one lesson a week** offers eight lessons for $200 before Maya’s deadline. Use **Undo change** to compare that shorter sprint with the $240 course. A budget increase requires the learner’s choice.
 

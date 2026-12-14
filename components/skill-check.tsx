@@ -4,6 +4,7 @@ import { useLanguage } from "./language";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, CircleCheck, Lightbulb, RotateCcw, Sparkles, Target } from "lucide-react";
 import { checkZh } from "@/lib/i18n/assessment";
+import { answerFeedback } from "@/lib/answer-feedback";
 import { practiceZh } from "@/lib/i18n/training";
 import { topicContrast } from "@/lib/advice";
 import { dimensions, type Signal } from "@/lib/learning";
@@ -156,7 +157,7 @@ export function SkillCheck({
                       ? "That’s right"
                       : "Look for this clue"}
                 </strong>
-                <p>{zh ? checkZh[q.id][1] : q.explanation}</p>
+                <p>{answerFeedback(q, picked, zh)}</p>
               </div>
             ) : (
               <p className="fine">

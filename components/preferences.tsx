@@ -280,16 +280,28 @@ export function Challenges({ value: g, change }: GoalEdit) {
     </div>
   );
 }
-export function Approach({ value: g, change }: GoalEdit) {
+export function Approach({ value: g, change, quiz = false }: GoalEdit & { quiz?: boolean }) {
   const { tr, zh } = useLanguage();
 
   return (
     <div className="refine-field">
-      <strong>{zh ? "你希望怎样学习？" : "How do you like to learn?"}</strong>
+      <strong>
+        {quiz
+          ? zh
+            ? "希望老师安排哪些练习？"
+            : "What should your lessons include?"
+          : zh
+            ? "你希望怎样学习？"
+            : "How do you like to learn?"}
+      </strong>
       <p className="fine">
-        {zh
-          ? "最多选择两种反馈方式，也可以不选。"
-          : "Pick up to two types of feedback or leave it open."}
+        {quiz
+          ? zh
+            ? "最多选两项，帮助我们找出适合你的上课方式。"
+            : "Choose up to two to shape your coaching profile."
+          : zh
+            ? "最多选择两种反馈方式，也可以不选。"
+            : "Pick up to two types of feedback or leave it open."}
       </p>
       <Chips
         label={zh ? "教学偏好" : "Coaching preferences"}

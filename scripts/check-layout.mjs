@@ -76,7 +76,7 @@ try {
           if (document.body.scrollWidth > innerWidth || safe.scrollWidth > safe.clientWidth + 1)
             offenses.push("width " + document.body.scrollWidth + "/" + innerWidth);
           for (const el of safe.querySelectorAll(
-            ".progress button,.lab-cases button b, .tour-header nav a, .case-picker button, .quiz-nav button, .mark-task, .page-heading button,.plan-navigation button,.teach-days button,.teach-hours button,.desk-tools button,.days-off button,.hours-row button,.booking-kind button b,.lab-options button,.demo-goals strong,.reply-skills button,.teacher-reply button,.choice-confirm button,.example-method button,.reply-profile,.reply-tools button,.hero-actions .button,.demo-options button,.open-all-dates,.date-row,.dates-zones button,.course-dates summary,.draft-choices button,.booking-bottom .button,.outline-toggle,.session-outline li b,.lesson-preview summary,.lab-week-check li",
+            ".quick-round .practice-options button,.coach-picks button,.profile-toggle,.demo-quick,.progress button,.lab-cases button b, .tour-header nav a, .case-picker button, .quiz-nav button, .mark-task, .page-heading button,.plan-navigation button,.teach-days button,.teach-hours button,.desk-tools button,.days-off button,.hours-row button,.booking-kind button b,.lab-options button,.demo-goals strong,.reply-skills button,.teacher-reply button,.choice-confirm button,.example-method button,.reply-profile,.reply-tools button,.hero-actions .button,.demo-options button,.open-all-dates,.date-row,.dates-zones button,.course-dates summary,.draft-choices button,.booking-bottom .button,.outline-toggle,.session-outline li b,.lesson-preview summary,.lab-week-check li",
           )) {
             if (!el.getClientRects().length) continue;
             const y = document.createRange();
@@ -112,7 +112,7 @@ try {
           const boxes = [
             panel,
             ...panel.querySelectorAll(
-              ".plan-navigation,.demo-bands,.path-table,.path-table tbody tr,.lab-week-check,.lab-week-check li,.lesson-note,.booking-kind,.date-row,.session-outline,.outline-toggle,.dates-dialog,.dialog-bottom,.dialog-bar,.days-filter,.days-off,.date-alternative,.course-dates,.draft-choices,.demo-options,.lab-cases,.booking-bottom .row,.hours-row,.date-picker,.time-options",
+              ".quick-round,.quick-round .practice-options button,.coach-picks button,.profile-summary,.profile-evidence,.demo-quick,.plan-navigation,.demo-bands,.path-table,.path-table tbody tr,.lab-week-check,.lab-week-check li,.lesson-note,.booking-kind,.date-row,.session-outline,.outline-toggle,.dates-dialog,.dialog-bottom,.dialog-bar,.days-filter,.days-off,.date-alternative,.course-dates,.draft-choices,.demo-options,.lab-cases,.booking-bottom .row,.hours-row,.date-picker,.time-options",
             ),
           ];
           const errors = [];
@@ -148,6 +148,18 @@ try {
     for (let i = 2; i <= 5; i++) {
       await click("Continue");
       if (i === 3) await click(/Speaking/);
+      if (i === 4) {
+        await audit("quick-question");
+        await page.locator(".quick-round .practice-options button").first().click();
+        await audit("quick-feedback");
+        await click("Next question");
+        await page.locator(".quick-round .practice-options button").last().click();
+        await audit("quick-follow-up");
+        await click("Compare styles");
+        await page.locator(".coach-picks button").last().click();
+        await audit("quick-style");
+        await click("Use this style");
+      }
       await audit("step" + i);
     }
     await page.getByText(l("Set exact price limits")).click();
@@ -155,9 +167,24 @@ try {
     await click("See my matches");
     await page.locator(".no-match").waitFor();
     await audit("low-budget");
+    await click("See the evidence");
+    await audit("no-match-profile");
     await page.goto(app + "#demo");
     await page.locator(".demo-intro").waitFor();
     await audit("intro");
+    await page.locator(".demo-quick").click();
+    await page.locator(".quick-round .practice-options button").first().click();
+    await click("Next question");
+    await page.locator(".quick-round .practice-options button").nth(1).click();
+    await click("Compare styles");
+    await page.locator(".coach-picks button").nth(1).click();
+    await click("See my matches");
+    await audit("coaching-profile");
+    await click("See the evidence");
+    await page.locator(".profile-observation summary").first().click();
+    await audit("coaching-evidence");
+    await page.reload();
+    await page.locator(".demo-intro").waitFor();
     await click("Try a blind comparison");
     await audit("compare-replies");
     await click("I prefer B");
