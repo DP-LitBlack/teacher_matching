@@ -1,4 +1,5 @@
 // Exercise each view at common device widths and at either side of layout changes.
+import { showTeacherSignup } from "./demo-signup.mjs";
 import { demoLabels } from "./demo-labels.mjs";
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -76,7 +77,7 @@ try {
           if (document.body.scrollWidth > innerWidth || safe.scrollWidth > safe.clientWidth + 1)
             offenses.push("width " + document.body.scrollWidth + "/" + innerWidth);
           for (const el of safe.querySelectorAll(
-            ".assessment-link,.try-solo,.solo-review label,.solo-exercise .button,.criterion-sources a,.quick-round .practice-options button,.coach-picks button,.profile-toggle,.demo-quick,.progress button,.lab-cases button b, .tour-header nav a, .case-picker button, .quiz-nav button, .mark-task, .page-heading button,.plan-navigation button,.teach-days button,.teach-hours button,.desk-tools button,.days-off button,.hours-row button,.booking-kind button b,.lab-options button,.demo-goals strong,.reply-skills button,.teacher-reply button,.choice-confirm button,.example-method button,.reply-profile,.reply-tools button,.hero-actions .button,.demo-options button,.open-all-dates,.date-row,.dates-zones button,.course-dates summary,.draft-choices button,.booking-bottom .button,.outline-toggle,.session-outline li b,.lesson-preview summary,.lab-week-check li",
+            ".impact-picker button,.weekly-presets button,.chosen-hours button,.review-author .button,.registration-result .button,.teaching-extras>summary,.custom-bio>summary,.manage-replies>.text-link,.assessment-link,.try-solo,.solo-review label,.solo-exercise .button,.criterion-sources a,.quick-round .practice-options button,.coach-picks button,.profile-toggle,.demo-quick,.progress button,.lab-cases button b, .tour-header nav a, .case-picker button, .quiz-nav button, .mark-task, .page-heading button,.plan-navigation button,.teach-days button,.teach-hours button,.desk-tools button,.days-off button,.hours-row button,.booking-kind button b,.lab-options button,.demo-goals strong,.reply-skills button,.teacher-reply button,.choice-confirm button,.example-method button,.reply-profile,.reply-tools button,.hero-actions .button,.demo-options button,.open-all-dates,.date-row,.dates-zones button,.course-dates summary,.draft-choices button,.booking-bottom .button,.outline-toggle,.session-outline li b,.lesson-preview summary,.lab-week-check li",
           )) {
             if (!el.getClientRects().length) continue;
             const y = document.createRange();
@@ -112,7 +113,7 @@ try {
           const boxes = [
             panel,
             ...panel.querySelectorAll(
-              ".assessment-guide,.criterion-card,.solo-exercise,.solo-review,.solo-review label,.first-lesson-check,.quick-round,.quick-round .practice-options button,.coach-picks button,.profile-summary,.profile-evidence,.demo-quick,.plan-navigation,.demo-bands,.path-table,.path-table tbody tr,.lab-week-check,.lab-week-check li,.lesson-note,.booking-kind,.date-row,.session-outline,.outline-toggle,.dates-dialog,.dialog-bottom,.dialog-bar,.days-filter,.days-off,.date-alternative,.course-dates,.draft-choices,.demo-options,.lab-cases,.booking-bottom .row,.hours-row,.date-picker,.time-options",
+              ".custom-bio,.weekly-presets,.impact-test,.review-author,.style-sources,.registration-card,.application-summary,.anonymous-reply,.chosen-hours,.manage-replies,.assessment-guide,.criterion-card,.solo-exercise,.solo-review,.solo-review label,.first-lesson-check,.quick-round,.quick-round .practice-options button,.coach-picks button,.profile-summary,.profile-evidence,.demo-quick,.plan-navigation,.demo-bands,.path-table,.path-table tbody tr,.lab-week-check,.lab-week-check li,.lesson-note,.booking-kind,.date-row,.session-outline,.outline-toggle,.dates-dialog,.dialog-bottom,.dialog-bar,.days-filter,.days-off,.date-alternative,.course-dates,.draft-choices,.demo-options,.lab-cases,.booking-bottom .row,.hours-row,.date-picker,.time-options",
             ),
           ];
           const errors = [];
@@ -192,6 +193,7 @@ try {
     await page.keyboard.press("Escape");
     await click("See the evidence");
     await page.locator(".profile-observation summary").first().click();
+    await page.locator(".profile-evidence .style-sources summary").click();
     await audit("coaching-evidence");
     await page.reload();
     await page.locator(".demo-intro").waitFor();
@@ -327,6 +329,12 @@ try {
     await click("Compare teachers");
     await page.locator(".pair-examples>summary").click();
     await audit("directory-comparison");
+    await page.goto(app + "?lang=" + (zh ? "zh" : "en") + "&replay=proposal#teach");
+    await page.locator(".teacher-ctas").waitFor();
+    await page.locator(".join-panel .style-sources>summary").click();
+    await audit("teacher-entry");
+    await page.locator(".teacher-ctas [href='#apply-demo']").click();
+    await showTeacherSignup(page, zh, (view) => audit(view));
     for (const screen of ["teach", "demo"]) {
       await page.goto(app + "#" + screen);
       await page.locator(screen === "demo" ? ".demo-intro" : ".join-panel").waitFor();

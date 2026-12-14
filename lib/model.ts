@@ -1,4 +1,4 @@
-import type { TeachingExample, StylePreference } from "./teaching-samples";
+import type { TeachingExample, StylePreference, ReplyReview } from "./teaching-samples";
 import type { History, Usefulness } from "./feedback";
 import type { Emphasis, Method, SectionBands, Signal, Stage, Topic } from "./learning";
 
@@ -73,6 +73,7 @@ export type Application = {
   profile: Profile;
   status: ApplicationStatus;
   submitted: number;
+  replyReview?: ReplyReview;
   photo?: string;
   email: string;
 };

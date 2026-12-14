@@ -400,6 +400,17 @@ function evaluate(
         : "We prioritize an early opening within your selected time window, with a preference for daytime when you are flexible.",
     );
     factors.at(-1)!.label = zh ? "首次上课时间" : "First opening";
+  } else if (!routine.achieved) {
+    // A bookable start can fall just past both seven-day study weeks.
+    // Explain why we can offer a single lesson but no regular timetable.
+    add(
+      "time",
+      routine.score,
+      zh
+        ? "前两个学习周没有合适的时段。最早的空位在这之后，只能预约单节课。"
+        : "Your first available time falls after the first two study weeks. You can book a single lesson at that time.",
+    );
+    caveats.push(zh ? "前两周无法按计划开课。" : "The course cannot start in the first two weeks.");
   } else {
     add(
       "time",
@@ -489,6 +500,8 @@ function evaluate(
         ? "按当前课表可连续上 " + plan.weeks + " 周，每周 " + perWeek + " 节"
         : "Timetable fits " + noun(perWeek, "lesson") + " a week for " + noun(plan.weeks, "week"),
     );
+  } else if (!goals.lessonFocus && !routine.achieved) {
+    reasons.push(zh ? "两周后有单节课可约" : "Single lesson available after the first two weeks");
   } else if (!goals.lessonFocus) {
     reasons.push(
       zh

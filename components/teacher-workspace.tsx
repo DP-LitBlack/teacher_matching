@@ -16,6 +16,7 @@ export function TeacherWorkspace({
   children,
   sidebar,
   notice,
+  teachingReplies,
   saveHours,
   exampleStart,
   exampleDates,
@@ -27,6 +28,7 @@ export function TeacherWorkspace({
   children: ReactNode;
   sidebar?: ReactNode;
   notice?: ReactNode;
+  teachingReplies?: ReactNode;
 }) {
   const { zh, localeZone } = useLanguage();
   const { zone, demo } = useMarket();
@@ -80,6 +82,7 @@ export function TeacherWorkspace({
         </p>
       )}
       {notice}
+      {teachingReplies}
       <div className="desk-grid">
         <div className="desk-inbox">{children}</div>
         <aside aria-label={zh ? "我的教师资料" : "My teaching profile"} className="desk-sidebar">

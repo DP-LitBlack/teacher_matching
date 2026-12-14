@@ -1,0 +1,616 @@
+.register-entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #b8d0ff;
+  border-radius: 999px;
+  padding: 6px 15px;
+  min-height: 38px;
+  font-weight: 670;
+  font-size: 0.91em;
+  background: #ffffff12;
+  margin-block: 6px;
+  text-align: center;
+}
+.register-entry:hover {
+  color: #13284d;
+  background: white;
+}
+.registration-result,
+.demo-fill,
+.example-editor,
+.application-summary,
+.style-sources {
+  overflow-wrap: anywhere;
+}
+.demo-fill {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  justify-content: space-between;
+  align-items: center;
+  background: #eff5ff;
+  color: #213b76;
+  border-radius: 14px;
+  padding: 12px 15px;
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+.demo-fill .text-link,
+.add-mandarin,
+.application-summary .text-link {
+  min-height: 36px;
+  font-size: 0.9rem;
+}
+.add-mandarin {
+  margin-top: 3px;
+}
+.teach-form .field small.bio-help {
+  font-weight: 500;
+  margin: 0 0 4px;
+  color: var(--body);
+  line-height: 1.48;
+}
+.teach-form .teaching-extras {
+  padding: 0 19px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  margin: 12px 0 0;
+}
+.teaching-extras > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 15px;
+  color: var(--ink);
+}
+.teaching-extras > summary span {
+  display: grid;
+  gap: 3px;
+}
+.teaching-extras > summary small {
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+.teaching-extras[open] {
+  padding-bottom: 16px;
+}
+.teaching-extras[open] > summary svg {
+  transform: rotate(180deg);
+}
+.teaching-extras .refine-field:first-of-type {
+  margin-top: 0;
+}
+.teach-form .example-editor {
+  margin: 18px 0 0;
+}
+.example-entry .example-method {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.example-entry .example-method button {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 10px;
+  align-content: start;
+}
+.example-entry .example-method button span {
+  font-size: 0.83rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.example-entry .author-cue {
+  color: #274580;
+  background: #f2f6ff;
+  padding: 11px 13px;
+  border-radius: 11px;
+  font-size: 0.91rem;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+.anonymous-reply {
+  border-block: 1px solid var(--line);
+  padding-block: 3px;
+  margin-top: 12px;
+}
+.anonymous-reply summary,
+.style-sources summary,
+.summary-intro summary {
+  min-height: 36px;
+  color: var(--deep);
+  font-size: 0.9rem;
+  font-weight: 670;
+  line-height: 1.4;
+  padding-block: 9px;
+}
+.anonymous-reply strong {
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+.anonymous-reply p,
+.impact-test blockquote {
+  border-left: 3px solid #2aa57a;
+  background: #edf9f5;
+  padding: 12px 14px;
+  line-height: 1.55;
+  margin: 6px 0 10px;
+  font-size: 0.96rem;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+.anonymous-reply small {
+  display: block;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.teach-form .weekly-presets {
+  margin: 16px 0;
+  font-size: 0.91rem;
+}
+.weekly-presets > div,
+.impact-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 10px;
+}
+.weekly-presets button,
+.impact-picker button {
+  border: 1px solid #b9c9e1;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 9px 13px;
+  color: var(--body);
+  font-weight: 620;
+  font-size: 0.91rem;
+}
+.weekly-presets button {
+  flex: 1;
+  min-width: min(100%, 8rem);
+  text-align: left;
+  font-size: 0.87rem;
+  font-weight: 500;
+}
+.weekly-presets button strong {
+  display: block;
+  color: var(--deep);
+  margin-bottom: 4px;
+  font-size: 0.97rem;
+}
+.weekly-presets button:hover,
+.impact-picker button:hover,
+.impact-picker [aria-pressed="true"] {
+  background: #eff4ff;
+  border-color: var(--blue);
+  color: var(--deep);
+}
+.impact-picker [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.application-summary {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.application-summary h2,
+.impact-test h2 {
+  font-size: 1.25rem;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+.application-summary p,
+.registration-result p,
+.style-sources dd {
+  font-size: 0.94rem;
+  line-height: 1.55;
+  margin: 4px 0 0;
+  color: var(--body);
+}
+.summary-intro,
+.summary-examples {
+  margin: 12px 0;
+  padding: 13px 16px;
+  background: #f5f8fc;
+  border-radius: 14px;
+}
+.summary-intro b,
+.summary-examples span {
+  font-size: 0.93rem;
+  color: var(--ink);
+}
+.summary-intro .text-link,
+.summary-examples .text-link {
+  margin-top: 5px;
+}
+.summary-examples {
+  padding: 0;
+  background: none;
+}
+.summary-examples span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+  font-weight: 660;
+}
+.style-sources {
+  margin-top: 9px;
+}
+.style-sources dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 15px;
+  border: 1px solid #dae4f7;
+  border-radius: 14px;
+  background: #f6f9ff;
+  text-align: left;
+}
+.style-sources dt {
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 710;
+}
+.style-sources dd {
+  margin-inline-start: 0;
+  font-size: 0.9rem;
+}
+.profile .reply-origin,
+.published-replies > .reply-origin,
+.profile-sample small {
+  font-size: 0.89rem;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-block: 8px 12px;
+}
+.published-replies > .reply-origin {
+  padding: 0 14px;
+}
+.profile h3.declared-teaching {
+  font-size: 1rem;
+  margin: 16px 0 8px;
+}
+.registration-result {
+  max-width: 735px;
+  margin: 0 auto;
+  padding: clamp(19px, 3.5vw, 42px);
+}
+.signup-heading {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--green);
+  font-weight: 680;
+}
+.registration-result h1 {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  margin: 10px 0 12px;
+}
+.registration-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  margin-block: 18px;
+  background: #f4f7fd;
+  border-radius: 16px;
+}
+.registration-card .portrait {
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+}
+.registration-result .row {
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.registration-result .fine {
+  margin-top: 10px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.impact-test {
+  margin: 24px 0 12px;
+  padding: 20px 0;
+  border-block: 1px solid var(--line);
+}
+.impact-picker {
+  margin-bottom: 15px;
+}
+.impact-test > b {
+  font-size: 0.94rem;
+}
+.impact-readout {
+  background: #eff4ff;
+  padding: 15px;
+  border-radius: 14px;
+}
+.impact-readout strong {
+  color: var(--deep);
+  font-size: 1.09rem;
+}
+.impact-test blockquote {
+  margin: 12px 0 0;
+}
+@media (max-width: 650px) {
+  .teach-form .teaching-extras {
+    padding-inline: 13px;
+  }
+  .registration-card {
+    flex-wrap: wrap;
+  }
+  .registration-card .portrait {
+    width: 46px;
+    height: 46px;
+  }
+  .example-entry .example-method button {
+    padding: 9px 11px;
+  }
+  .demo-ribbon .wrap:has(.register-entry) {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 3px 9px;
+  }
+  .registration-result .row .button {
+    white-space: normal;
+    height: auto;
+  }
+}
+
+.manage-replies {
+  display: grid;
+  justify-items: start;
+  padding-block: 14px;
+  margin-block: 10px;
+  border-block: 1px solid var(--line);
+}
+.manage-replies > b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+}
+.manage-replies p,
+.reply-proposal p,
+.review-author > p,
+.review-proposal > p {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  margin: 7px 0;
+  overflow-wrap: anywhere;
+}
+.manage-replies > .text-link {
+  font-size: 0.92rem;
+  min-height: 38px;
+  text-align: start;
+}
+.review-author {
+  padding: clamp(14px, 3vw, 26px);
+  overflow-wrap: anywhere;
+}
+.review-author .consent {
+  margin: 15px 0;
+  align-items: flex-start;
+}
+.review-author .consent input {
+  flex-shrink: 0;
+}
+.review-author .author-reminder,
+.leave-reply {
+  background: #fff5dc;
+  padding: 13px 15px;
+  margin: 12px 0;
+  border-radius: 12px;
+  color: #61430b;
+}
+.leave-reply .text-link {
+  margin-top: 8px;
+  margin-right: 18px;
+}
+.review-proposal {
+  margin: 17px 0;
+  padding: clamp(12px, 2.5vw, 25px);
+  background: #f2f6ff;
+  border-radius: 17px;
+  border: 1px solid #cadeff;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.review-proposal > .row,
+.review-author > .row {
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+.reply-proposal {
+  margin: 14px 0;
+}
+.review-proposal .field {
+  max-width: 100%;
+  min-width: 0;
+}
+.review-proposal select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.review-author .error {
+  color: var(--red);
+}
+.registration-card .portrait {
+  border-radius: 50%;
+  overflow: hidden;
+}
+@media (max-width: 550px) {
+  .review-proposal .button,
+  .review-author .button {
+    white-space: normal;
+    height: auto;
+  }
+  .registration-card > div {
+    flex: 1 1 10rem;
+  }
+}
+
+.custom-bio {
+  margin-top: 17px;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+.custom-bio > summary {
+  display: flex;
+  list-style: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  color: var(--deep);
+  padding: 6px 0;
+}
+.custom-bio > summary::-webkit-details-marker {
+  display: none;
+}
+.custom-bio > summary span {
+  display: grid;
+  gap: 5px;
+}
+.custom-bio > summary b {
+  font-size: 0.96rem;
+}
+.custom-bio > summary small {
+  font-size: 0.9rem;
+  font-weight: 450;
+  line-height: 1.47;
+  color: var(--muted);
+}
+.custom-bio > summary svg {
+  flex-shrink: 0;
+}
+.custom-bio[open] > summary svg {
+  transform: rotate(180deg);
+}
+.application-summary h2 {
+  scroll-margin-top: 20px;
+}
+.chosen-hours {
+  margin: 15px 0;
+  background: #eff4ff;
+  padding: 14px 16px 9px;
+  border-radius: 14px;
+}
+.chosen-hours .schedule-summary {
+  color: var(--body);
+  font-size: 0.96rem;
+  margin: 0;
+}
+.chosen-hours .row {
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+.chosen-hours button {
+  min-height: 36px;
+  font-size: 0.95rem;
+}
+
+.teacher-workspace > .manage-replies {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: 14px 20px;
+  display: flex;
+  gap: 6px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-block: 0 18px;
+}
+.teacher-workspace > .manage-replies > p {
+  flex: 1 1 235px;
+  min-width: 0;
+  margin: 0;
+}
+.teacher-workspace > .manage-replies > b {
+  flex-shrink: 0;
+}
+.teacher-workspace > .manage-replies > .text-link {
+  min-height: 40px;
+}
+@media (max-width: 690px) {
+  .teacher-workspace > .manage-replies > p {
+    flex-basis: 100%;
+  }
+}
+
+.profile-evidence .style-coverage {
+  background: #edf6ff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  line-height: 1.5;
+}
+.profile-evidence .style-coverage strong {
+  display: block;
+  font-size: 0.91rem;
+  margin-bottom: 4px;
+}
+
+.check-existing {
+  margin-block: 14px 0;
+}
+.check-existing > summary {
+  color: var(--deep);
+  font-weight: 660;
+  line-height: 1.5;
+  padding: 10px 0;
+  min-height: 44px;
+}
+.check-existing .application-summary {
+  margin-top: 6px;
+}
+
+/* Leave room for large text when feedback is nested in a review card. */
+@media (max-width: 440px) {
+  .application-panel:has(.review-proposal, .published-replies) {
+    padding-inline: 15px;
+  }
+  .application-panel .row,
+  .review-author .row {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: flex-start;
+    gap: 10px 14px;
+  }
+  .application-panel .row > button,
+  .review-author .row > button {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-inline: 12px;
+  }
+  .review-proposal .published-example,
+  .review-proposal .published-replies > summary {
+    padding-inline: 9px;
+  }
+  .review-proposal .published-example .teaching-prompt {
+    padding-inline: 9px;
+  }
+}
+
+.blank-portrait::before {
+  content: none;
+}
+.blank-portrait svg {
+  width: min(46%, 78px);
+  height: auto;
+  color: #5175c8;
+}
+.registration-result .manage-replies {
+  border-top: none;
+  padding-top: 6px;
+}

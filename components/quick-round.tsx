@@ -23,6 +23,7 @@ import type { QuickRound } from "@/lib/quiz-draft";
 import { styleName, teachingStyles, type StylePreference } from "@/lib/teaching-samples";
 import { useLanguage } from "./language";
 import { AssessmentGuide } from "./assessment-guide";
+import { StyleSources } from "./style-sources";
 import { useMarket } from "./shared";
 
 // Consult live availability when picking a new question, never while grading
@@ -215,7 +216,7 @@ export function QuickPractice({
             </h1>
             <div className="quick-scene">
               <span>
-                {zh ? "示例" : "Example"} · {tr(dimensions[topic].label)}
+                {zh ? "Bandwise 编写的示例" : "Examples by Bandwise"} · {tr(dimensions[topic].label)}
               </span>
               <strong>{cue.scene[index]}</strong>
             </div>
@@ -269,6 +270,7 @@ export function QuickPractice({
                   ? "暂无偏好，只使用答题结果"
                   : "Use my answers without a style preference"}
             </button>
+            <StyleSources />
           </>
         )}
       </div>

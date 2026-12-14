@@ -217,7 +217,7 @@ test("teachers can revise a draft reply, catch contact details and test its effe
   await page.locator(".example-editor>summary").click();
   await page.locator("#example-Writing>summary").click();
   await expect(page.locator("#reply-Writing")).toHaveValue(/Protected lanes/);
-  await button(page, "Step-by-step practice").click();
+  await page.getByRole("button", { name: /Step-by-step practice.*Set a short exercise/ }).click();
   await page.locator("#reply-Writing").fill("Send this to me at example@demo.test for more work.");
   await page.locator(".example-editor>summary").click();
   await button(page, "Continue").click();

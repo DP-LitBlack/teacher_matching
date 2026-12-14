@@ -15,6 +15,7 @@ import {
 
 import { ApplicationForm, ResumeApplication } from "./teaching";
 import type { PracticeDraft, TeacherDraft } from "@/lib/teacher-draft";
+import { demoTeacherId } from "@/lib/teacher-onboarding";
 import { ReservationCard } from "./reservations";
 import { useMarket } from "./shared";
 import { appointmentGoals } from "@/lib/lesson-prep";
@@ -125,6 +126,7 @@ export function TeacherDemo({
   booking,
   update,
   draft,
+  hasNewDraft,
   onDraft,
   updateTeacher,
 }: {
@@ -132,6 +134,7 @@ export function TeacherDemo({
   booking: DemoLesson | null;
   update: UpdateDemo;
   draft: PracticeDraft | null;
+  hasNewDraft: boolean;
   onDraft: (draft: PracticeDraft | null) => void;
 }) {
   const { zh } = useLanguage();
@@ -165,7 +168,25 @@ export function TeacherDemo({
           <strong>
             <Sparkles size={18} /> {zh ? "教师端演示" : "Teacher demo"}
           </strong>
-          <span>{zh ? "仅供体验 · 不会提交任何数据" : "Practice only · No data will be submitted"}</span>
+          {!applying ? (
+            <a className="register-entry" href="#apply-demo">
+              {hasNewDraft
+                ? zh
+                  ? "继续模拟入驻"
+                  : "Resume signup"
+                : teachers.some((v) => v.id === demoTeacherId)
+                  ? zh
+                    ? "查看模拟入驻资料"
+                    : "View demo listing"
+                  : zh
+                    ? "体验新老师入驻"
+                    : "Try teacher signup"}
+            </a>
+          ) : (
+            <span>
+              {zh ? "仅供体验 · 不会提交任何数据" : "Practice only · No data will be submitted"}
+            </span>
+          )}
         </div>
       </div>
       <div className="account-bg">
@@ -173,13 +194,19 @@ export function TeacherDemo({
           {applying ? (
             <ApplicationForm
               practice={submitted || profile}
+              practicePhoto={photo}
               draft={activeDraft}
               onDraft={persist}
               portrait={portrait}
               onExit={() => openForm(false)}
-              onPracticeSubmit={(next) => {
+              onPracticeSubmit={(next, changedPhoto) => {
                 setSubmitted(next);
-                updateTeacher(teacherId, next);
+                updateTeacher(teacherId, {
+                  ...next,
+                  ...(changedPhoto !== undefined
+                    ? { photo: changedPhoto ?? undefined, portrait: undefined }
+                    : {}),
+                });
                 if (!booking && example) update(example);
                 openForm(false);
               }}
@@ -212,36 +239,55 @@ export function TeacherDemo({
                   ) : undefined
                 }
                 sidebar={
-                  <div className="practice-apply">
-                    {submitted && (
-                      <strong role="status">
-                        {zh ? "模拟申请已完成" : "Practice application complete"}
-                      </strong>
-                    )}
-                    <p>
-                      {submitted
-                        ? zh
-                          ? "学生端演示已更新。退出演示后，所有改动会重置。"
-                          : "The student demo now shows your changes. Exiting the demo resets them."
-                        : zh
-                          ? "试试修改讲解示例、专长、课价或每周授课时间。"
-                          : "Try editing your sample replies, specialties, rate or weekly hours."}
-                    </p>
-                    <button className="button secondary compact" onClick={() => openForm(true)}>
-                      <BadgeCheck size={18} />
-                      {zh
-                        ? submitted
-                          ? "再试一次"
-                          : activeDraft
-                            ? "继续编辑"
-                            : "体验入驻申请"
-                        : submitted
-                          ? "Try again"
-                          : activeDraft
-                            ? "Continue editing"
-                            : "Preview application"}
-                    </button>
-                  </div>
+                  teacherId === demoTeacherId ? (
+                    <div className="practice-apply">
+                      <p>
+                        {zh
+                          ? "这位老师来自你刚才的入驻演示。"
+                          : "You created this profile in the signup demo."}
+                      </p>
+                      <a className="button secondary compact" href="#apply-demo">
+                        {hasNewDraft
+                          ? zh
+                            ? "继续修改"
+                            : "Resume application"
+                          : zh
+                            ? "查看资料与讲解"
+                            : "Profile and replies"}
+                      </a>
+                    </div>
+                  ) : (
+                    <div className="practice-apply">
+                      {submitted && (
+                        <strong role="status">
+                          {zh ? "模拟申请已完成" : "Practice application complete"}
+                        </strong>
+                      )}
+                      <p>
+                        {submitted
+                          ? zh
+                            ? "学生端演示已更新。退出演示后，所有改动会重置。"
+                            : "The student demo now shows your changes. Exiting the demo resets them."
+                          : zh
+                            ? "试试修改讲解示例、专长、课价或每周授课时间。"
+                            : "Try editing your sample replies, specialties, rate or weekly hours."}
+                      </p>
+                      <button className="button secondary compact" onClick={() => openForm(true)}>
+                        <BadgeCheck size={18} />
+                        {zh
+                          ? submitted
+                            ? "再试一次"
+                            : activeDraft
+                              ? "继续编辑"
+                              : "体验入驻申请"
+                          : submitted
+                            ? "Try again"
+                            : activeDraft
+                              ? "Continue editing"
+                              : "Preview application"}
+                      </button>
+                    </div>
+                  )
                 }
               >
                 {example ? (

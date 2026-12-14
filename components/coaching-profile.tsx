@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { followUps } from "@/lib/follow-ups";
 import { AssessmentGuide } from "./assessment-guide";
+import { StyleSources } from "./style-sources";
 import { IndependentPractice } from "./independent-practice";
 import { coachingProfile, finding, observations } from "@/lib/coaching-profile";
 import { checkZh } from "@/lib/i18n/assessment";
@@ -86,6 +87,14 @@ export function CoachingProfile({
     top && !top.styleMatch && activeStyle
       ? report.matches.find((m) => m.styleMatch && m.canCourse === top.canCourse)
       : undefined;
+  const available =
+    profile && activeStyle && top
+      ? report.matches.filter(
+          (m) => m.canCourse === top.canCourse && m.teacher.skills.includes(profile.skill),
+        )
+      : [];
+  const matching = available.filter((m) => m.styleMatch).length;
+  const missing = profile ? available.filter((m) => !sampleFor(m.teacher, profile.skill)).length : 0;
   const topicFit = priority && top?.relevantTopics.includes(priority.topic);
   const styleProof = () => {
     if (!profile || !top) return null;
@@ -316,9 +325,43 @@ export function CoachingProfile({
                 <ArrowRight size={15} />
               </button>
 
+              {profile && available.length > 0 && (
+                <p className="style-coverage">
+                  <strong>
+                    {top.canCourse
+                      ? zh
+                        ? "可约整期课程的老师"
+                        : "Course options"
+                      : zh
+                        ? "可约单节课的老师"
+                        : "Single-lesson options"}
+                  </strong>
+                  {zh
+                    ? `符合条件的 ${available.length} 位${tr(profile.skill)}老师中，${matching} 位的讲解符合你的偏好。`
+                    : `${matching} of ${available.length} eligible ${profile.skill} ${available.length === 1 ? "teacher" : "teachers"} ${matching === 1 ? "shows" : "show"} your preferred approach.`}
+                  {missing > 0 &&
+                    (zh
+                      ? `${missing} 位暂无这项讲解。`
+                      : ` ${missing} ${missing === 1 ? "has" : "have"} no ${profile.skill} reply yet.`)}
+                  {!matching &&
+                    (zh
+                      ? "首课时可以请老师按你喜欢的方式讲一道题。"
+                      : " Ask for this approach on one question in your first lesson.")}
+                </p>
+              )}
               {activeStyle && sample && teaching && top && (
                 <details className="profile-sample">
                   <summary>{zh ? `查看 ${teacher} 的讲解示例` : `Read ${teacher}’s sample`}</summary>
+                  <small>
+                    {top.teacher.sample
+                      ? zh
+                        ? "演示讲解"
+                        : "Demo reply"
+                      : zh
+                        ? "老师撰写 · 已审核"
+                        : "Teacher-written · Reviewed"}{" "}
+                    · {tr(sample.skill)} · {styleName(sample.style, zh)}
+                  </small>
                   <p lang="en">
                     {teaching.prompt} {teaching.statement}
                   </p>
@@ -330,6 +373,7 @@ export function CoachingProfile({
                   </b>
                 </details>
               )}
+              <StyleSources />
             </div>
             <div>
               <h3>{zh ? "比较首选老师" : "Compare the top picks"}</h3>

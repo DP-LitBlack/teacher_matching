@@ -41,8 +41,8 @@ export function Information({ privacy, payments }: { privacy: boolean; payments:
           <h2>{zh ? "示例内容" : "Sample content"}</h2>
           <p>
             {zh
-              ? "标记为示例的老师均为虚构人物，照片、经历和价格也仅供演示。引导演示不会创建真实预约或扣款。"
-              : "Teachers marked as samples are fictional, including their photos, experience, and prices. The guided demo does not create lesson requests or charge you."}
+              ? "标记为示例的老师均为虚构人物，照片、经历和价格也仅供演示。入驻演示仅在当前页面内存中保留模拟资料，刷新、重置或退出演示后即会清除。演示不会提交申请、创建真实预约或扣款。"
+              : "Teachers marked as samples are fictional, including their photos, experience, and prices. The signup demo keeps practice details in memory until you refresh, reset or leave the demo. No applications, bookings or payments are sent."}
           </p>
           <h2>{zh ? "教师申请与课程" : "Applications and lessons"}</h2>
           <p>
@@ -52,8 +52,8 @@ export function Information({ privacy, payments }: { privacy: boolean; payments:
           </p>
           <p>
             {zh
-              ? "申请入驻时，我们会保存你的账号编号、邮箱、个人资料、授课时间、选填的照片和审核状态。网站审核员可以查看这些信息。审核通过后，访客可以查看教师资料、每周授课时间以及暂停接受预约的日期。提交的讲解示例和译文也将公开，可用于对比。教师名录不会显示邮箱。"
-              : "For a teacher application we store your account ID, email, profile, availability, optional photo, and review status. A site reviewer can view this information. Visitors see approved profiles, recurring lesson times and dates closed to new requests. Submitted teaching examples and translations appear publicly on approval and may be used for comparisons. Your email is excluded from the directory."}
+              ? "申请入驻时，我们会保存你的账号编号、邮箱、个人资料、授课时间、选填的照片和审核状态。网站审核员可以查看这些信息。审核通过后，访客可以查看教师资料、每周授课时间以及暂停接受预约的日期。通过审核的讲解示例和译文也会公开，可用于对比。待审核和退回的讲解及修改意见仅你和审核员可见。可在教师工作台撤回送审的讲解。教师名录不会显示邮箱。"
+              : "For a teacher application we store your account ID, email, profile, availability, optional photo, and review status. A site reviewer can view this information. Visitors see approved profiles, recurring lesson times and dates closed to new requests. Approved teaching examples and translations are public and may be used for comparisons. Only you and a reviewer can see pending or returned replies and revision requests. You can withdraw these submissions in your teacher space. Your email is excluded from the directory."}
           </p>
           <p>
             {zh
@@ -146,8 +146,8 @@ export function Information({ privacy, payments }: { privacy: boolean; payments:
           <h2>{zh ? "在 Bandwise 授课" : "Teaching on Bandwise"}</h2>
           <p>
             {zh
-              ? "只提交本人真实的教学资料及有权使用的照片。网站所有者会在资料上线前进行审核。上线后可直接修改授课时间或单独设置停课日期。修改价格或其他资料需重新审核。更改时间或暂停展示不会取消已有预约。"
-              : "Only submit your own accurate teaching information and a photo you have permission to use. The site owner reviews profiles before listing them. Listed teachers can update availability and days off immediately. Changes to prices or other profile details need another review. Updating hours or hiding a listing keeps existing requests and lessons in place."}
+              ? "只提交本人真实的教学资料及有权使用的照片。网站所有者会在资料上线前进行审核。上线后可直接修改授课时间或单独设置停课日期。老师须自行撰写讲解。单独更新讲解时，审核期间原资料仍然上线。修改价格或重新提交完整资料，需再次审核通过后才会重新展示。更改时间或暂停展示不会取消已有预约。"
+              : "Only submit your own accurate teaching information and a photo you have permission to use. The site owner reviews profiles before listing them. Listed teachers can update availability and days off immediately. Write your own teaching replies. You can send replies for review while your listing stays live. Resubmitting the full profile, including price changes, hides the listing until approval. Updating hours or hiding a listing keeps existing requests and lessons in place."}
           </p>
         </>
       )}

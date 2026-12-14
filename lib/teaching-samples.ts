@@ -10,6 +10,27 @@ export interface TeachingExample extends StylePreference {
   reply: string;
   replyZh?: string;
 }
+export const returnReasons = ["approach", "content", "privacy", "translation"] as const;
+export type ReplyReview = {
+  id: string;
+  submitted: number;
+  replies: TeachingExample[];
+  reason: (typeof returnReasons)[number] | null;
+};
+export function sameReplies(left: TeachingExample[] = [], right: TeachingExample[] = []) {
+  return (
+    left.length === right.length &&
+    left.every((a) =>
+      right.some(
+        (b) =>
+          a.skill === b.skill &&
+          a.style === b.style &&
+          a.reply.trim() === b.reply.trim() &&
+          (a.replyZh?.trim() || "") === (b.replyZh?.trim() || ""),
+      ),
+    )
+  );
+}
 export const exampleLimit = 220;
 export const exampleMinimum = 20;
 export const translationMinimum = 10;

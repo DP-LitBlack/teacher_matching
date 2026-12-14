@@ -5,6 +5,8 @@ import { LocalizedForm } from "./localized-form";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BadgeCheck,
+  ChevronDown,
+  Sparkles,
   FilePenLine,
   Save,
   Camera,
@@ -17,14 +19,23 @@ import {
   X,
 } from "lucide-react";
 import {
+  aboutFields,
   firstIncomplete,
+  teachingFields,
   readTeacherDraft,
   writeTeacherDraft,
   type TeacherDraft,
 } from "@/lib/teacher-draft";
-import { languagesZh, languagesEn, countryLabel } from "@/lib/i18n/labels";
+import { languagesZh, languagesEn, countryLabel, spokenKeys } from "@/lib/i18n/labels";
 import { exams, type Application, type Profile } from "@/lib/model";
-import { profileFields, profileSchema } from "@/lib/validation";
+import { bioMinimum, profileSchema } from "@/lib/validation";
+import {
+  blankTeacher,
+  editableProfile,
+  listingProfile,
+  practiceTeacher,
+} from "@/lib/teacher-onboarding";
+import { ApplicationSummary } from "./registration-summary";
 import { Busy, Empty, Portrait, requestJson, signInLink, Spot, useMarket } from "./shared";
 import { ReplyEditor, invalidExample, showInvalidExample } from "./reply-editor";
 import { PublishedReplies } from "./teaching-task";
@@ -37,6 +48,8 @@ import { ListingReview, TeachingOrder } from "./listing-review";
 import { Reservations } from "./reservations";
 import type { TeachingSchedule } from "@/lib/schedule";
 import { TeacherWorkspace } from "./teacher-workspace";
+import { StyleSources } from "./style-sources";
+import { TeacherReplies, ReviewReplies, RevisionReason, type Reason } from "./reply-review";
 
 function toggled<T>(items: T[], value: T) {
   return items.includes(value) ? items.filter((v) => v !== value) : [...items, value];
@@ -94,6 +107,8 @@ async function avatar(file: File) {
 export function ApplicationForm({
   onExit,
   practice,
+  newDemo = false,
+  practicePhoto,
   portrait,
   onPracticeSubmit,
   draft,
@@ -103,8 +118,10 @@ export function ApplicationForm({
   onDraft: (v: TeacherDraft | null) => boolean;
   onExit: () => void;
   practice?: Profile;
+  newDemo?: boolean;
+  practicePhoto?: string;
   portrait?: number;
-  onPracticeSubmit?: (p: Profile) => void;
+  onPracticeSubmit?: (p: Profile, photo?: string | null) => void;
 }) {
   const { problemText, teacherBio, tr, zh } = useLanguage();
 
@@ -118,27 +135,28 @@ export function ApplicationForm({
   const [restored, setRestored] = useState(!!draft);
   const [leave, setLeave] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [reviewed, setReviewed] = useState(false);
   const [photo, setPhoto] = useState<string | null | undefined>(draft?.photo);
   const [profile, setProfile] = useState<Profile>(
-    draft?.profile ??
-      practice ??
-      application?.profile ?? {
-        name: account?.name && account.name !== account.email ? account.name : "",
-        country: "",
-        languages: "English",
-        years: 1,
-        qualification: "",
-        exams: [],
-        skills: [],
-        bio: "",
-        rate: 30,
-        zone,
-        weekdays: [],
-        hours: [],
-      },
+    () =>
+      draft?.profile ??
+      editableProfile(
+        practice ??
+          application?.profile ??
+          blankTeacher(zone, account?.name && account.name !== account.email ? account.name : ""),
+      ),
   );
+  const listing = listingProfile(profile);
+  const [useSample, setUseSample] = useState(false);
+  const [more, setMore] = useState(false);
+  const focusBio = useRef(false);
   const [hiddenExamples, setHiddenExamples] = useState<NonNullable<Profile["demonstrations"]>>([]);
+  const [showIntro, setShowIntro] = useState(!!draft && (!!profile.bio || !!profile.bioZh));
   const [showChinese, setShowChinese] = useState(!!profile.bioZh);
+  const preferences = [profile.expertise, profile.methods, profile.levels].reduce(
+    (n, values) => n + (values?.length ?? 0),
+    0,
+  );
   const [confirm, setConfirm] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -153,10 +171,16 @@ export function ApplicationForm({
       top !== undefined && (step > 0 || innerHeight < 740) ? window.scrollY + top - 12 : 0,
     );
     heading.current?.focus({ preventScroll: true });
+    if (step === 0 && focusBio.current) {
+      focusBio.current = false;
+      document.getElementById("teacher-bio")?.focus();
+      document.getElementById("teacher-bio")?.scrollIntoView({ block: "center" });
+    }
   }, [step]);
   const update = (partial: Partial<Profile>) => {
     setDirty(true);
     setConfirm(false);
+    setReviewed(false);
     setProfile((p) => {
       const next = { ...p, ...partial };
       if (partial.skills || partial.exams) {
@@ -175,7 +199,7 @@ export function ApplicationForm({
     setLeave(false);
     setError("");
   };
-  const picture = photo === undefined ? application?.photo : (photo ?? undefined);
+  const picture = photo === undefined ? (practicePhoto ?? application?.photo) : (photo ?? undefined);
   const flag = (key: string, message: string) => {
     setError(message);
     requestAnimationFrame(() => {
@@ -188,12 +212,11 @@ export function ApplicationForm({
     });
   };
   const submit = async () => {
+    if (pending) return;
     if (step === 0) {
-      const valid = profileFields
-        .pick({ name: true, country: true, languages: true, bio: true, bioZh: true })
-        .strip()
-        .safeParse(profile);
+      const valid = aboutFields.safeParse(profile);
       if (!valid.success) {
+        if (["bio", "bioZh"].includes(String(valid.error.issues[0]?.path[0]))) setShowIntro(true);
         if (valid.error.issues[0]?.path[0] === "bioZh") {
           setShowChinese(true);
           flag("teacher-bioZh", valid.error.issues[0].message);
@@ -224,10 +247,16 @@ export function ApplicationForm({
         );
         return;
       }
+      const details = teachingFields.safeParse(profile);
+      if (!details.success) {
+        const issue = details.error.issues[0];
+        flag("teacher-" + issue.path[0], issue.message);
+        return;
+      }
       changeStep(2);
       return;
     }
-    const parsed = profileSchema.safeParse(profile);
+    const parsed = profileSchema.safeParse(listing);
     if (!parsed.success) {
       const incomplete = firstIncomplete(profile);
       if (incomplete < 2) changeStep(incomplete);
@@ -240,7 +269,7 @@ export function ApplicationForm({
     }
     if (practice) {
       onDraft(null);
-      onPracticeSubmit?.(parsed.data);
+      onPracticeSubmit?.(parsed.data, photo);
       return;
     }
     setPending(true);
@@ -264,7 +293,7 @@ export function ApplicationForm({
     }
   };
   const draftTeacher = {
-    ...profile,
+    ...listing,
     photo: picture,
     portrait: photo === undefined ? portrait : undefined,
     id: "draft",
@@ -352,8 +381,35 @@ export function ApplicationForm({
         </h1>
         {step === 0 ? (
           <>
+            {newDemo && !dirty && !profile.name && (
+              <div className="demo-fill">
+                <span>
+                  {zh
+                    ? "可以从空白开始，或用虚构资料体验。"
+                    : "Start from scratch or try a fictional teacher."}
+                </span>
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    update(practiceTeacher("Asia/Singapore"));
+                    setUseSample(true);
+                  }}
+                >
+                  <Sparkles size={16} />
+                  {zh ? "填入示例资料" : "Use sample details"}
+                </button>
+              </div>
+            )}
+            {newDemo && useSample && (
+              <p className="demo-fill" role="status">
+                {zh
+                  ? "已填入虚构的个人资料、教学信息和时间。你可以修改任何内容，讲解示例需自己填写。"
+                  : "Sample details and hours added. Edit anything. Teaching replies are yours to write."}
+              </p>
+            )}
             <div className="upload-row">
-              <Portrait teacher={{ ...draftTeacher, name: profile.name || "?" }} />
+              <Portrait teacher={draftTeacher} />
               <div className="upload-actions">
                 <label className="file-picker">
                   <Camera size={18} />
@@ -378,6 +434,7 @@ export function ApplicationForm({
                         setPhoto(await avatar(file));
                         setDirty(true);
                         setConfirm(false);
+                        setReviewed(false);
                         setError("");
                       } catch (err) {
                         setError((err as Error).message || "Choose another image.");
@@ -396,6 +453,7 @@ export function ApplicationForm({
                       setPhoto(null);
                       setDirty(true);
                       setConfirm(false);
+                      setReviewed(false);
                     }}
                   >
                     {zh ? "删除" : "Remove"}
@@ -453,66 +511,114 @@ export function ApplicationForm({
                   : "Separate languages with commas so students can find you."}
               </small>
             </label>
-            <label className="field">
-              {zh ? "个人简介" : "Introduce yourself"}
-              <textarea
-                required
-                id="teacher-bio"
-                minLength={60}
-                maxLength={800}
-                rows={4}
-                placeholder={
-                  zh
-                    ? "你会怎样帮助学生备考雅思？通常一节课会安排哪些内容？"
-                    : "How do you help students prepare for IELTS? What happens in a typical lesson?"
-                }
-                value={profile.bio}
-                onChange={(e) => update({ bio: e.target.value })}
-              />
-              <small>
-                {zh ? (
-                  `${profile.bio.trim().length} / 800 个字符 · 至少 60 个字符。请勿填写私人联系方式。`
-                ) : (
-                  <>
-                    {profile.bio.trim().length} / 800 characters · Minimum 60. Leave out private contact
-                    details.
-                  </>
-                )}
-              </small>
-            </label>
-            <details
-              className="second-bio"
-              open={showChinese}
-              onToggle={(event) => setShowChinese(event.currentTarget.open)}
-            >
-              <summary>{zh ? "中文简介（选填）" : "Chinese introduction (optional)"}</summary>
-              <p className="fine">
-                {zh
-                  ? "如需双语展示，请在上方填写英文简介，在这里填写中文简介。未填写时，两种界面都会使用上方的简介。"
-                  : "To show both versions, write your English introduction above and add Chinese here. Otherwise students see the same introduction in both languages."}
-              </p>
-              <label className="field">
-                {zh ? "给中文读者的简介" : "Introduction for Chinese readers"}
-                <textarea
-                  id="teacher-bioZh"
-                  lang="zh-CN"
-                  onInvalid={() => setShowChinese(true)}
-                  placeholder={
-                    zh ? "请用中文介绍你的教学方式和课堂安排。" : "Describe your teaching in Chinese."
+            {!spokenKeys(profile.languages).includes("Mandarin") &&
+              profile.languages.trim().length < 104 && (
+                <button
+                  type="button"
+                  className="text-link add-mandarin"
+                  onClick={() =>
+                    update({
+                      languages: [profile.languages.trim(), zh ? "普通话" : "Mandarin"]
+                        .filter(Boolean)
+                        .join(zh ? "、" : ", "),
+                    })
                   }
-                  rows={3}
-                  minLength={20}
+                >
+                  {zh ? "+ 添加普通话" : "+ Add Mandarin"}
+                </button>
+              )}
+            <details
+              className="custom-bio"
+              open={showIntro}
+              onToggle={(e) => setShowIntro(e.currentTarget.open)}
+            >
+              <summary>
+                <span>
+                  <b>
+                    {profile.bio.trim() || profile.bioZh?.trim()
+                      ? zh
+                        ? "修改个人简介"
+                        : "Edit my introduction"
+                      : zh
+                        ? "自己写简介（选填）"
+                        : "Write my own introduction (optional)"}
+                  </b>
+                  {!profile.bio.trim() && (
+                    <small>
+                      {zh
+                        ? "留空即可根据教学信息生成中英文简介，提交前可以修改。"
+                        : "Leave this blank for a draft in English and Chinese. You can edit it before submitting."}
+                    </small>
+                  )}
+                </span>
+                <ChevronDown size={18} />
+              </summary>
+              <label className="field">
+                {zh ? "个人简介" : "Introduce yourself"}
+                <textarea
+                  id="teacher-bio"
+                  onInvalid={() => setShowIntro(true)}
+                  minLength={bioMinimum(profile.bio)}
                   maxLength={800}
-                  value={profile.bioZh ?? ""}
-                  onChange={(e) => update({ bioZh: e.target.value || undefined })}
+                  rows={profile.bio ? 4 : 2}
+                  placeholder={
+                    zh
+                      ? "你会怎样帮助学生备考雅思？通常一节课会安排哪些内容？"
+                      : "How do you help students prepare for IELTS? What happens in a typical lesson?"
+                  }
+                  value={profile.bio}
+                  onChange={(e) => update({ bio: e.target.value })}
                 />
-                <small>
-                  {profile.bioZh?.trim().length ?? 0}
-                  {zh
-                    ? " / 800 个字符 · 如填写，至少 20 个字符。"
-                    : " / 800 characters · Minimum 20 if supplied."}
-                </small>
+                {profile.bio && (
+                  <small>
+                    {zh ? (
+                      `${profile.bio.trim().length} / 800 个字符 · 中文至少 20，英文至少 60。请勿填写联系方式。`
+                    ) : (
+                      <>
+                        {profile.bio.trim().length} / 800 characters · Minimum 60 in English or 20 in
+                        Chinese. No contact details.
+                      </>
+                    )}
+                  </small>
+                )}
               </label>
+              <details
+                className="second-bio"
+                open={showChinese}
+                onToggle={(event) => setShowChinese(event.currentTarget.open)}
+              >
+                <summary>{zh ? "中文简介（选填）" : "Chinese introduction (optional)"}</summary>
+                <p className="fine">
+                  {zh
+                    ? "如需双语展示，请在上方填写英文简介，在这里填写中文简介。自写内容不会自动翻译。修改后请核对两份简介。"
+                    : "Write English above and Chinese here, or use one introduction for everyone. Custom edits are not translated automatically. Check both versions after a change."}
+                </p>
+                <label className="field">
+                  {zh ? "给中文读者的简介" : "Introduction for Chinese readers"}
+                  <textarea
+                    id="teacher-bioZh"
+                    lang="zh-CN"
+                    onInvalid={() => {
+                      setShowIntro(true);
+                      setShowChinese(true);
+                    }}
+                    placeholder={
+                      zh ? "请用中文介绍你的教学方式和课堂安排。" : "Describe your teaching in Chinese."
+                    }
+                    rows={3}
+                    minLength={20}
+                    maxLength={800}
+                    value={profile.bioZh ?? ""}
+                    onChange={(e) => update({ bioZh: e.target.value || undefined })}
+                  />
+                  <small>
+                    {profile.bioZh?.trim().length ?? 0}
+                    {zh
+                      ? " / 800 个字符 · 如填写，至少 20 个字符。"
+                      : " / 800 characters · Minimum 20 if supplied."}
+                  </small>
+                </label>
+              </details>
             </details>
           </>
         ) : step === 1 ? (
@@ -534,6 +640,7 @@ export function ApplicationForm({
                 {zh ? "教龄（年）" : "Years teaching"}
                 <input
                   type="number"
+                  id="teacher-years"
                   required
                   min={0}
                   max={75}
@@ -545,6 +652,7 @@ export function ApplicationForm({
                 {zh ? "每节课价格（50 分钟，美元）" : "Price per 50-minute lesson (USD)"}
                 <input
                   type="number"
+                  id="teacher-rate"
                   required
                   min={5}
                   max={500}
@@ -588,10 +696,26 @@ export function ApplicationForm({
               )}
             </fieldset>
             <ReplyEditor profile={profile} change={(demonstrations) => update({ demonstrations })} />
-            <div className="teaching-optional">
-              <h2>
-                {zh ? "匹配偏好" : "Matching preferences"} <span>{zh ? "选填" : "Optional"}</span>
-              </h2>
+            <details
+              className="teaching-optional teaching-extras"
+              open={more}
+              onToggle={(e) => setMore(e.currentTarget.open)}
+            >
+              <summary>
+                <span>
+                  <b>{zh ? "专长、反馈方式与起点分数" : "Specialties, feedback & levels"}</b>
+                  <small>
+                    {preferences
+                      ? zh
+                        ? `已选 ${preferences} 项 · 可随时修改`
+                        : `${preferences} selected · Review or change`
+                      : zh
+                        ? "选填 · 仅勾选实际提供的服务"
+                        : "Optional · Choose only what you offer"}
+                  </small>
+                </span>
+                <ChevronDown size={18} />
+              </summary>
               {!!profile.exams.length && !!profile.skills.length && (
                 <div className="refine-field">
                   <strong>{zh ? "你擅长辅导哪些具体技巧？" : "Specific techniques you coach"}</strong>
@@ -634,20 +758,53 @@ export function ApplicationForm({
                   onChange={(levels) => update({ levels })}
                 />
               </div>
-            </div>
+            </details>
           </>
         ) : (
           <>
-            <Availability profile={profile} update={update} {...dates} />
+            <Availability
+              profile={profile}
+              update={update}
+              quickStart={!application && (!practice || newDemo)}
+              {...dates}
+            />
             {application && dates && (
               <ScheduleWarnings schedule={profile} initial={application.profile} {...dates} />
             )}
-            <ListingReview teacher={draftTeacher} open={() => setPreview(true)} />
+            <ApplicationSummary
+              compact={!!profile.bio.trim() && (!!application || (!!practice && !newDemo))}
+              teacher={draftTeacher}
+              drafted={!profile.bio.trim()}
+              editIntro={() => {
+                if (!profile.bio.trim()) {
+                  update({ bio: listing.bio, bioZh: listing.bioZh });
+                  setShowChinese(true);
+                }
+                setShowIntro(true);
+                focusBio.current = true;
+                changeStep(0);
+              }}
+              editTeaching={() => changeStep(1)}
+            />
+            <ListingReview
+              teacher={draftTeacher}
+              open={() => {
+                setReviewed(true);
+                setPreview(true);
+              }}
+            />
             {application?.status === "approved" && (
               <p className="hint">
                 {zh
                   ? "重新提交后，资料将暂时隐藏，直至再次通过审核。已有预约仍保留在教师工作台。"
-                  : "Submitting changes hides your profile until it is reviewed again. Existing bookings stay in your teacher space."}
+                  : "Submitting changes hides your profile until it is reviewed again. Existing bookings stay in your teacher space."}{" "}
+                {application.replyReview
+                  ? zh
+                    ? "重新提交完整资料还会取消单独的讲解审核。"
+                    : "Submitting the full profile also cancels your separate reply review."
+                  : zh
+                    ? "只需更新讲解？请在教师工作台单独提交，审核期间可正常接课。"
+                    : "Only changing replies? Use Teaching replies in your teacher space to stay listed during review."}
               </p>
             )}
             <label className="consent">
@@ -711,34 +868,57 @@ export function ApplicationForm({
                 {zh ? "返回" : "Back"}
               </button>
             )}
-            <button type="submit" disabled={pending} className="button primary">
-              {pending ? (
-                <Busy label={zh ? "正在保存" : "Saving"} />
-              ) : step < 2 ? (
-                zh ? (
-                  "下一步"
+            {step === 2 && !reviewed && !confirm ? (
+              <button
+                key="review"
+                type="button"
+                className="button primary"
+                disabled={pending}
+                onClick={() => {
+                  if (!profileSchema.safeParse(listing).success) {
+                    void submit();
+                    return;
+                  }
+                  const details = document.querySelector<HTMLDetailsElement>(".check-existing");
+                  if (details) details.open = true;
+                  const review = document.querySelector<HTMLElement>(".application-summary h2");
+                  setReviewed(true);
+                  review?.focus({ preventScroll: true });
+                  review?.scrollIntoView({ block: "start" });
+                }}
+              >
+                {zh ? "预览并确认" : "Review & confirm"}
+              </button>
+            ) : (
+              <button type="submit" disabled={pending} className="button primary">
+                {pending ? (
+                  <Busy label={zh ? "正在保存" : "Saving"} />
+                ) : step < 2 ? (
+                  zh ? (
+                    "下一步"
+                  ) : (
+                    "Continue"
+                  )
+                ) : practice ? (
+                  zh ? (
+                    "模拟提交"
+                  ) : (
+                    "Try submitting"
+                  )
+                ) : zh ? (
+                  "提交申请"
                 ) : (
-                  "Continue"
-                )
-              ) : practice ? (
-                zh ? (
-                  "模拟提交"
-                ) : (
-                  "Try submitting"
-                )
-              ) : zh ? (
-                "提交申请"
-              ) : (
-                "Submit application"
-              )}
-            </button>
+                  "Submit application"
+                )}
+              </button>
+            )}
           </div>
         </div>
       </LocalizedForm>
       {preview && <ProfileDialog teacher={draftTeacher} preview onClose={() => setPreview(false)} />}
       <aside className="panel teach-preview">
         <h2>{zh ? "资料预览" : "Profile preview"}</h2>
-        <Portrait teacher={{ ...draftTeacher, name: profile.name || "?" }} />
+        <Portrait teacher={draftTeacher} />
         <h3>{zh ? profile.name || "你的姓名" : profile.name || "Your name"}</h3>
         <p>
           {zh
@@ -755,8 +935,8 @@ export function ApplicationForm({
         </div>
         <p>
           {zh
-            ? teacherBio(profile) || "告诉学生你会怎样帮助他们进步。"
-            : profile.bio || "Tell students how you’ll help them make progress."}
+            ? teacherBio(listing) || "选择考试类别和单项后，这里会显示简介。"
+            : listing.bio || "Choose your test and skills to preview your introduction."}
         </p>
         {!!profile.expertise?.length && (
           <p>
@@ -777,7 +957,15 @@ export function ApplicationForm({
           </p>
         )}
         <div className="price">
-          <strong>${profile.rate || 0}</strong> {zh ? "/ 50 分钟" : "/ 50 min"}
+          {Number.isFinite(profile.rate) ? (
+            <>
+              <strong>${profile.rate}</strong> {zh ? "/ 50 分钟" : "/ 50 min"}
+            </>
+          ) : (
+            <span className="fine">
+              {zh ? "下一步填写每节课的价格" : "Set your lesson price in the next step"}
+            </span>
+          )}
         </div>
       </aside>
     </div>
@@ -796,7 +984,7 @@ const statusCopy = {
   ],
   paused: ["Hidden", "Your profile is hidden. Submit it for review when you’re ready to teach."],
 };
-type Action = "approve" | "pause" | "decline" | "withdraw";
+type Action = "approve" | "approve-profile" | "pause" | "decline" | "withdraw";
 
 function ApplicationPanel({
   application: app,
@@ -812,6 +1000,7 @@ function ApplicationPanel({
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [confirm, setConfirm] = useState<Action | null>(null);
+  const [revision, setRevision] = useState<Reason>();
   const { profile: p, status } = app;
   const standalone = edit && status !== "approved";
   const [checking, setChecking] = useState(false);
@@ -824,10 +1013,16 @@ function ApplicationPanel({
     }
   }
   async function act(action: Action) {
+    if (pending || (action === "approve-profile" && !revision)) return;
     setPending(true);
     setError("");
     try {
-      await requestJson("/api/applications", "PATCH", { id: app.id, version: app.submitted, action });
+      await requestJson("/api/applications", "PATCH", {
+        id: app.id,
+        version: app.submitted,
+        action,
+        reason: action === "approve-profile" ? revision : undefined,
+      });
       await after();
     } catch (e) {
       setError((e as Error).message);
@@ -838,6 +1033,7 @@ function ApplicationPanel({
   }
   const actions: Record<Action, string> = {
     approve: "Approve & list",
+    "approve-profile": zh ? "仅发布资料" : "Profile only",
     decline: "Decline",
     pause: "Hide profile",
     withdraw: "Withdraw",
@@ -983,10 +1179,37 @@ function ApplicationPanel({
           {problemText(error)}
         </p>
       )}
+      {status === "approved" && !edit && (
+        <ReviewReplies key={app.replyReview?.id} app={app} after={after} />
+      )}
+      {confirm === "approve-profile" && (
+        <div className="review-proposal">
+          <p>
+            {zh
+              ? "立即上线教师资料，所有讲解将单独退回老师修改。修改后需再次审核。"
+              : "List the teacher now. All replies will stay private until the teacher revises them and a reviewer approves them."}
+          </p>
+          <RevisionReason reason={revision} pick={setRevision} />
+        </div>
+      )}
       {confirm ? (
         <div className="row">
-          <button className="button compact primary" disabled={pending} onClick={() => act(confirm)}>
-            {zh ? `确认${tr(actions[confirm])}` : <>Confirm {actions[confirm].toLowerCase()}</>}
+          <button
+            className="button compact primary"
+            disabled={pending || (confirm === "approve-profile" && !revision)}
+            onClick={() => act(confirm)}
+          >
+            {confirm === "approve-profile" ? (
+              zh ? (
+                "确认仅发布资料"
+              ) : (
+                "List without replies"
+              )
+            ) : zh ? (
+              `确认${tr(actions[confirm])}`
+            ) : (
+              <>Confirm {actions[confirm].toLowerCase()}</>
+            )}
           </button>
           <button className="subtle" disabled={pending} onClick={() => setConfirm(null)}>
             {zh ? "取消" : "Cancel"}
@@ -1011,6 +1234,18 @@ function ApplicationPanel({
                   <Check size={16} />
                   {zh ? "通过并上线" : <>Approve & list</>}
                 </button>
+                {!!p.demonstrations?.length && (
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => {
+                      setRevision(undefined);
+                      setConfirm("approve-profile");
+                    }}
+                  >
+                    {zh ? "通过资料，退回讲解" : "Approve profile, return replies"}
+                  </button>
+                )}
                 <button className="text-link danger" onClick={() => setConfirm("decline")}>
                   {zh ? "拒绝" : "Decline"}
                 </button>
@@ -1121,7 +1356,17 @@ export function Teach() {
     });
     if (draft) {
       const updated = { ...draft, profile: { ...draft.profile, ...schedule } };
-      writeTeacherDraft({ ...account, application: { ...applicant, submitted: revision } }, updated);
+      writeTeacherDraft(
+        {
+          ...account,
+          application: {
+            ...applicant,
+            profile: { ...applicant.profile, ...schedule },
+            submitted: revision,
+          },
+        },
+        updated,
+      );
       setDraft(updated);
     }
     await refresh();
@@ -1155,6 +1400,23 @@ export function Teach() {
                 saveHours={listed ? changeHours : undefined}
                 sidebar={listed ? application : undefined}
                 notice={banner}
+                teachingReplies={
+                  listed && (
+                    <TeacherReplies
+                      key={
+                        applicant.id +
+                        ":" +
+                        applicant.submitted +
+                        ":" +
+                        applicant.replyReview?.id +
+                        ":" +
+                        applicant.replyReview?.reason
+                      }
+                      app={applicant}
+                      after={refresh}
+                    />
+                  )
+                }
               >
                 {!listed && application}
                 {(listed || !!account?.teaching.length) && <Reservations teaching />}
@@ -1166,23 +1428,21 @@ export function Teach() {
                   <h1>{zh ? "让学生先看见你的教法" : "Let students see how you teach"}</h1>
                   <p>
                     {zh
-                      ? "用一道题展示你的讲解。学生可以先匿名对比教法，再根据自己的目标和时间选择老师。你可以自主定价和排课。"
-                      : "Show how you’d help with a single IELTS answer. Students can compare your feedback before they see your name and price. Set your own schedule and rate."}
+                      ? "用三步建立资料。你决定教什么、何时上课、如何收费。可以先提交，之后再补充讲解示例。"
+                      : "Build a profile in three steps. You choose what to teach, when you’re free and what to charge. Add an example now or later."}
                   </p>
                   <ul>
                     <li>
                       <CircleCheck />
-                      {zh
-                        ? "创建主页，按需添加讲解示例"
-                        : "Build a profile with optional teaching examples"}
+                      {zh ? "填写姓名、所在国家或地区和语言" : "Add your name, country and languages"}
                     </li>
                     <li>
                       <CircleCheck />
-                      {zh ? "选择可授课的时段" : "Choose the times you can teach"}
+                      {zh ? "填写资质、教学单项和课价" : "Set qualifications, skills and rate"}
                     </li>
                     <li>
                       <CircleCheck />
-                      {zh ? "通过审核后处理学生预约" : "Review requests after approval"}
+                      {zh ? "选择授课时间，预览后提交审核" : "Choose hours and review your listing"}
                     </li>
                   </ul>
                   {banner}
@@ -1198,10 +1458,14 @@ export function Teach() {
                           {zh ? "登录并申请" : "Sign in to apply"}
                         </a>
                       ))}
-                    <a className={offline ? "button primary" : "text-link"} href="#teacher-demo">
-                      {zh ? "体验教师端演示" : "Try teacher demo"}
+                    <a className={offline ? "button primary" : "text-link"} href="#apply-demo">
+                      {zh ? "体验新老师入驻" : "Try teacher signup"}
+                    </a>
+                    <a className="text-link" href="#teacher-demo">
+                      {zh ? "查看教师工作台" : "Explore teacher workspace"}
                     </a>
                   </div>
+                  <StyleSources />
                   <p className="fine">
                     {zh
                       ? offline
@@ -1251,7 +1515,8 @@ export function Review() {
   useEffect(() => {
     if (account?.reviewer) void reload();
   }, [account?.reviewer, reload]);
-  const filtered = apps?.filter((a) => all || a.status === "pending");
+  const waiting = apps?.filter((a) => a.status === "pending" || a.replyReview?.reason === null);
+  const filtered = all ? apps : waiting;
   if (loading)
     return (
       <div className="wrap page-space">
@@ -1296,11 +1561,7 @@ export function Review() {
         </div>
         <div className="options review-tabs">
           <button aria-pressed={!all} onClick={() => setAll(false)}>
-            {zh ? (
-              `待审核（${apps?.filter((a) => a.status === "pending").length ?? 0}）`
-            ) : (
-              <>Pending ({apps?.filter((a) => a.status === "pending").length ?? 0})</>
-            )}
+            {zh ? `待审核（${waiting?.length ?? 0}）` : <>Pending ({waiting?.length ?? 0})</>}
           </button>
           <button aria-pressed={all} onClick={() => setAll(true)}>
             {zh ? "全部资料" : "All profiles"}

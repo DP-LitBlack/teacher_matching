@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CalendarDays, CalendarOff, ChevronDown, CircleAlert, Clock3, RotateCcw } from "lucide-react";
 import { days } from "@/lib/model";
+import { scheduleSchema } from "@/lib/validation";
 import {
   dateKey,
   day,
@@ -87,16 +88,41 @@ export function ScheduleWarnings({
 export function Availability({
   profile,
   update,
+  quickStart = false,
   appointments = [],
   suggestions = [],
 }: {
   profile: TeachingSchedule;
   update: (patch: Partial<TeachingSchedule>) => void;
+  quickStart?: boolean;
   appointments?: number[];
   suggestions?: number[];
 }) {
   const { zh, tr } = useLanguage();
   const [editing, setEditing] = useState<number | null>(null);
+  // Keep a preset reversible. Once the teacher adjusts it, their selections
+  // are ordinary custom hours and can no longer be cleared by a shortcut.
+  const [preset, setPreset] = useState(false);
+  const [compact, setCompact] = useState(
+    () =>
+      quickStart &&
+      !profile.customHours &&
+      scheduleSchema.safeParse({
+        zone: profile.zone,
+        weekdays: profile.weekdays,
+        hours: profile.hours,
+        customHours: profile.customHours,
+        closedDates: profile.closedDates,
+      }).success,
+  );
+  const focusControl = (selector: string) =>
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus());
+  const applySchedule = (weekdays: number[], hours: number[]) => {
+    update({ weekdays, hours });
+    setCompact(true);
+    setPreset(true);
+    focusControl(".chosen-hours button");
+  };
   const [showLate, setShowLate] = useState(() =>
     [...profile.hours, ...Object.values(profile.customHours ?? {}).flat()].some(
       (h) => h !== undefined && h < 6,
@@ -132,135 +158,198 @@ export function Availability({
           : "Set your weekly teaching hours. Students see them in their own time zone."}
       </p>
       <TimeZone value={profile.zone} onChange={(zone) => update({ zone })} />
-      <fieldset className="field day-field" id="teaching-days">
-        <legend>
-          <CalendarDays aria-hidden="true" size={17} />
-          {zh ? "每周授课日" : "Teaching days"}
-        </legend>
-        <div
-          className="options teach-days"
-          role="group"
-          aria-label={zh ? "每周授课日" : "Teaching days"}
-        >
-          {weekdaysInOrder.map((i) => (
+      {compact ? (
+        <div className="chosen-hours">
+          <div role="status">
+            <ScheduleSummary profile={profile} />
+          </div>
+          <div className="row">
             <button
-              key={i}
               type="button"
-              aria-pressed={profile.weekdays.includes(i)}
-              onClick={() => setDays(toggle(profile.weekdays, i))}
-            >
-              {tr(days[i])}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="field hour-field" id="teaching-hours">
-        <legend>
-          <Clock3 aria-hidden="true" size={17} />
-          {zh ? "上课开始时间" : "Lesson start times"}
-        </legend>
-        {!!profile.weekdays.length && (!!profile.hours.length || !!count) ? (
-          <div className="hour-selector">
-            <Select
-              value={selected ?? ""}
-              aria-label={zh ? "要设置的日期" : "Set hours for"}
-              onChange={(e) => {
-                const day = e.target.value === "" ? null : Number(e.target.value);
-                setEditing(day);
-                if ((day === null ? profile.hours : hoursForDay(profile, day)).some((h) => h < 6))
-                  setShowLate(true);
+              className="text-link"
+              onClick={() => {
+                setCompact(false);
+                setPreset(false);
+                focusControl("#teaching-days button[aria-pressed='true']");
               }}
             >
-              <option value="">{zh ? "常规时间" : "Regular hours"}</option>
-              {weekdaysInOrder
-                .filter((day) => profile.weekdays.includes(day))
-                .map((day) => (
-                  <option key={day} value={day}>
-                    {tr(days[day])}
-                    {custom[day] ? (zh ? " · 已单独设置" : " · Custom") : ""}
-                  </option>
-                ))}
-            </Select>
-            {selected === null ? (
-              <span className="fine">
-                {zh ? "某天时间不同？请在这里选择该天。" : "Different hours on one day? Select it here."}
-              </span>
-            ) : hasOverride ? (
-              <button type="button" className="text-link" onClick={() => useHours()}>
+              {zh ? "调整授课时间" : "Adjust hours"}
+            </button>
+            {preset && (
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  update({ weekdays: [], hours: [] });
+                  setCompact(false);
+                  setPreset(false);
+                  focusControl(".weekly-presets button");
+                }}
+              >
                 <RotateCcw size={15} />
-                {zh ? "恢复常规时间" : "Use regular hours"}
+                {zh ? "撤销" : "Undo"}
               </button>
-            ) : (
-              <span className="fine">
-                {zh
-                  ? "当前使用常规时间。修改仅影响" + scheduleLabel + "。"
-                  : "Using regular hours. Changes apply to " + scheduleLabel + " only."}
-              </span>
             )}
           </div>
-        ) : (
-          <p className="fine">
-            {zh
-              ? "先选常规时间，再为不同的授课日单独设置。"
-              : "Choose your regular hours first. You can customize individual days."}
-          </p>
-        )}
-        <div className="options teach-hours" role="group" aria-label={zh ? "上课时间" : "Start times"}>
-          {hours
-            .filter((h) => h >= 6 || showLate)
-            .map((h) => (
-              <button
-                key={h}
-                type="button"
-                onClick={() => useHours(toggle(current, h))}
-                aria-pressed={current.includes(h)}
-              >
-                {hourLabel(h, zh)}
-              </button>
-            ))}
         </div>
-        <div className="hours-footer">
-          <button
-            type="button"
-            aria-expanded={showLate}
-            className="text-link"
-            onClick={() => setShowLate(!showLate)}
-          >
-            {zh ? "凌晨 0–5 点" : "Midnight to 5 am"} <ChevronDown size={16} />
-          </button>
-          <span className="fine">
-            {zh ? current.length + " 个已选时段" : current.length + " selected"}
-            {!showLate && current.some((h) => h < 6) ? (zh ? "（含凌晨）" : " (incl. overnight)") : ""}
-          </span>
-        </div>
-        {count > 0 && (
-          <div className="week-summary">
-            <div>
-              {zh ? "每周时间表" : "Weekly schedule"}
-              {selected !== null && (
+      ) : (
+        <>
+          {quickStart && !profile.weekdays.length && !profile.hours.length && (
+            <div className="weekly-presets">
+              <b>{zh ? "一键选择，或在下方自选" : "Start with a schedule or choose your own below"}</b>
+              <div>
+                <button type="button" onClick={() => applySchedule([1, 3], [18, 19])}>
+                  <strong>{zh ? "周一、周三" : "Mon & Wed"}</strong>
+                  {zh ? "18:00、19:00" : "6 pm & 7 pm"}
+                </button>
+                <button type="button" onClick={() => applySchedule([6, 0], [9, 10])}>
+                  <strong>{zh ? "周六、周日" : "Sat & Sun"}</strong>
+                  {zh ? "09:00、10:00" : "9 am & 10 am"}
+                </button>
+              </div>
+            </div>
+          )}
+          <fieldset className="field day-field" id="teaching-days">
+            <legend>
+              <CalendarDays aria-hidden="true" size={17} />
+              {zh ? "每周授课日" : "Teaching days"}
+            </legend>
+            <div
+              className="options teach-days"
+              role="group"
+              aria-label={zh ? "每周授课日" : "Teaching days"}
+            >
+              {weekdaysInOrder.map((i) => (
                 <button
+                  key={i}
                   type="button"
-                  className="text-link"
-                  onClick={() => {
-                    setEditing(null);
-                    if (profile.hours.some((h) => h < 6)) setShowLate(true);
+                  aria-pressed={profile.weekdays.includes(i)}
+                  onClick={() => setDays(toggle(profile.weekdays, i))}
+                >
+                  {tr(days[i])}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="field hour-field" id="teaching-hours">
+            <legend>
+              <Clock3 aria-hidden="true" size={17} />
+              {zh ? "上课开始时间" : "Lesson start times"}
+            </legend>
+            {!!profile.weekdays.length && (!!profile.hours.length || !!count) ? (
+              <div className="hour-selector">
+                <Select
+                  value={selected ?? ""}
+                  aria-label={zh ? "要设置的日期" : "Set hours for"}
+                  onChange={(e) => {
+                    const day = e.target.value === "" ? null : Number(e.target.value);
+                    setEditing(day);
+                    if ((day === null ? profile.hours : hoursForDay(profile, day)).some((h) => h < 6))
+                      setShowLate(true);
                   }}
                 >
-                  {zh ? "返回常规时间" : "Back to regular hours"}
-                </button>
-              )}
-            </div>
-            <ScheduleSummary profile={profile} />
-            {empty !== undefined && (
-              <p className="error" role="alert">
+                  <option value="">{zh ? "常规时间" : "Regular hours"}</option>
+                  {weekdaysInOrder
+                    .filter((day) => profile.weekdays.includes(day))
+                    .map((day) => (
+                      <option key={day} value={day}>
+                        {tr(days[day])}
+                        {custom[day] ? (zh ? " · 已单独设置" : " · Custom") : ""}
+                      </option>
+                    ))}
+                </Select>
+                {selected === null ? (
+                  <span className="fine">
+                    {zh
+                      ? "某天时间不同？请在这里选择该天。"
+                      : "Different hours on one day? Select it here."}
+                  </span>
+                ) : hasOverride ? (
+                  <button type="button" className="text-link" onClick={() => useHours()}>
+                    <RotateCcw size={15} />
+                    {zh ? "恢复常规时间" : "Use regular hours"}
+                  </button>
+                ) : (
+                  <span className="fine">
+                    {zh
+                      ? "当前使用常规时间。修改仅影响" + scheduleLabel + "。"
+                      : "Using regular hours. Changes apply to " + scheduleLabel + " only."}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <p className="fine">
                 {zh
-                  ? "请为" + tr(days[empty]) + "选择时间，或取消该授课日。"
-                  : "Choose a time for " + days[empty] + " or deselect that day."}
+                  ? "先选常规时间，再为不同的授课日单独设置。"
+                  : "Choose your regular hours first. You can customize individual days."}
               </p>
             )}
-          </div>
-        )}
-      </fieldset>
+            <div
+              className="options teach-hours"
+              role="group"
+              aria-label={zh ? "上课时间" : "Start times"}
+            >
+              {hours
+                .filter((h) => h >= 6 || showLate)
+                .map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => useHours(toggle(current, h))}
+                    aria-pressed={current.includes(h)}
+                  >
+                    {hourLabel(h, zh)}
+                  </button>
+                ))}
+            </div>
+            <div className="hours-footer">
+              <button
+                type="button"
+                aria-expanded={showLate}
+                className="text-link"
+                onClick={() => setShowLate(!showLate)}
+              >
+                {zh ? "凌晨 0–5 点" : "Midnight to 5 am"} <ChevronDown size={16} />
+              </button>
+              <span className="fine">
+                {zh ? current.length + " 个已选时段" : current.length + " selected"}
+                {!showLate && current.some((h) => h < 6)
+                  ? zh
+                    ? "（含凌晨）"
+                    : " (incl. overnight)"
+                  : ""}
+              </span>
+            </div>
+            {count > 0 && (
+              <div className="week-summary">
+                <div>
+                  {zh ? "每周时间表" : "Weekly schedule"}
+                  {selected !== null && (
+                    <button
+                      type="button"
+                      className="text-link"
+                      onClick={() => {
+                        setEditing(null);
+                        if (profile.hours.some((h) => h < 6)) setShowLate(true);
+                      }}
+                    >
+                      {zh ? "返回常规时间" : "Back to regular hours"}
+                    </button>
+                  )}
+                </div>
+                <ScheduleSummary profile={profile} />
+                {empty !== undefined && (
+                  <p className="error" role="alert">
+                    {zh
+                      ? "请为" + tr(days[empty]) + "选择时间，或取消该授课日。"
+                      : "Choose a time for " + days[empty] + " or deselect that day."}
+                  </p>
+                )}
+              </div>
+            )}
+          </fieldset>
+        </>
+      )}
       <DaysOff profile={profile} update={update} appointments={appointments} suggestions={suggestions} />
     </>
   );

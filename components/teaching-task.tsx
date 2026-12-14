@@ -33,7 +33,17 @@ export function TeachingPrompt({ skill }: { skill: Skill }) {
   );
 }
 
-export function PublishedReplies({ profile, review = false }: { profile: Profile; review?: boolean }) {
+export function PublishedReplies({
+  profile,
+  review = false,
+  preview = false,
+  sample = false,
+}: {
+  profile: Profile;
+  review?: boolean;
+  preview?: boolean;
+  sample?: boolean;
+}) {
   const { zh, tr } = useLanguage();
   const samples = profile.skills.map((skill) => sampleFor(profile, skill)).filter((v) => !!v);
   if (!samples.length) return null;
@@ -42,6 +52,21 @@ export function PublishedReplies({ profile, review = false }: { profile: Profile
       <summary>
         {zh ? "看看这位老师怎么讲" : "See how this teacher explains it"} <span>{samples.length}</span>
       </summary>
+      {!review && (
+        <p className="reply-origin">
+          {preview
+            ? zh
+              ? "学生预览 · 提交审核前请核对下方教法和原文。"
+              : "Student preview · Check the approach and wording before submitting."
+            : sample
+              ? zh
+                ? "演示讲解 · 使用模拟教师资料。"
+                : "Demo replies from a simulated profile."
+              : zh
+                ? "老师本人撰写并标注教法，审核后展示。仅代表这道题的讲解。"
+                : "The teacher wrote and labeled these replies. Each was reviewed before listing and shows one example of their teaching."}
+        </p>
+      )}
       {samples.map(({ skill, style, reply, replyZh }) => (
         <div className="published-example" key={skill}>
           <TeachingPrompt skill={skill} />

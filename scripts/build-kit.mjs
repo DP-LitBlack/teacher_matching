@@ -1,5 +1,6 @@
 // Create a presentation from the offline app and synthetic evaluation. No database,
 // environment file, contact details, or application source enter this archive.
+import { showTeacherSignup } from "./demo-signup.mjs";
 import { demoLabels } from "./demo-labels.mjs";
 import { chromium } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -312,6 +313,20 @@ try {
     await page.locator(".teacher-card").first().waitFor();
     await page.setViewportSize({ width: 390, height: 1080 });
     await capture("22-Mobile-directory");
+    await page.setViewportSize({ width: 1440, height: 1150 });
+    await page.goto(pageUrl.href + "#apply-demo");
+    await showTeacherSignup(page, zh, async (view, file) => {
+      if (!file) return;
+      const height = {
+        "signup-start": 1100,
+        "signup-review": 1520,
+        "signup-impact": 1410,
+        "signup-student": 1360,
+      }[view];
+      await page.setViewportSize({ width: 1440, height });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await capture(file);
+    });
 
     const outline = readFileSync(resolve(root, "docs/walkthrough" + locale + ".md"), "utf8")
       .trim()
@@ -371,6 +386,10 @@ try {
           "教师主页预览",
           "手机首页",
           "手机找老师",
+          "新老师入驻",
+          "核对双语资料",
+          "讲解如何影响匹配",
+          "学生眼中的新老师",
         ]
       : [
           "Homepage",
@@ -413,6 +432,10 @@ try {
           "Teacher preview",
           "Mobile home",
           "Mobile directory",
+          "New teacher signup",
+          "Bilingual profile check",
+          "How one reply affects fit",
+          "A student’s view of a new teacher",
         ];
     if (titles.length !== list.length) throw Error("Check screenshot titles");
     const gallery = list
@@ -433,6 +456,7 @@ try {
       feedback: zh ? "打开讲解对比" : "Compare feedback",
       student: l("Start student demo"),
       report: l("Matching review"),
+      signup: zh ? "体验新老师入驻" : "Try teacher signup",
       teacher: zh ? "打开教师端演示" : "Start teacher demo",
       icon,
       walkthrough: outline,
@@ -482,18 +506,19 @@ try {
       [fields.feedback, "#feedback"],
       ["Open match lab", ".lab-board"],
       [fields.teacher, ".teacher-demo-head"],
+      [fields.signup, "#teacher-name"],
       ["Matching review", ".summary"],
     ]) {
       const [target] = await Promise.all([
         context.waitForEvent("page"),
         page
           .getByRole("link", {
-            name: label === fields.teacher || label === fields.feedback ? label : l(label),
+            name: [fields.teacher, fields.signup, fields.feedback].includes(label) ? label : l(label),
           })
           .click(),
       ]);
       await target.locator(selector).waitFor();
-      if (selector === ".lab-board" || selector === ".teacher-demo-head")
+      if ([".lab-board", ".teacher-demo-head", "#teacher-name"].includes(selector))
         await target.locator(".replay-clock").waitFor();
       if (selector === "#feedback") {
         await target.waitForFunction(() => document.activeElement?.id === "feedback");

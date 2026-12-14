@@ -1,4 +1,5 @@
 "use client";
+import { demoTeacherId } from "@/lib/teacher-onboarding";
 import { useLanguage } from "./language";
 
 import { useMemo } from "react";
@@ -127,7 +128,7 @@ export function Lab({
 }) {
   const { tr, zh } = useLanguage();
 
-  const { now } = useMarket();
+  const { now, teachers: tourTeachers } = useMarket();
   const { index, option } = selection;
   const current = scenarios[index];
   const choose = (choice: LabChoice) => {
@@ -290,7 +291,19 @@ export function Lab({
                 </div>
               </div>
               <div className="lab-next">
-                <span>{zh ? `${emphasis} · 示例数据` : <>{emphasis} · Sample data</>}</span>
+                <span>
+                  {tourTeachers.some((t) => t.id === demoTeacherId) ? (
+                    zh ? (
+                      "实验使用固定示例。打开计划后，还会加入你模拟注册的老师。"
+                    ) : (
+                      "The lab uses a fixed sample. Opening this plan also includes your demo listing."
+                    )
+                  ) : zh ? (
+                    `${emphasis} · 示例数据`
+                  ) : (
+                    <>{emphasis} · Sample data</>
+                  )}
+                </span>
                 <button className="button primary compact" onClick={() => open(after, teachers)}>
                   {zh ? "查看这份学习计划" : "Explore this plan"}
                   <ArrowRight size={17} />

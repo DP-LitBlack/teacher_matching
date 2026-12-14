@@ -298,6 +298,7 @@ test("native teacher validation and the translated profile stay in sync with a l
   await context.setOffline(true);
   await page.goto(file + "?lang=zh#teacher-demo");
   await button(page, "体验入驻申请").click();
+  await page.locator(".custom-bio>summary").click();
   const field = page.locator(".second-bio textarea");
   await field.fill("请补全");
   await button(page, "下一步").click();

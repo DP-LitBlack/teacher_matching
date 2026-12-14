@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Eye, CalendarDays } from "lucide-react";
 import { demoGoals, skills, slotLabel, type Goals, type Skill, type Teacher } from "@/lib/model";
 import { switchGap } from "@/lib/advice";
-import { availableSlots, weeklyStarts } from "@/lib/schedule";
+import { availableSlots, bookingLeadHours, bookingWindowDays, weeklyStarts } from "@/lib/schedule";
 import { packageLabel } from "@/lib/match";
 import { sampleFor, styleName } from "@/lib/teaching-samples";
 import { teacherOffer } from "@/lib/offers";
@@ -267,11 +267,10 @@ export function ListingReview({ teacher, open }: { teacher: Teacher; open: () =>
           <p className="fine">
             {zh
               ? slots
-                ? "暂不考虑已有预约，未来两周有 " + upcoming.length + " 个时段可安排第一节课。"
+                ? `未来 ${bookingWindowDays} 天有 ${upcoming.length} 个首课时段，未扣除已有预约。学生需至少提前 ${bookingLeadHours} 小时预约。`
                 : "至少选择一天和一个上课时间，即可预览。"
               : slots
-                ? upcoming.length +
-                  " possible first lessons in the next two weeks, before other bookings."
+                ? `${upcoming.length} possible ${upcoming.length === 1 ? "start" : "starts"} in the next ${bookingWindowDays} days, before other bookings. Students book at least ${bookingLeadHours} hours ahead.`
                 : "Select at least one day and one start time to preview your listing."}
           </p>
         </div>

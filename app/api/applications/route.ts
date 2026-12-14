@@ -9,10 +9,11 @@ import {
   json,
   Problem,
   readBody,
-  teacherColumns,
+  applicationColumns,
   type TeacherRow,
 } from "@/lib/server";
 import { profileSchema } from "@/lib/validation";
+import { returnReasons } from "@/lib/teaching-samples";
 
 export const dynamic = "force-dynamic";
 const application = z
@@ -27,15 +28,17 @@ const review = z
   .object({
     id: z.string().uuid(),
     version: z.number().int(),
-    action: z.enum(["approve", "decline", "pause", "withdraw"]),
+    action: z.enum(["approve", "approve-profile", "decline", "pause", "withdraw"]),
+    reason: z.enum(returnReasons).optional(),
   })
-  .strict();
+  .strict()
+  .refine((v) => (v.action === "approve-profile") === !!v.reason);
 
 export const GET = handle(async () => {
   const user = await identity();
   if (!isReviewer(user.email)) throw new Problem(403, "Only the site reviewer can see applications.");
   const result = await db
-    .prepare("SELECT " + teacherColumns + " FROM teachers ORDER BY submitted DESC")
+    .prepare("SELECT " + applicationColumns + " FROM teachers ORDER BY submitted DESC")
     .all<TeacherRow>();
   return json({ applications: result.results.map(applicationOf) });
 });
@@ -100,7 +103,7 @@ export const POST = handle(async (req) => {
 
 export const PATCH = handle(async (req) => {
   const user = await identity();
-  const { id, action, version } = review.parse(await readBody(req));
+  const { id, action, version, reason } = review.parse(await readBody(req));
   const row = await getTeacher(id);
   const own = row?.owner === user.userId;
   const reviewAllowed = isReviewer(user.email);
@@ -111,11 +114,42 @@ export const PATCH = handle(async (req) => {
     throw new Problem(403, "You can’t change this application.");
   if (
     row.submitted !== version ||
-    ((action === "approve" || action === "decline" || action === "withdraw") &&
+    ((action === "approve" ||
+      action === "approve-profile" ||
+      action === "decline" ||
+      action === "withdraw") &&
       row.status !== "pending") ||
     (action === "pause" && row.status !== "approved")
   )
     throw new Problem(409, "This application has changed. Refresh and try again.");
+  if (action === "approve-profile") {
+    const examples = profileSchema.parse(JSON.parse(row.profile)).demonstrations;
+    if (!examples?.length)
+      throw new Problem(409, "This application has changed. Refresh and try again.");
+    // A pending profile has no active reply review. Store the author's exact
+    // examples privately and list only the remaining fields in one D1 batch.
+    // The unique review ID makes a stale decision a no-op on both statements.
+    const reviewId = crypto.randomUUID();
+    const stamp = Math.max(Date.now(), version + 1);
+    const [, published] = await db.batch([
+      db
+        .prepare(
+          "INSERT INTO teacher_reply_reviews(teacher,id,submitted,replies,reason) " +
+            "SELECT id,?,?,?,? FROM teachers WHERE id=? AND submitted=? AND status='pending'",
+        )
+        .bind(reviewId, stamp, JSON.stringify(examples), reason!, id, version),
+      db
+        .prepare(
+          "UPDATE teachers SET status='approved',profile=json_remove(profile,'$.demonstrations'),submitted=? " +
+            "WHERE id=? AND submitted=? AND status='pending' " +
+            "AND EXISTS (SELECT 1 FROM teacher_reply_reviews WHERE teacher=teachers.id AND id=?)",
+        )
+        .bind(stamp, id, version, reviewId),
+    ]);
+    if (!published.meta.changes)
+      throw new Problem(409, "Someone has already reviewed this application.");
+    return json({ status: "approved" });
+  }
   const next = { approve: "approved", decline: "declined", pause: "paused", withdraw: "paused" }[action];
   const update = await db
     .prepare("UPDATE teachers SET status=? WHERE id=? AND status=? AND submitted=?")

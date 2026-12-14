@@ -91,9 +91,15 @@ export type TeacherRow = {
   status: Application["status"];
   hasPhoto: number;
   owner: string;
+  replyReview?: string | null;
 };
 export const teacherColumns =
   "id, email, profile, status, submitted, owner, photo IS NOT NULL AS hasPhoto";
+// Read proposed text only for the listing owner or a reviewer. The public
+// catalog, matching and booking code query teacherColumns instead.
+export const applicationColumns =
+  teacherColumns +
+  ", (SELECT json_object('id',q.id,'submitted',q.submitted,'replies',json(q.replies),'reason',q.reason) FROM teacher_reply_reviews q WHERE q.teacher=teachers.id) AS replyReview";
 export const photoOf = (row: TeacherRow) =>
   row.hasPhoto ? "/api/photo?id=" + encodeURIComponent(row.id) + "&v=" + row.submitted : undefined;
 export const applicationOf = (row: TeacherRow): Application => ({
@@ -103,6 +109,7 @@ export const applicationOf = (row: TeacherRow): Application => ({
   submitted: row.submitted,
   status: row.status,
   photo: photoOf(row),
+  replyReview: row.replyReview ? JSON.parse(row.replyReview) : undefined,
 });
 export async function getTeacher(id: string) {
   return await db

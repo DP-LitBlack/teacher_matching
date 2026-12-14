@@ -1,5 +1,6 @@
 "use client";
 import { PublishedReplies } from "./teaching-task";
+import { StyleSources } from "./style-sources";
 import { useLanguage } from "./language";
 
 import { useMemo, useRef, useState } from "react";
@@ -29,6 +30,7 @@ import {
 import { flags } from "@/lib/examples";
 import { packageLabel, type RankedTeacher } from "@/lib/match";
 import { directoryMatches, teacherOffer } from "@/lib/offers";
+import { bookingWindowDays } from "@/lib/schedule";
 import { ComparePair } from "./compare";
 import { Dialog, Empty, Favorite, Portrait, Select, StartLink, useMarket } from "./shared";
 
@@ -713,29 +715,41 @@ export function ProfileDialog({
           {zh ? `跟 ${firstName(teacher.name)} 上课` : <>Lessons with {firstName(teacher.name)}</>}
         </h3>
         <p>{teacherBio(teacher)}</p>
-        <PublishedReplies profile={teacher} />
+        {teacher.demonstrations?.length ? (
+          <PublishedReplies profile={teacher} preview={preview} sample={teacher.sample} />
+        ) : (
+          <p className="reply-origin">
+            {zh
+              ? "暂无讲解示例，暂不参与教法示例加分。"
+              : "No teaching reply yet. This profile earns no sample-based style points."}
+          </p>
+        )}
         {teacher.expertise?.length || teacher.methods?.length || teacher.levels?.length ? (
-          <dl className="approach-list">
-            {!!teacher.expertise?.length && (
-              <div>
-                <dt>{zh ? "教学专长" : "Specialties"}</dt>
-                <dd>{teacher.expertise.map((t) => tr(dimensions[t].label)).join(" · ")}</dd>
-              </div>
-            )}
-            {!!teacher.methods?.length && (
-              <div>
-                <dt>{zh ? "反馈方式" : "Feedback"}</dt>
-                <dd>{teacher.methods.map((m) => tr(teacherMethods[m])).join(" · ")}</dd>
-              </div>
-            )}
-            {!!teacher.levels?.length && (
-              <div>
-                <dt>{zh ? "适合的起点分数" : "Starting bands"}</dt>
-                <dd>{teacher.levels.map((l) => tr(stageLabels[l])).join(" · ")}</dd>
-              </div>
-            )}
-          </dl>
+          <>
+            <h3 className="declared-teaching">{zh ? "老师填写的教学信息" : "Listed by the teacher"}</h3>
+            <dl className="approach-list">
+              {!!teacher.expertise?.length && (
+                <div>
+                  <dt>{zh ? "教学专长" : "Specialties"}</dt>
+                  <dd>{teacher.expertise.map((t) => tr(dimensions[t].label)).join(" · ")}</dd>
+                </div>
+              )}
+              {!!teacher.methods?.length && (
+                <div>
+                  <dt>{zh ? "反馈方式" : "Feedback"}</dt>
+                  <dd>{teacher.methods.map((m) => tr(teacherMethods[m])).join(" · ")}</dd>
+                </div>
+              )}
+              {!!teacher.levels?.length && (
+                <div>
+                  <dt>{zh ? "适合的起点分数" : "Starting bands"}</dt>
+                  <dd>{teacher.levels.map((l) => tr(stageLabels[l])).join(" · ")}</dd>
+                </div>
+              )}
+            </dl>
+          </>
         ) : null}
+        <StyleSources />
         {matched && (
           <div className="profile-fit">
             <strong>
@@ -796,8 +810,8 @@ export function ProfileDialog({
                 {shownTime
                   ? localeSlot(shownTime, displayZone)
                   : zh
-                    ? "未来两周暂无空位"
-                    : "No openings in the next two weeks"}
+                    ? `未来 ${bookingWindowDays} 天暂无空位`
+                    : `No openings in the next ${bookingWindowDays} days`}
               </p>
             </div>
           </div>

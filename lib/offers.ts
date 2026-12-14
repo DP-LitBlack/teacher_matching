@@ -1,7 +1,7 @@
 import { chinese as cn } from "./i18n/labels";
 import { contrast, findMatches, skillsToTeach, type Recommendation, type RankedTeacher } from "./match";
 import { firstName, type Goals, type Skill, type Teacher } from "./model";
-import { availableSlots, suggestedSlot } from "./schedule";
+import { availableSlots, bookingWindowDays, suggestedSlot } from "./schedule";
 
 // Resolve equal prices in rank order, so the cheapest option has a stable identity.
 export function lowestPrice(options: RankedTeacher[]) {
@@ -103,7 +103,7 @@ export function teacherOffer(
               " 总预算。"
             : excluded.skills
               ? "这位老师的专长与学习重点不符。"
-              : "未来两周没有符合你时间安排的空位。"
+              : `未来 ${bookingWindowDays} 天没有符合你计划的空位。`
     : excluded.exam
       ? "This teacher doesn’t offer IELTS " + g.exam + "."
       : excluded.language
@@ -119,7 +119,7 @@ export function teacherOffer(
               " course limit."
             : excluded.skills
               ? "This teacher’s skills don’t overlap with your study priorities."
-              : "No openings fit your selected schedule in the next two weeks.";
+              : `No openings in the next ${bookingWindowDays} days fit your plan.`;
   if (excluded.course) {
     const lessonFocus = affordableFocus(teacher, g, plan);
     if (lessonFocus) {

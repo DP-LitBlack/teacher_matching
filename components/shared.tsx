@@ -20,6 +20,7 @@ import {
   RotateCcw,
   Menu,
   Sparkles,
+  UserRound,
   X,
 } from "lucide-react";
 import { agendaGroup } from "@/lib/agenda";
@@ -111,7 +112,15 @@ export function Header({ page, reset }: { page: string; reset: () => void }) {
               ["lab", "Match lab"],
               ["teacher-demo", "Teacher"],
             ].map(([route, label]) => (
-              <a key={route} href={"#" + route} aria-current={page === route ? "page" : undefined}>
+              <a
+                key={route}
+                href={"#" + route}
+                aria-current={
+                  page === route || (route === "teacher-demo" && page === "apply-demo")
+                    ? "page"
+                    : undefined
+                }
+              >
                 {tr(label)}
               </a>
             ))}
@@ -350,6 +359,10 @@ export function Portrait({
         />
       ) : teacher.photo ? (
         <img alt="" src={teacher.photo} className="headshot" />
+      ) : !teacher.name.trim() ? (
+        <span className="initials blank-portrait">
+          <UserRound strokeWidth={1.5} />
+        </span>
       ) : (
         <span
           className="initials"

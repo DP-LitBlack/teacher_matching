@@ -16,6 +16,7 @@
 @import "./reading.css";
 @import "./coaching.css";
 @import "./assessment.css";
+@import "./registration.css";
 
 :root {
   --ink: #101f3f;

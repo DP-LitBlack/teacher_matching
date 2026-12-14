@@ -102,17 +102,21 @@ const hourList = z
   .refine(unique, "Choose different start times.");
 const weeklyHours = z.record(z.enum(["0", "1", "2", "3", "4", "5", "6"]), hourList);
 const short = z.string().trim().min(2, "Enter at least two characters.").max(70);
+const privateText = "Remove contact details and links from your public profile.";
+export const bioMinimum = (text: string) =>
+  (text.match(/\p{Script=Han}/gu)?.length ?? 0) >= 10 ? 20 : 60;
 export const profileFields = z
   .object({
-    name: short,
-    country: short,
+    name: short.refine(anonymous, privateText),
+    country: short.refine(anonymous, privateText),
     languages: z
       .string()
       .trim()
       .min(2)
       .max(120)
+      .refine(anonymous, privateText)
       .refine((v) => spokenKeys(v).length > 0, "List at least one language you speak."),
-    qualification: z.string().trim().min(2).max(85),
+    qualification: z.string().trim().min(2).max(85).refine(anonymous, privateText),
     years: z.number().int().min(0).max(75),
     exams: z.array(z.enum(exams)).min(1, "Select a test type.").max(2).refine(unique),
     skills: z.array(z.enum(skills)).min(1, "Select a skill.").max(4).refine(unique),
@@ -125,12 +129,21 @@ export const profileFields = z
     methods: z.array(z.enum(methods)).max(3).refine(unique).optional(),
     levels: z.array(z.enum(stages)).max(3).refine(unique).optional(),
     rate: z.number().int().min(5, "Lesson price must be at least $5.").max(500),
-    bio: z.string().trim().min(60, "Describe your teaching in at least 60 characters.").max(800),
+    bio: z
+      .string()
+      .trim()
+      .max(800)
+      .refine(anonymous, privateText)
+      .refine(
+        (v) => v.length >= bioMinimum(v),
+        "Use 60 characters for English or 20 for Chinese, or leave this blank for a draft.",
+      ),
     bioZh: z
       .string()
       .trim()
       .min(20, "Enter at least 20 characters for the Chinese introduction.")
       .max(800)
+      .refine(anonymous, privateText)
       .optional(),
     zone: validZone,
     weekdays: z

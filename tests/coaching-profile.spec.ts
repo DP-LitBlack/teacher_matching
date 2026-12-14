@@ -101,6 +101,9 @@ test("an IELTS miss gets a fresh example, survives a bilingual resume and never 
   expect(await draft(page)).toBeNull();
   await button(page, "See the evidence").click();
   await expect(profile.locator(".profile-compare")).toHaveCount(2);
+  await expect(profile.locator(".style-coverage")).toContainText("eligible Writing teachers");
+  await profile.locator(".style-sources>summary").click();
+  await expect(profile.locator(".style-sources")).toContainText("three examples written by Bandwise");
   await expect(profile).toContainText("No extra weight from the check");
   await profile.locator(".profile-observation summary").first().click();
   await expect(profile).toContainText(q.choices[q.answer]);
@@ -147,6 +150,7 @@ test("success opens a second priority, and skipping a style keeps both answers w
   await expect(card).toContainText("Possible gap");
   await button(page, "See the evidence").click();
   await expect(card.locator(".profile-observation")).toHaveCount(2);
+  await expect(card.locator(".style-coverage")).toHaveCount(0);
   await expect(card).toContainText("One miss");
   const saved = await stored(page);
   expect(saved.feedbackStyle).toBeUndefined();
@@ -178,10 +182,12 @@ test("the direct Maya walkthrough is isolated and shows what guided coaching cha
   await button(page, "See the evidence").click();
   await page.locator(".profile-sample summary").click();
   await expect(page.locator(".profile-sample")).toContainText("cycle lanes");
+  await expect(page.locator(".style-coverage")).toContainText("2 of 4 eligible Writing teachers");
   await expect(page.locator(".profile-compare").last()).toContainText("$300 for 12 lessons");
   await expect(page.locator(".profile-signal")).toContainText("got the follow-up right");
   await language(page);
   await expect(page.locator(".profile-type")).toContainText("提问探索型");
+  await expect(page.locator(".style-coverage")).toContainText("4 位写作老师中，2 位");
   await language(page);
   await button(page, "Try booking with Daniel").click();
   await button(page, "Review booking").click();

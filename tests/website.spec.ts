@@ -918,6 +918,7 @@ test("teachers can reorder skills without losing their specialties and preview a
   await expect(order.locator("li").first()).toContainText("Writing");
   await pageButton(page, "Move Speaking up").click();
   await expect(order.locator("li").first()).toContainText("Speaking");
+  await page.locator(".teaching-extras>summary").click();
   await expect(pageButton(page, "Essay development")).toHaveAttribute("aria-pressed", "true");
   await checkLayout(page);
   await audit(page);
@@ -1248,6 +1249,7 @@ test.describe.serial("Teacher marketplace", () => {
     await pageButton(page, "Apply to teach").click();
     await page.getByLabel("Public name").fill("Morgan Lee");
     await page.getByLabel("Country").fill("Canada");
+    await page.locator(".custom-bio>summary").click();
     await page
       .getByLabel("Introduce yourself")
       .fill(
@@ -1267,9 +1269,12 @@ test.describe.serial("Teacher marketplace", () => {
     await expect(pageButton(page, "Remove")).toBeVisible();
     await pageButton(page, "Continue").click();
     await page.getByLabel("Qualification").fill("CELTA");
+    await page.getByLabel("Years teaching").fill("4");
+    await page.getByLabel(/Price per 50-minute/).fill("30");
     await pageButton(page, "Academic").click();
     await pageButton(page, "Writing").click();
     await pageButton(page, "Speaking").click();
+    await page.locator(".teaching-extras>summary").click();
     await pageButton(page, "Essay development").click();
     await pageButton(page, "Written corrections").click();
     await pageButton(page, "5.5 – 6.5").click();

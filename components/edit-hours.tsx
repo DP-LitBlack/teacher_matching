@@ -5,7 +5,7 @@ import { Check } from "lucide-react";
 import type { Teacher } from "@/lib/model";
 import { teachingDates } from "@/lib/agenda";
 import { scheduleSchema } from "@/lib/validation";
-import { availableSlots, scheduleOf, type TeachingSchedule } from "@/lib/schedule";
+import { availableSlots, bookingWindowDays, scheduleOf, type TeachingSchedule } from "@/lib/schedule";
 import { Dialog, useMarket } from "./shared";
 import { useLanguage } from "./language";
 import { Availability, ScheduleWarnings } from "./availability";
@@ -113,8 +113,8 @@ export function EditHours({
             <div className="hours-row">
               <span className="fine" role="status">
                 {zh
-                  ? "未来两周可约 " + available + " 个时段"
-                  : available + (available === 1 ? " opening" : " openings") + " in the next two weeks"}
+                  ? `未来 ${bookingWindowDays} 天可约 ${available} 个时段`
+                  : `${available} ${available === 1 ? "opening" : "openings"} in the next ${bookingWindowDays} days`}
               </span>
               <div className="row">
                 <button className="subtle" disabled={pending} onClick={cancel}>

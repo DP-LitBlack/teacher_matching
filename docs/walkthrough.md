@@ -12,6 +12,16 @@ For a trade-off, select **A** then **B** and keep **Guided questions**. Both exa
 
 **Show the evidence behind the check.** On the tree question, open **Task 2 · Task response** for the official IELTS reference and six research summaries. Following the source links requires internet access. In the results, choose **Try it without choices**. Write a sentence about school gyms, then choose **Compare with an example**. Close the exercise and complete a demo booking. On the teacher side, open **View learning brief → Check independent work**. Show the new task about later buses and the evidence the teacher should look for.
 
+## Register a teacher and see the student side
+
+Choose **Try teacher signup → Use sample details**. Skip the optional introduction, teaching replies and extra specialties. Choose **Continue** twice. Alex’s exam, skills, rate and weekly hours are ready to check. Read both introductions, tick the practice confirmation and choose **Try submitting**. A real teacher would wait for review. This exercise simulates approval.
+
+Try a few student preferences. The fit stays the same because Alex has no reply. Choose **Add a teaching reply → Writing → Guided questions**. For this demonstration only, enter “Who could cycle safely to school? How would a protected lane help them?” Preview the anonymous reply, confirm and choose **Simulate approval**.
+
+Compare **Guided questions** with **Worked example**, then choose **Speaking**. The Writing reply can add up to six points on a matching Writing request. It earns nothing for Speaking. Choose **Open student view** to see the actual listing and try booking. After confirming, choose **See the teacher side → Accept request → Confirm lesson → See student update**. Reset before the next example.
+
+**Show the change in Maya’s real results.** In one tab, run the first coaching check with **A → A → Guided questions**. Open **See the evidence**. Two of four eligible Writing teachers demonstrate the approach. Use **Teacher → Try teacher signup** in the same tab. Submit Alex’s sample details without a reply, then return to **Student**. Two of five qualify for the style bonus. Add Alex’s guided Writing reply via **Teacher → View demo listing**. The count becomes three of five. A rate above Maya’s $35 limit takes it back to two of four.
+
 ## Start with a blind comparison
 
 For the proposal, launch **Start student demo** from **Presenter-Guide.html**. Maya’s example starts at noon in Singapore on 13 December 2026. The ordinary demo uses today’s calendar, so the times and ranking can change.
@@ -60,7 +70,7 @@ Choose **See the teacher side**. Open **Proposed schedule**, then **View learnin
 
 **What if a date changes?** After the booking, open **Teacher → Edit availability → Days off**. Set **Show dates** to **First and proposed lessons** and select a proposed day in week five. Point out the warning before choosing **Save hours**. Open **Proposed schedule** and look for an alternative in the same study week. The original request stays intact. If nothing fits the student’s preferences, the calendar says so. To undo the day off, select **Selected days off**, reopen the day and save.
 
-**Teacher onboarding.** Choose **Teacher → Preview application**. In step one, preview the optional Chinese introduction alongside the main introduction. In step two, open **Show how you teach → Writing**. Edit the English reply, its optional translation and the approach it demonstrates. Reorder skills to change the primary specialty. Continue to **Test a match** to see how a learner’s preference can affect the draft’s score. **Preview profile** shows the student’s view. Choose **Exit** and then **Resume application** to pick up at the same step. After practice submission the revised profile appears in the student demo. Exit or reset to restore the original examples.
+**Edit an established profile.** From a fresh demo choose **Teacher → Preview application**. In step one, open **Edit my introduction** to check the Chinese introduction alongside the main text. In step two, open **Show how you teach → Writing**. Edit the English reply, its optional translation and the approach it demonstrates. Reorder skills to change the primary specialty. Continue to **Test a match** to see how a learner’s preference can affect the draft’s score. **Preview profile** shows the student’s view. Choose **Exit** and then **Resume application** to pick up at the same step. After practice submission the revised profile appears in the student demo. Exit or reset to restore the original examples.
 
 ## Start again
 

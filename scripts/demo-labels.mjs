@@ -3,6 +3,11 @@
 const names = {
   "IELTS Academic": "雅思学术类",
   Continue: "下一步",
+  "Use sample details": "填入示例资料",
+  "Add a teaching reply": "添加讲解示例",
+  "Try submitting": "模拟提交",
+  "Simulate approval": "模拟审核通过",
+  "Open student view": "查看学生端资料",
   Speaking: "口语",
   "Set exact price limits": "设置具体预算上限",
   "Whole course": "整期课程",

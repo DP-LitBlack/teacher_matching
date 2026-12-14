@@ -10,7 +10,7 @@ import {
   handle,
   isReviewer,
   json,
-  teacherColumns,
+  applicationColumns,
   type BookingRow,
   type TeacherRow,
 } from "@/lib/server";
@@ -36,7 +36,7 @@ export const GET = handle(async () => {
       )
       .bind(me.userId, ...expiryParams(now), now - lessonTime, now, asTeacher ? 200 : 100);
   const [teacher, bookings, teaching] = await db.batch([
-    db.prepare("SELECT " + teacherColumns + " FROM teachers WHERE owner=?").bind(me.userId),
+    db.prepare("SELECT " + applicationColumns + " FROM teachers WHERE owner=?").bind(me.userId),
     bookingsFor(false),
     bookingsFor(true),
   ]);

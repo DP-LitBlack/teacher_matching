@@ -24,11 +24,43 @@ test("a profile never silently drops the lesson cap, course limit, test, opening
   assert.ok(!offer("ellie", { courseBudget: 20 }).match);
   assert.ok(!offer("sophia", { exam: "General Training" }).suggestion);
   const unavailable = teacherOffer(ellie, demoGoals, now, { ellie: availableSlots(ellie, now) }, zone);
-  assert.match(unavailable.reason, /No openings/);
+  assert.match(unavailable.reason, /No openings in the next 15 days/);
   assert.ok(!unavailable.independent && !unavailable.suggestion);
   const mine = teacherOffer(ellie, demoGoals, now, {}, zone, ellie.id);
   assert.ok(mine.mine && !mine.suggestion && !mine.independent);
   assert.ok(!offer("ellie", { focus: ["Listening"], courseBudget: 100 }).match);
+});
+test("a final-day opening can start a single lesson beyond the first two study weeks", () => {
+  const zone = "Asia/Singapore";
+  const start = Date.parse("2026-12-13T12:00:00+08:00");
+  const endSlot = Date.parse("2026-12-28T10:00:00+08:00");
+  const t = {
+    ...teacher("ellie"),
+    zone,
+    weekdays: [1],
+    hours: [10, 12],
+    customHours: undefined,
+    closedDates: ["2026-12-14", "2026-12-21"],
+  };
+  const goals = { ...demoGoals, zone };
+  assert.deepEqual(availableSlots(t, start), [endSlot]);
+  for (const zh of [false, true]) {
+    const offer = teacherOffer(t, goals, start, {}, zone, undefined, zh);
+    assert.equal(offer.suggestion, endSlot);
+    // The requested course stays on the student's plan. Only an individual
+    // lesson can be bought from this particular teacher.
+    assert.equal(packageLabel(offer.match!), "Single lesson");
+    assert.deepEqual(offer.match?.courseSlots, []);
+    assert.equal(offer.match?.canCourse, false);
+    assert.equal(offer.match?.routine.achieved, 0);
+    assert.match(
+      offer.match!.reasons.join(" "),
+      zh ? /两周后有单节课/ : /Single lesson available after/,
+    );
+    const blocked = teacherOffer(t, goals, start, { [t.id]: [endSlot] }, zone, undefined, zh);
+    assert.match(blocked.reason, zh ? /未来 15 天/ : /next 15 days/);
+    assert.equal(blocked.suggestion, undefined);
+  }
 });
 test("when only the course exceeds the cap, a valid one-skill offer is quoted using the engine", () => {
   const single = offer("ellie", { courseBudget: 100 });

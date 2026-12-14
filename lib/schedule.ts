@@ -4,8 +4,12 @@ export const minute = 60_000;
 const hour = 60 * minute;
 export const day = 24 * hour;
 export const lessonTime = 50 * minute;
-export const bookingLead = 12 * hour;
-export const bookingWindow = 15 * day;
+// First lessons have a rolling booking window. This is separate from the
+// two seven-day study weeks used to check whether a course fits.
+export const bookingLeadHours = 12;
+export const bookingWindowDays = 15;
+export const bookingLead = bookingLeadHours * hour;
+export const bookingWindow = bookingWindowDays * day;
 export const maxDaysOff = 31;
 
 // All bookings are stored as UTC milliseconds. A teacher sets recurring hours

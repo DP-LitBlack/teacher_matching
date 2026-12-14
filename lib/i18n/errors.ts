@@ -1,4 +1,8 @@
 export const errors: Readonly<Record<string, string>> = {
+  "Change a reply before submitting it.": "请先修改讲解，再提交审核。",
+  "Use 60 characters for English or 20 for Chinese, or leave this blank for a draft.":
+    "英文至少 60 个字符，中文至少 20 个字符，也可以留空生成简介。",
+  "Remove contact details and links from your public profile.": "请移除公开资料中的联系方式和链接。",
   "Complete or remove the unfinished teaching reply. Keep contact details and links out.":
     "请补全或移除未完成的讲解，删除联系方式和链接。",
   "Include examples only for skills you teach.": "请仅为已选择的教学单项添加讲解。",

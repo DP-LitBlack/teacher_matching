@@ -278,6 +278,7 @@ test("a signed-in applicant resumes in the same tab, with no saved consent or tr
   await button(page, "Apply to teach").click();
   await page.getByLabel("Public name").fill("Lin Wen");
   await page.getByLabel("Country").fill("China");
+  await page.locator(".custom-bio>summary").click();
   await page
     .getByLabel("Introduce yourself")
     .fill("I teach you how to turn reading clues into strong, clear paragraphs for IELTS Writing.");
@@ -286,6 +287,7 @@ test("a signed-in applicant resumes in the same tab, with no saved consent or tr
   await audit(page);
   await button(page, "Continue").click();
   await page.getByLabel("Qualification").fill("CELTA");
+  await page.getByLabel("Years teaching").fill("5");
   await page.getByLabel(/Price per 50/).fill("49");
   await button(page, "Academic").click();
   await button(page, "Writing").click();

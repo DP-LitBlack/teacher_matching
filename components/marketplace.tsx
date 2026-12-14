@@ -14,7 +14,8 @@ import type { Language } from "@/lib/i18n/locale";
 import { LanguageProvider, useLanguage } from "./language";
 import { Check, X } from "lucide-react";
 import type { StylePreference } from "@/lib/teaching-samples";
-import type { PracticeDraft } from "@/lib/teacher-draft";
+import { demoTeacherId } from "@/lib/teacher-onboarding";
+import type { PracticeDraft, TeacherDraft } from "@/lib/teacher-draft";
 import { readDraft, storeDraft, type QuizDraft } from "@/lib/quiz-draft";
 import { clearBookingDraft, takeBookingDraft } from "@/lib/booking-draft";
 import { goalSchema } from "@/lib/validation";
@@ -83,12 +84,14 @@ function onDemand<P extends object>(load: () => Promise<(props: P) => ReactNode>
 const StudyPlan = onDemand(async () => (await import("./study")).StudyPlan);
 const Demo = onDemand(async () => (await import("./study")).Demo);
 const TeacherDemo = onDemand(async () => (await import("./teacher-demo")).TeacherDemo);
+const RegistrationDemo = onDemand(async () => (await import("./registration-demo")).RegistrationDemo);
 const DemoRequest = onDemand(async () => (await import("./teacher-demo")).DemoRequest);
 const Teach = onDemand(async () => (await import("./teaching")).Teach);
 const Review = onDemand(async () => (await import("./teaching")).Review);
 const Lab = onDemand(async () => (await import("./lab")).Lab);
 
-const isTour = (page: string) => page === "demo" || page === "lab" || page === "teacher-demo";
+const isTour = (page: string) =>
+  page === "demo" || page === "lab" || page === "teacher-demo" || page === "apply-demo";
 // The presenter guides replay the same fictional calendar as the proposal.
 // Never apply this clock to the student's own plan or a live booking.
 const proposalTime = Date.parse("2026-12-13T12:00:00+08:00");
@@ -103,6 +106,7 @@ const titles: Record<string, string> = {
   demo: "Student demo",
   lab: "Match lab",
   "teacher-demo": "Teacher demo",
+  "apply-demo": "Teacher demo",
   review: "Teacher applications",
   teach: "Teach with Bandwise",
   privacy: "Your privacy",
@@ -156,6 +160,7 @@ function MarketplaceSurface({
   const [resumeProblem, setResumeProblem] = useState("");
   const [preview, setPreview] = useState<DemoLesson | null>(null);
   const [applicationDemo, setApplicationDemo] = useState<PracticeDraft | null>(null);
+  const [newTeacherDraft, setNewTeacherDraft] = useState<TeacherDraft | null>(null);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<string[]>([]);
   const [completed, setCompleted] = useState<string[]>([]);
@@ -187,6 +192,7 @@ function MarketplaceSurface({
     setSimulation(examples);
     setSample(null);
     setApplicationDemo(null);
+    setNewTeacherDraft(null);
     setPreview(null);
     setTrialProgress([]);
     setReplay((r) => r + 1);
@@ -251,6 +257,7 @@ function MarketplaceSurface({
       if (route !== "quiz") setStartStyle(undefined);
       if (!isTour(route)) {
         setApplicationDemo(null);
+        setNewTeacherDraft(null);
         setSample(null);
         setPreview(null);
         setLabChoice(firstCase);
@@ -448,7 +455,10 @@ function MarketplaceSurface({
             selection={labChoice}
             change={setLabChoice}
             open={(goal, teachers) => {
-              setSimulation(teachers);
+              setSimulation((entries) => [
+                ...teachers,
+                ...entries.filter((t) => t.id === demoTeacherId),
+              ]);
               setPreview(null);
               setSample(goal);
               go("demo");
@@ -465,14 +475,30 @@ function MarketplaceSurface({
           >
             {preview && <DemoRequest booking={preview} update={setPreview} />}
           </Demo>
+        ) : page === "apply-demo" ? (
+          <RegistrationDemo
+            key={replay}
+            draft={newTeacherDraft}
+            onDraft={setNewTeacherDraft}
+            addTeacher={(teacher) => {
+              setSimulation((entries) => [...entries.filter((t) => t.id !== teacher.id), teacher]);
+              if (!sample) setSample(market.goals!);
+              if (applicationDemo?.teacherId === teacher.id) setApplicationDemo(null);
+            }}
+          />
         ) : page === "teacher-demo" ? (
           <TeacherDemo
             key={replay}
             draft={applicationDemo}
+            hasNewDraft={!!newTeacherDraft}
             onDraft={setApplicationDemo}
-            updateTeacher={(id, changes) =>
-              setSimulation((entries) => entries.map((t) => (t.id === id ? { ...t, ...changes } : t)))
-            }
+            updateTeacher={(id, changes) => {
+              setSimulation((entries) => entries.map((t) => (t.id === id ? { ...t, ...changes } : t)));
+              if (id === demoTeacherId)
+                setNewTeacherDraft((prev) =>
+                  prev ? { ...prev, profile: { ...prev.profile, ...changes } } : null,
+                );
+            }}
             booking={preview}
             update={(lesson) => {
               if (!sample) setSample(market.goals!);
